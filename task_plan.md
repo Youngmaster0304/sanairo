@@ -115,6 +115,9 @@ Scope decision (user-confirmed, 2026-12-02):
 - **Production E2E: 24/24 pass** (auth, profile trigger, post, `feed-rank`, like/comment counters, follow, notifications, `habit-engine`, `submit-game-score`, storage upload + cross-user denial, anon denial, catalogs, cleanup).
 - **Cannot do with the MCP OAuth token (missing scopes):** write Edge Function secrets (`edge_functions_secrets_write`), auth URL config (`auth_config_write`). `CLOUDINARY_*` are therefore not set on production; `cloudinary-sign` returns 503 and the client falls back to Supabase Storage. Needs the dashboard or a logged-in CLI.
 - **Auth findings:** production has email confirmations ON and rejects `@sanairo.dev` (domain allowlist); gmail signup returns 200 but no session. Needs dashboard config (Site URL, redirects, confirmation setting).
+- **Demo account (confirmed, seed-only):** `demo.sanairo@gmail.com` / `Demo123456!` → profile `sanairo_demo`. Created with the admin API because signup needs email confirmation whose link points at localhost.
+- **Delivered build:** GitHub release `v1.0.0` — https://github.com/Youngmaster0304/sanairo/releases/tag/v1.0.0, asset `Sanairo-Production.apk`, 4,489,573 bytes, SHA256 `32D8D9F0E37DAA58523D9211F70352B02122BD56FB7A9088249228B317DAB581` (asset digest identical, verified by re-download). Debug-keystore signed → sideload/testing only.
+- **Final smoke (production, after policy fix): 7/7 pass** — demo login, profile, `feed-rank`, `habit-engine`, `cloudinary-sign` reachable (503 unconfigured → fallback), 16 games, anon cannot read profiles.
 
 ## Blockers (need user input)
 1. Google OAuth client_id + secret (Phase 2 Google sign-in)
