@@ -17,7 +17,7 @@ A focus-first social app — post, discover communities and courses, run focus s
 | **Notifications** | In-app notification center fed by DB triggers (likes, comments, follows), mark-as-read, grouped tabs. |
 | **Profile** | Avatar upload (tap avatar), posts filtered by author, stats from `focus_sessions`, logout. |
 | **Habit nudges** | After 10 min of passive browsing a nudge modal appears (paused while a timer runs); responses and dismissals are recorded by the `habit-engine` function with 30-min dedupe. |
-| **Media storage** | Two-tier: Cloudflare R2 (presigned direct upload) with automatic fallback to Supabase Storage — uploads never break. |
+| **Media storage** | Three-tier: Cloudinary (signed upload) → Cloudflare R2 (presigned PUT) → Supabase Storage fallback — uploads never break. |
 
 ---
 
@@ -66,15 +66,25 @@ supabase db reset
 
 ### 2. Environment files
 
-`.env.local` (web) and `.env.android` (Android build) are already committed with the local demo keys:
+Three committed env files, selected by Vite mode:
+
+| File | Mode | Supabase target | Used by |
+|---|---|---|---|
+| `.env.local` | `development` (default) | `http://127.0.0.1:54321` (local stack) | `npm run dev` |
+| `.env.android` | `android` | `http://10.0.2.2:54321` (emulator → host) | `npm run android:sync` |
+| `.env.production` | `production` (default build) | `https://<ref>.supabase.co` (hosted) | `npm run build` |
+
+Common shape:
 
 ```
-VITE_SUPABASE_URL=http://127.0.0.1:54321        # Android build uses http://10.0.2.2:54321
-VITE_SUPABASE_ANON_KEY=<local demo anon key>
-VITE_STORAGE_BACKEND=supabase                    # or "r2"
+VITE_SUPABASE_URL=<url>
+VITE_SUPABASE_ANON_KEY=<anon key>        # public by design — RLS protects data
+VITE_STORAGE_BACKEND=cloudinary          # or "r2" / "supabase"
 ```
 
-For production, replace these with your hosted project's URL and anon/publishable key.
+The hosted anon key in `.env.production` is the **publishable** key for project `kmytntswmrctsxqwlscx`. Service-role keys are never put in any `.env*` file.
+
+> **Footgun:** `dist/` is a shared build artifact. Always run `npm run android:sync` (it rebuilds with `.env.android` first). A bare `npx cap sync android` would copy whatever is currently in `dist/` — if that was a production build, the APK would silently point at the hosted project instead of the emulator.
 
 ### 3. Run the app
 
@@ -108,24 +118,33 @@ Deployed locally with `supabase start`; for hosted: `supabase functions deploy <
 | `submit-game-score` | Anti-cheat validated score submission (per-game max caps) | User JWT |
 | `subscription-webhook` | Razorpay/Stripe webhook (HMAC verification, idempotency) | None (webhook) |
 | `r2-upload-url` | Mints 5-min SigV4 presigned PUT URLs for Cloudflare R2 | User JWT |
+| `cloudinary-sign` | Mints SHA-1 upload signatures for Cloudinary | User JWT |
 
-> **Local gotcha:** functions that read secrets from `supabase/.env` (currently `r2-upload-url`) do **not** get them from `supabase start`. Run
+> **Local gotcha:** functions that read secrets from `supabase/.env` (currently `r2-upload-url`, `cloudinary-sign`) do **not** get them from `supabase start`. Run
 > `supabase functions serve --env-file supabase/.env`
-> in a separate terminal when testing R2 locally.
+> in a separate terminal when testing R2/Cloudinary locally.
 
 ---
 
-## Media storage (R2 + fallback)
+## Media storage (Cloudinary / R2 + fallback)
 
 `src/lib/storage.ts` picks the backend from `VITE_STORAGE_BACKEND`:
 
-- **`supabase`** (default) — direct uploads to Supabase Storage buckets (`avatars`, `post-media`, `course-content`), RLS-scoped writes (`folder[1] = auth.uid()`).
-- **`r2`** — asks `r2-upload-url` for a presigned PUT, uploads straight to Cloudflare R2 (CDN reads, zero egress). If the function answers *not configured* or the transfer fails, it **falls back to Supabase Storage automatically**.
+- **`cloudinary`** (current) — asks `cloudinary-sign` for a SHA-1 signature, POSTs the file straight to Cloudinary's upload API. CDN-served reads; the API secret never leaves the server. If the function answers *not configured* or the transfer fails, it **falls back to Supabase Storage automatically**.
+- **`r2`** — asks `r2-upload-url` for a presigned PUT, uploads straight to Cloudflare R2 (CDN reads, zero egress). Same automatic fallback.
+- **`supabase`** — direct uploads to Supabase Storage buckets (`avatars`, `post-media`, `course-content`), RLS-scoped writes (`folder[1] = auth.uid()`).
 
-To enable R2:
+To enable Cloudinary (no credit card — Free plan, 25 credits/month):
+
+1. Create a free account at `console.cloudinary.com`.
+2. Copy `Cloud name` + `API key` from the dashboard; reveal `API secret` under Settings → API Keys.
+3. Put them in `supabase/.env` as `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+4. Set `VITE_STORAGE_BACKEND=cloudinary` in `.env.local` / `.env.android` (already set) and rebuild.
+
+To enable R2 instead:
 
 1. Create an R2 API token (Object Read & Write) in the Cloudflare dashboard and a bucket.
-2. Copy `supabase/.env.example` → `supabase/.env` and fill in `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE`.
+2. Fill in `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE` in `supabase/.env`.
 3. Add a CORS policy on the bucket (methods `PUT`/`HEAD`, header `content-type`).
 4. Set `VITE_STORAGE_BACKEND=r2` in `.env.local` / `.env.android` and rebuild.
 

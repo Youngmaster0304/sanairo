@@ -50,6 +50,17 @@ Scope decision (user-confirmed, 2026-12-02):
 - [ ] Real R2 credentials from user -> replace placeholders -> flip `VITE_STORAGE_BACKEND=r2` -> rebuild APK
 - NOTE: local `supabase start` does NOT inject `supabase/.env` into the edge runtime (checked generated `docker.env` — no R2 vars). Local R2 testing requires `supabase functions serve --env-file supabase/.env` (background process).
 
+## Phase 3c — Cloudinary media backend (user request 2026-12-03)  [CODE DONE, E2E PENDING REAL CREDS]
+- [x] Edge Function `supabase/functions/cloudinary-sign/index.ts`: JWT auth -> validate purpose/content-type/size -> uid-scoped `public_id` (avatar stable, post/course uuid; raw/pdf keeps ext) -> SHA-1 signature over sorted `folder&public_id&overwrite&timestamp` + API secret -> returns `{configured, upload_url, api_key, timestamp, signature, fields, public_folder, expires_in}`; answers `503 {configured:false}` when secrets missing. API secret never leaves the function.
+- [x] `supabase/config.toml`: `[functions.cloudinary-sign] verify_jwt = true`
+- [x] Secrets: `supabase/.env` (placeholders) + `supabase/.env.example` (Cloudinary setup docs, no-card Free plan note); hosted path = `supabase secrets set CLOUDINARY_*`
+- [x] `src/lib/storage.ts`: added `uploadViaCloudinary()` + `VITE_STORAGE_BACKEND=cloudinary` branch in `uploadPostMedia`/`uploadAvatar`; falls back to Supabase Storage on 503/failure. R2 branch retained. Client uses `ticket.upload_url` from the function (endpoint not hardcoded).
+- [x] `.env.local` + `.env.android`: `VITE_STORAGE_BACKEND=cloudinary`
+- [x] E2E test (2026-12-03, local): 401 unauth / 400 bad purpose + wrong MIME + oversized / 200 signature (40-char hex SHA-1, folder+public_id present, api_key+timestamp) / **signature verified against independent SHA-1 recomputation** / `cloudinary-sign` served by `functions serve --env-file supabase/.env`
+- [x] APK rebuilt 2026-12-03 — `app-debug.apk` 4,488,941 bytes, `cloudinary-sign` confirmed in `index-7hnFHsqF.js`
+- [ ] Real Cloudinary credentials from user -> replace placeholders in `supabase/.env` -> restart `functions serve` -> real upload E2E
+- NOTE: `api.cloudinary.com` is intentionally NOT in the client bundle — the function returns `upload_url`.
+
 ## Phase 4 — Feature completeness sweep (UI places unchanged)  [DONE]
 - [x] Feed: post (text+image), like, comment all persist; `like_count`/`comment_count` triggers verified (=1 after action)
 - [x] Discover (live UI = `ExploreView`): join/leave community wired, **RSVP button had no onClick — now wired to `useToggleRSVP`**, raw ISO dates now `formatEventTime`, **courses were display-only — click now opens lesson sheet with Complete buttons** (`useLessons`/`useCompleteLesson`); premium-only purchase gate (free courses open directly)
@@ -80,6 +91,19 @@ Scope decision (user-confirmed, 2026-12-02):
 - [ ] Full browser/device E2E checklist (needs UI runtime)
 - [ ] Demo seed accounts: `aarav@sanairo.dev` / `priya@sanairo.dev` / `rakesh@sanairo.dev`, password `demo123456` (5 posts, follow mesh, notifications) — verified by API
 
+## Phase 7 — Production push to hosted project `kmytntswmrctsxqwlscx` (2026-12-03)  [DONE]
+- Migrated via Supabase MCP (`apply_migration`), no CLI login needed (CLI requires TTY; MCP already OAuth'd):
+  - `001_initial_schema` — 23 tables + 15 indexes
+  - `002_rls_policies` — all RLS enable + policies
+  - `004_functions_triggers` — `handle_new_user` + counters + notification triggers + `clean_feed_cache`. **`handle_new_user` made phone-aware**: `split_part(coalesce(new.email, new.phone,'user'),'@',1)` — groundwork for phone auth
+  - `005_storage_buckets` — avatars/post-media/course-content + object policies
+  - `006_grants` — the `42501` fix
+- All 8 edge functions deployed via `deploy_edge_function` (files passed inline; `verify_jwt` matches `config.toml`):
+  `feed-rank`(T) `moderate-post`(F) `notify-dispatch`(F) `habit-engine`(T) `submit-game-score`(T) `subscription-webhook`(F) `r2-upload-url`(T) `cloudinary-sign`(T) — all `ACTIVE`
+- Smoke test (2026-12-03): 401 on `cloudinary-sign`/`r2-upload-url`/`habit-engine` without auth (verify_jwt enforced at gateway); `moderate-post` (verify_jwt=false) 400 validation — code running; REST `GET /profiles` 200
+- `.env.production` created (2026-12-03): hosted URL + anon key + `VITE_STORAGE_BACKEND=cloudinary`; `npm run build` verified (hosted URL in bundle, no local URL, `cloudinary-sign` present); `dist/` then restored to android config so a bare `cap sync` can't ship a mismatched APK
+- NOT yet done: prod seed (D5: demo accounts are local-only), Google OAuth, `CLOUDINARY_*` secrets on hosted functions, production APK (`.env.android` still points at the emulator)
+
 ## Blockers (need user input)
 1. Google OAuth client_id + secret (Phase 2 Google sign-in)
 2. Supabase production project creation (later phase; local works until then)
@@ -95,7 +119,7 @@ Scope decision (user-confirmed, 2026-12-02):
 
 ## Operational notes (local dev)
 - Editing files in `supabase/functions/` requires restarting `supabase_edge_runtime_sanairo` **followed by** `supabase_kong_sanairo` — hot reload is unreliable, and restarting the edge runtime gives it a new container IP while Kong keeps routing to the old one (symptom: 502 + Kong log "connect() failed ... Connection refused").
-- Functions needing `supabase/.env` secrets (currently `r2-upload-url`) do NOT get them from `supabase start` — run `supabase functions serve --env-file supabase/.env` (keep it in a background shell) for local R2 testing.
+- Functions needing `supabase/.env` secrets (currently `r2-upload-url`, `cloudinary-sign`) do NOT get them from `supabase start` — run `supabase functions serve --env-file supabase/.env` (keep it in a background shell) for local R2/Cloudinary testing.
 - `supabase db reset` re-applies migrations + seed (demo accounts `aarav@`/`priya@`/`rakesh@sanairo.dev`, password `demo123456`).
 - Android APK rebuild: `npm run android:sync` (repo root) then `gradlew.bat assembleDebug` (in `android/`).
 - Android SDK location: `android/local.properties` with `sdk.dir=C\:\\Users\\Abhinav\\AppData\\Local\\Android\\Sdk` (recreated 2026-12-03 after `ANDROID_HOME` disappeared; required by Gradle).

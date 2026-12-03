@@ -1,13 +1,16 @@
 import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
 
 // ============================================================================
-// Storage helpers — media uploads with two backends:
+// Storage helpers — media uploads with three backends:
 //
-//   1. Cloudflare R2 (VITE_STORAGE_BACKEND=r2):
+//   1. Cloudinary (VITE_STORAGE_BACKEND=cloudinary):
+//      ask the `cloudinary-sign` Edge Function for a SHA-1 signature, then
+//      POST the file straight to Cloudinary's upload API. CDN-served reads.
+//   2. Cloudflare R2 (VITE_STORAGE_BACKEND=r2):
 //      ask the `r2-upload-url` Edge Function for a presigned PUT, then upload
 //      directly to R2. Zero egress fees, CDN-served reads — the scale path.
-//   2. Supabase Storage (default, and the fallback whenever R2 is not
-//      configured or an upload fails, so uploads never break).
+//   3. Supabase Storage (default, and the fallback whenever Cloudinary/R2 is
+//      not configured or an upload fails, so uploads never break).
 //
 // Path convention keeps every user inside their own folder:
 //   post-media/{uid}/{uuid}.{ext}
@@ -27,6 +30,17 @@ interface R2Ticket {
   /** Exact Content-Type the presigned PUT was signed with — must be sent as-is */
   content_type: string;
   public_url: string;
+}
+
+/** Signature minted by the `cloudinary-sign` Edge Function (API secret stays server-side) */
+interface CloudinaryTicket {
+  configured: boolean;
+  upload_url: string;
+  api_key: string;
+  timestamp: number;
+  signature: string;
+  /** Fields that were signed — must be posted verbatim alongside the file */
+  fields: Record<string, string>;
 }
 
 /** Lowercase extension from a File/Blob name, jpg fallback */
@@ -80,6 +94,57 @@ async function uploadViaR2(file: File, purpose: UploadPurpose): Promise<string |
 }
 
 /**
+ * Upload to Cloudinary via a signature from the `cloudinary-sign` Edge
+ * Function. Returns the canonical `secure_url`, or null when Cloudinary is
+ * unconfigured, unreachable, or the transfer fails — callers then fall back
+ * to Supabase Storage.
+ */
+async function uploadViaCloudinary(file: File, purpose: UploadPurpose): Promise<string | null> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return null;
+
+    const contentType = (file.type || '').toLowerCase().split(';')[0].trim();
+
+    // 1. Get a signature (authenticated + server-side validated & signed)
+    const res = await fetch(`${supabaseUrl}/functions/v1/cloudinary-sign`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({ purpose, content_type: contentType, size: file.size }),
+    });
+    if (!res.ok) return null;
+
+    const ticket = (await res.json()) as CloudinaryTicket;
+    if (!ticket.configured || !ticket.upload_url || !ticket.signature) return null;
+
+    // 2. POST the file + signed fields straight to Cloudinary (multipart)
+    const form = new FormData();
+    form.append('file', file);
+    form.append('api_key', ticket.api_key);
+    form.append('timestamp', String(ticket.timestamp));
+    form.append('signature', ticket.signature);
+    for (const [key, value] of Object.entries(ticket.fields)) form.append(key, value);
+
+    const put = await fetch(ticket.upload_url, { method: 'POST', body: form });
+    if (!put.ok) {
+      console.warn(`[storage] Cloudinary upload failed (${put.status}) — falling back to Supabase Storage`);
+      return null;
+    }
+
+    // Cloudinary returns `secure_url` — the canonical public CDN URL.
+    const result = (await put.json()) as { secure_url?: string };
+    return result.secure_url || null;
+  } catch (err) {
+    console.warn('[storage] Cloudinary upload failed — falling back to Supabase Storage:', err);
+    return null;
+  }
+}
+
+/**
  * Upload post media (image/video, ≤ 50MiB) and return its public URL.
  * Throws with a user-safe message on failure.
  */
@@ -88,7 +153,10 @@ export async function uploadPostMedia(file: File, userId: string): Promise<strin
     throw new Error('File is too large. Maximum size is 50MB.');
   }
 
-  if (STORAGE_BACKEND === 'r2') {
+  if (STORAGE_BACKEND === 'cloudinary') {
+    const url = await uploadViaCloudinary(file, 'post');
+    if (url) return url;
+  } else if (STORAGE_BACKEND === 'r2') {
     const url = await uploadViaR2(file, 'post');
     if (url) return url;
   }
@@ -109,7 +177,12 @@ export async function uploadAvatar(file: File, userId: string): Promise<string> 
     throw new Error('Avatar must be 5MB or smaller.');
   }
 
-  if (STORAGE_BACKEND === 'r2') {
+  if (STORAGE_BACKEND === 'cloudinary') {
+    // Cloudinary avatar public_id is stable (avatar, overwritten in place), so
+    // the URL never changes — bust any cached copy explicitly.
+    const url = await uploadViaCloudinary(file, 'avatar');
+    if (url) return `${url}?v=${Date.now()}`;
+  } else if (STORAGE_BACKEND === 'r2') {
     // The R2 avatar key is stable (avatar.ext, overwritten in place), so the
     // URL never changes — bust any cached copy explicitly.
     const url = await uploadViaR2(file, 'avatar');
