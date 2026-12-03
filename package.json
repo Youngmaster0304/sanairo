@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "build:android": "tsc && vite build --mode android",
+    "build:androidprod": "tsc && vite build --mode androidprod",
     "android:sync": "npm run build:android && cap sync android",
+    "android:sync:prod": "npm run build:androidprod && cap sync android",
     "lint": "tsc --noEmit",
     "preview": "vite preview"
   },

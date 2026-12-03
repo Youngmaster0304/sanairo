@@ -66,13 +66,14 @@ supabase db reset
 
 ### 2. Environment files
 
-Three committed env files, selected by Vite mode:
+Four committed env files, selected by Vite mode:
 
 | File | Mode | Supabase target | Used by |
 |---|---|---|---|
 | `.env.local` | `development` (default) | `http://127.0.0.1:54321` (local stack) | `npm run dev` |
 | `.env.android` | `android` | `http://10.0.2.2:54321` (emulator → host) | `npm run android:sync` |
-| `.env.production` | `production` (default build) | `https://<ref>.supabase.co` (hosted) | `npm run build` |
+| `.env.androidprod` | `androidprod` | `https://gisnyjwrxpiqhrcnryqn.supabase.co` (hosted) | `npm run android:sync:prod` |
+| `.env.production` | `production` (default build) | `https://gisnyjwrxpiqhrcnryqn.supabase.co` (hosted) | `npm run build` |
 
 Common shape:
 
@@ -82,9 +83,9 @@ VITE_SUPABASE_ANON_KEY=<anon key>        # public by design — RLS protects dat
 VITE_STORAGE_BACKEND=cloudinary          # or "r2" / "supabase"
 ```
 
-The hosted anon key in `.env.production` is the **publishable** key for project `kmytntswmrctsxqwlscx`. Service-role keys are never put in any `.env*` file.
+Production project: **`gisnyjwrxpiqhrcnryqn`** (ap-south-1). The anon key in `.env.production` / `.env.androidprod` is the **publishable** key for it. Service-role keys are never put in any `.env*` file.
 
-> **Footgun:** `dist/` is a shared build artifact. Always run `npm run android:sync` (it rebuilds with `.env.android` first). A bare `npx cap sync android` would copy whatever is currently in `dist/` — if that was a production build, the APK would silently point at the hosted project instead of the emulator.
+> **Footgun:** `dist/` is a shared build artifact. Always run `npm run android:sync` / `android:sync:prod` (each rebuilds first). A bare `npx cap sync android` copies whatever is currently in `dist/` — a stale production build would silently ship the wrong backend.
 
 ### 3. Run the app
 
@@ -223,26 +224,51 @@ Tables: `profiles`, `posts`, `comments`, `likes`, `follows`, `feed_cache`, `focu
 | `npm run dev` | Vite dev server |
 | `npm run build` | Type-check + production web build |
 | `npm run build:android` | Type-check + build with `.env.android` |
-| `npm run android:sync` | Android build + `cap sync android` |
+| `npm run build:androidprod` | Type-check + build with `.env.androidprod` (hosted backend) |
+| `npm run android:sync` | Android build (emulator backend) + `cap sync android` |
+| `npm run android:sync:prod` | Android build (hosted backend) + `cap sync android` |
 | `npm run lint` | `tsc --noEmit` (no emit, type check only) |
 | `npm run preview` | Preview the production build |
 
 ---
 
+## Production deployment
+
+| Piece | Where |
+|---|---|
+| Database + Auth + Storage | Supabase project `gisnyjwrxpiqhrcnryqn` (ap-south-1) |
+| Edge Functions | 8 functions, same project (`feed-rank`, `habit-engine`, `submit-game-score`, `cloudinary-sign`, `r2-upload-url`, `moderate-post`, `notify-dispatch`, `subscription-webhook`) |
+| Web app | GitHub Pages — **https://youngmaster0304.github.io/sanairo/** (built from `gh-pages` branch, `--base=/sanairo/`) |
+| Android APK | `npm run android:sync:prod` → `android/app/build/outputs/apk/debug/app-debug.apk` |
+
+Redeploy the web app:
+
+```bash
+npx vite build --base=/sanairo/
+# copy dist/ to a clean worktree, add .nojekyll + 404.html (copy of index.html),
+# then force-push to the gh-pages branch
+```
+
+---
+
 ## Verification status
 
-Tested end-to-end against the local stack:
+Tested end-to-end against **production** (`gisnyjwrxpiqhrcnryqn`, 2026-12-03 — 24/24 checks passed):
 
-- ✅ **Auth** — signup → login → session restore → profile trigger
-- ✅ **Feed** — post, like (count=1), comment (count=1), notification triggers (`comment`, `follow`)
-- ✅ **Storage** — upload 200, public read 200, cross-user write 403, anonymous write denied, avatar upsert + delete
-- ✅ **R2 path** — 401 unauthenticated, 400 invalid purpose/type/size, 200 presigned PUT (300 s TTL, SigV4, uid-scoped key), automatic fallback
-- ✅ **Focus** — timer persists sessions, streak/stats derived from DB, 3 games submit via `submit-game-score` (saved/best/leaderboard)
-- ✅ **Edge security** — `habit-engine` requires a caller-scoped JWT (401 without)
+- ✅ **Auth** — admin create → login → profile trigger → profile update
+- ✅ **Feed** — post → `feed-rank` edge function returns it → like (count=1) → comment (count=1)
+- ✅ **Social** — follow → notifications (`like`, `comment`, `follow`) fanned out
+- ✅ **Focus** — `habit-engine` stats; `submit-game-score` saves + returns best score
+- ✅ **Storage** — `post-media` upload 200, cross-user write 400/403, anon insert 401
+- ✅ **Catalogs** — courses, communities, events readable; brain games seeded
+- ✅ **Edge security** — `cloudinary-sign` / `r2-upload-url` / `habit-engine` reject missing JWTs
+- ✅ **Web UI** — login screen renders on the live Pages URL (headless screenshot)
 - ✅ **Lint** — `tsc --noEmit` clean
-- ✅ **Android** — `assembleDebug` BUILD SUCCESSFUL
+- ✅ **Android** — `assembleDebug` BUILD SUCCESSFUL, APK verified to contain the hosted URL
 
-Manual steps remaining: on-screen walkthrough on an emulator/device, Google sign-in, release signing.
+Local stack results (earlier): signup/login/session restore, R2 signing E2E, Cloudinary signing E2E (signature independently recomputed), habit nudge, demo accounts.
+
+Manual steps remaining: Google sign-in, phone auth (SMS provider), release signing, Supabase dashboard auth URL config.
 
 ---
 
@@ -251,11 +277,11 @@ Manual steps remaining: on-screen walkthrough on an emulator/device, Google sign
 | Item | Status |
 |---|---|
 | Google sign-in | Code ready — needs OAuth `client_id`/`secret` (config `enabled = false` until then) |
-| Cloudflare R2 | Code ready + E2E tested — needs real credentials in `supabase/.env` |
+| Phone auth | DB trigger is phone-aware; needs an SMS provider (Twilio/MSG91) + dashboard toggle |
+| Cloudinary secrets (hosted) | Function deployed; 3 `CLOUDINARY_*` secrets must be added in the dashboard (MCP token lacks `edge_functions_secrets_write`). Until then uploads fall back to Supabase Storage |
+| Supabase auth URL config | Dashboard → Authentication → URL Configuration: set Site URL to the Pages URL, allow it in redirects, and disable "Confirm email" (or fix the link target). The project also rejects `@sanairo.dev` addresses (email-domain allowlist) |
 | Release AAB | Needs your Android signing keystore |
-| Production Supabase | Local stack verified; swap env vars + `supabase db push` when ready |
 | Payments | UI intentionally hidden at launch (no live payment flow without a real provider) |
-| `post-media` DELETE policy | Not needed yet — the app has no media/post deletion feature |
 
 ---
 

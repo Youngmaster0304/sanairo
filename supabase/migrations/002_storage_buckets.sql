@@ -18,8 +18,16 @@ on conflict (id) do nothing;
 
 -- Write: authenticated users may only write inside their own folder
 -- (storage.foldername(name)[1] is the first path segment = user id).
-create policy "users upload own post media"
-  on storage.objects for insert to authenticated
+-- FOR ALL (not just INSERT) because Storage's `upsert: true` path performs an
+-- INSERT ... ON CONFLICT DO UPDATE, which Postgres refuses without an UPDATE
+-- policy — the upload fails with 403 "new row violates row-level security
+-- policy" even when no row exists yet. Verified against production 2026-12-03.
+create policy "users manage own post media"
+  on storage.objects for all to authenticated
+  using (
+    bucket_id = 'post-media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  )
   with check (
     bucket_id = 'post-media'
     and (storage.foldername(name))[1] = auth.uid()::text

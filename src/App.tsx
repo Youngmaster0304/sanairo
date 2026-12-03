@@ -13,6 +13,7 @@ import { ExploreView } from './components/explore/ExploreView';
 import { PostComposerModal } from './components/create/PostComposerModal';
 import { ProfileView } from './components/profile/ProfileView';
 import { NotificationsModal } from './components/notifications/NotificationsModal';
+import logoUrl from './assets/logo.svg';
 import { OnboardingModal } from './components/onboarding/OnboardingModal';
 import { TagChip } from './components/ui/TagChip';
 import { contentTags } from './constants/theme';
@@ -77,7 +78,7 @@ export const App: React.FC = () => {
     // Session restore in progress — keep the shell background, avoid auth flash
     return (
       <div className={`min-h-screen flex items-center justify-center ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}>
-        <img src="/logo.png" alt="Sanairo" className="w-16 h-16 animate-pulse" />
+        <img src={logoUrl} alt="Sanairo" className="w-16 h-16 animate-pulse" />
       </div>
     );
   }

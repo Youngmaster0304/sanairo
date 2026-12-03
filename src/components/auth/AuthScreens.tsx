@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '../ui/Button';
+import logoUrl from '../../assets/logo.svg';
 
 export const AuthScreens: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -33,7 +34,7 @@ export const AuthScreens: React.FC = () => {
       {/* Top Section - Branding */}
       <div className="flex-1 flex flex-col items-center justify-center pt-8 pb-12 animate-fade-in">
         <img 
-          src="/logo.png" 
+          src={logoUrl} 
           alt="Sanairo Logo" 
           className="w-[100px] h-[100px] object-contain drop-shadow-xl" 
         />
