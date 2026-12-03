@@ -1,0 +1,102 @@
+# Task Plan — sanairo-app (sole focus repo)
+
+Scope decision (user-confirmed, 2026-12-02):
+- Work ONLY in `C:\Users\Abhinav\sanairo-app`. Other repos (`sanairo`, `AndroidStudioProjects\Sanairo`) are untouched and NOT deleted.
+- Backend: local Supabase (Docker) first, then production Supabase project.
+- Launch target: Android APK/AAB via Capacitor.
+- Auth: email/password AND Google sign-in (Google needs OAuth credentials).
+- Goal: every advertised feature 100% functional, architecture ready for millions of users.
+
+## Phase 0 — Local backend up  [DONE]
+- [x] Fix `supabase/config.toml` for CLI 2.114 (`ProjectConfigParseError` root cause: `enabled = true` with empty Google OAuth client_id; `[project]` -> top-level `project_id`)
+- [x] `supabase start` completes — all containers up (Kong 54321, DB 54322, Studio 54323, Mailpit 54324)
+- [x] Migrations apply: `001_initial_schema.sql`, `002_storage_buckets.sql`, `003_grants.sql` (NEW — fixed 42501 permission denied: 001 had RLS but zero GRANTs)
+- [x] Seed loads — added `[db.seed] sql_paths = ["./seed/seed.sql"]` to config (CLI default expects `supabase/seed.sql`)
+- [x] `.env.local` created with local anon key
+- [x] Storage buckets verified (avatars/post-media/course-content) + SQL migration `002` for prod parity
+
+## Phase 1 — Single data path (kill the mocks)  [DONE]
+- [x] `useAuthStore`: real `supabase.auth` (signInWithPassword, signUp + metadata, signInWithOAuth, signOut, onAuthStateChange session restore, profile mirror, humanized errors)
+- [x] `useFeedStore` -> UI-only; posts/likes/comments via React Query (`useFeedPosts`, `useToggleLike`, `useAddComment`, `usePostComments`, `useCreatePost`)
+- [x] `useDiscoverStore` -> UI-only (sub-tab only); communities/events/courses via hooks
+- [x] `GrowthCirclesRow` -> `useGrowthCircles()` (follows + profiles), story row shows real "You" first
+- [x] `App.tsx`: session-restore gate (`initialized`), feed from `useFeedPosts` w/ skeleton + empty state
+- [x] Nothing deleted: mock constants remain in `src/lib/supabase.ts`, zero imports of them remain in live code (verified by grep)
+- [x] Cold-start feed: users with no follows see global recent posts (not an empty screen)
+
+## Phase 2 — Auth 100% (email + Google)  [DONE except Google]
+- [x] Login/signup wired with loading/error states + dismissible error banner (AuthScreens.tsx)
+- [x] Session persistence: init() in App, splash gate, autoRefreshToken default
+- [ ] Google: app-side `signInWithOAuth` implemented; BLOCKER — needs OAuth `client_id`/`secret` from user (config `enabled = false`, button disabled until then)
+- [x] Profiles auto-created on signup (verified: `handle_new_user` trigger reads username/display_name from metadata)
+- [ ] Forgot password UI (not present in original UI — deferred; "at the given places" = no place for it)
+
+## Phase 3 — Storage / media upload 100%  [DONE]
+- [x] `002_storage_buckets.sql`: buckets + storage.objects RLS (write scoped to `storage.foldername(name)[1] = auth.uid()`)
+- [x] `src/lib/storage.ts`: `uploadPostMedia` (50MiB cap) + `uploadAvatar` (5MiB cap), uuid paths, immutable cache headers
+- [x] PostComposer: file picker -> preview -> upload -> `useCreatePost` insert with media_url; error surfaced in UI
+- [x] Avatar upload: tap avatar in ProfileView -> file picker -> upload -> `updateProfile({avatar_url})`
+- [x] Verified E2E via API: upload OK, public read OK, cross-user write BLOCKED by RLS
+
+## Phase 3b — Cloudflare R2 media backend (user request 2026-12-02)  [CODE DONE, E2E PENDING]
+- [x] Edge Function `supabase/functions/r2-upload-url/index.ts`: JWT auth -> validate purpose (`avatar`/`post`/`course`) + content-type + size -> uid-scoped key -> SigV4 presigned PUT (aws4fetch 1.0.20, region `auto`, `X-Amz-Expires=300` set pre-signing), returns `{configured, upload_url, content_type, key, public_url, expires_in}`; answers `503 {configured:false}` when secrets missing
+- [x] `supabase/config.toml`: `[functions.r2-upload-url] verify_jwt = true`
+- [x] Secrets: `supabase/.env` (placeholders) + `supabase/.env.example` (docs: token creation, CORS, public base); hosted path = `supabase secrets set ...`
+- [x] `src/lib/storage.ts` rewritten: `VITE_STORAGE_BACKEND=r2` -> Edge Function presigned PUT direct-to-R2; automatic fallback to Supabase Storage on 503/failure — uploads never break; default = `supabase`
+- [x] `.env.local` + `.env.android`: `VITE_STORAGE_BACKEND=supabase` (flip to `r2` after real creds)
+- [x] `docs/system-design.md` §7 rewritten as two-tier design + architecture diagram updated
+- [x] E2E test (2026-12-03): 401 unauth / 400 bad purpose+type+size / 200 presigned URL (host `*.r2.cloudflarestorage.com`, `X-Amz-Expires=300`, `X-Amz-Algorithm=AWS4-HMAC-SHA256`, signature, uid-scoped key, public_url) / avatar key stable / Supabase Storage fallback (upload 200, public read 200, cross-user write 403, anon write denied, avatar upsert+delete 200)
+- [x] APK rebuilt 2026-12-03 with R2 client path in bundle (`r2-upload-url` confirmed in `index-DMqUKrrJ.js`): `app-debug.apk` 4,488,666 bytes
+- [ ] Real R2 credentials from user -> replace placeholders -> flip `VITE_STORAGE_BACKEND=r2` -> rebuild APK
+- NOTE: local `supabase start` does NOT inject `supabase/.env` into the edge runtime (checked generated `docker.env` — no R2 vars). Local R2 testing requires `supabase functions serve --env-file supabase/.env` (background process).
+
+## Phase 4 — Feature completeness sweep (UI places unchanged)  [DONE]
+- [x] Feed: post (text+image), like, comment all persist; `like_count`/`comment_count` triggers verified (=1 after action)
+- [x] Discover (live UI = `ExploreView`): join/leave community wired, **RSVP button had no onClick — now wired to `useToggleRSVP`**, raw ISO dates now `formatEventTime`, **courses were display-only — click now opens lesson sheet with Complete buttons** (`useLessons`/`useCompleteLesson`); premium-only purchase gate (free courses open directly)
+- [x] NOTE: `CommunitiesView`/`EventsView`/`CoursesView` are orphaned (not imported by App) — kept per D1, also rewired to real hooks so they stay consistent if remounted
+- [x] Focus: timer completion persists `focus_sessions` (TimerRing effect), stats derived from DB (`useFocusStats`: minutes/sessions today + streak), `WeeklyHabitChart` reads real 7-day sessions + honest WoW trend, brain games submit scores via `submit-game-score` Edge Function (verified: saved/best/leaderboard response)
+- [x] Notifications: modal reads `notifications` table (DB triggers create like/comment/follow rows — verified `comment,follow,follow`), mark-as-read mutation, group tabs map to `type` values, RLS cross-user read denial verified
+- [x] Profile: posts filtered by author_id, streak/sessions from `useFocusStats`, logout wired, avatar tap = photo upload, PlusSquare opens composer
+- [x] Onboarding: **was dead code** (`setOnboardingOpen(true)` never called) — now auto-opens for any signed-in user with no saved interests; `completeOnboarding` persists interests + goal to `profiles`
+- [x] Habit nudge: **was dead code** (`triggerHabitNudge` never called) — now fires after 10 min of passive browsing (paused while a focus session runs). Modal records via `habit-engine` `record_nudge` (new action, dedupes unanswered rows), responds with `dismissed`/`session_ended`
+- [x] `habit-engine` security fix: GET stats was unauthenticated (service-role + `user_id` param = read anyone's stats) — now requires a valid token and is always scoped to the caller; verified 401 without auth
+- [x] `habit-engine` stats fix: `nudges_received` counted only unanswered rows, so acceptance rate was structurally always 0 — now counts all interventions
+- [x] Payment modal: live path (`ExploreView`) never imports `PaymentModal` — payments effectively hidden at launch per D3; only the orphaned `CoursesView` references it (premium-only gate, no premium courses seeded)
+
+## Phase 5 — Android build (Capacitor)  [DEBUG DONE]
+- [x] `npm run build` passes `tsc` clean (25-30s, 528 kB js / 37 kB css)
+- [x] `npx cap sync android` (web assets + config copied; verified `10.0.2.2` URL baked into assets)
+- [x] `assembleDebug` **BUILD SUCCESSFUL** — artifact: `android/app/build/outputs/apk/debug/app-debug.apk` (rebuilt after final fixes, 1m32s incremental)
+- [x] Debug-only cleartext: `android/app/src/debug/AndroidManifest.xml` (`usesCleartextTraffic`, release variant unaffected)
+- [x] Scripts added: `build:android` (mode `android` → `.env.android` with 10.0.2.2), `android:sync` (build + cap sync)
+- [ ] Device/emulator run-through (needs emulator or phone attached — manual step)
+- [ ] Google sign-in Android config (blocked with Phase 2 Google creds)
+- [ ] Release AAB (BLOCKER: user supplies keystore)
+
+## Phase 6 — Verification & scale readiness  [PARTIAL]
+- [x] `npm run lint` (tsc) zero errors
+- [x] API E2E: signup -> login -> profile trigger -> post -> like (count=1) -> comment (count=1) -> notification trigger -> demo login -> follows -> notifications -> game score fn -> storage upload/denial
+- [x] `docs/system-design.md` written (staged scale design: RLS/indexes now, replicas/fan-out/CDN by trigger)
+- [ ] Full browser/device E2E checklist (needs UI runtime)
+- [ ] Demo seed accounts: `aarav@sanairo.dev` / `priya@sanairo.dev` / `rakesh@sanairo.dev`, password `demo123456` (5 posts, follow mesh, notifications) — verified by API
+
+## Blockers (need user input)
+1. Google OAuth client_id + secret (Phase 2 Google sign-in)
+2. Supabase production project creation (later phase; local works until then)
+3. Android release keystore (Phase 5 release build)
+4. Cloudflare R2 credentials (Phase 3b — placeholders in `supabase/.env` until then; app works on Supabase Storage meanwhile)
+
+## Decisions
+- D1: No code deletion — mocks demoted to fallback, not removed (user: "do not delete any codebase")
+- D2: Single data path = React Query + `useSupabase.ts`; zustand shrinks to UI state
+- D3: Payments UI hidden until backend is real (no dead/fake flows at launch)
+- D4: Google OAuth section `enabled = false` until credentials supplied
+- D5: Demo accounts seeded locally for verification (seed-only, not shipped to prod)
+
+## Operational notes (local dev)
+- Editing files in `supabase/functions/` requires restarting `supabase_edge_runtime_sanairo` **followed by** `supabase_kong_sanairo` — hot reload is unreliable, and restarting the edge runtime gives it a new container IP while Kong keeps routing to the old one (symptom: 502 + Kong log "connect() failed ... Connection refused").
+- Functions needing `supabase/.env` secrets (currently `r2-upload-url`) do NOT get them from `supabase start` — run `supabase functions serve --env-file supabase/.env` (keep it in a background shell) for local R2 testing.
+- `supabase db reset` re-applies migrations + seed (demo accounts `aarav@`/`priya@`/`rakesh@sanairo.dev`, password `demo123456`).
+- Android APK rebuild: `npm run android:sync` (repo root) then `gradlew.bat assembleDebug` (in `android/`).
+- Android SDK location: `android/local.properties` with `sdk.dir=C\:\\Users\\Abhinav\\AppData\\Local\\Android\\Sdk` (recreated 2026-12-03 after `ANDROID_HOME` disappeared; required by Gradle).
+- Shell config: `~/.config/opencode/opencode.jsonc` now sets `"shell": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"` — the Store-packaged pwsh (`WindowsApps\pwsh.exe`) started failing with `Access is denied (os error 5)` on spawn (2026-12-03). Classic PowerShell 5.1 works; watch for PS7-only syntax (`??`, ternary) in commands.

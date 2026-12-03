@@ -1,0 +1,128 @@
+import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
+
+// ============================================================================
+// Storage helpers — media uploads with two backends:
+//
+//   1. Cloudflare R2 (VITE_STORAGE_BACKEND=r2):
+//      ask the `r2-upload-url` Edge Function for a presigned PUT, then upload
+//      directly to R2. Zero egress fees, CDN-served reads — the scale path.
+//   2. Supabase Storage (default, and the fallback whenever R2 is not
+//      configured or an upload fails, so uploads never break).
+//
+// Path convention keeps every user inside their own folder:
+//   post-media/{uid}/{uuid}.{ext}
+//   avatars/{uid}/avatar.{ext}
+// ============================================================================
+
+const STORAGE_BACKEND = (import.meta.env.VITE_STORAGE_BACKEND || 'supabase').toLowerCase();
+
+const POST_MEDIA_BUCKET = 'post-media';
+const AVATARS_BUCKET = 'avatars';
+
+type UploadPurpose = 'avatar' | 'post' | 'course';
+
+interface R2Ticket {
+  configured: boolean;
+  upload_url: string;
+  /** Exact Content-Type the presigned PUT was signed with — must be sent as-is */
+  content_type: string;
+  public_url: string;
+}
+
+/** Lowercase extension from a File/Blob name, jpg fallback */
+function extOf(name: string | undefined, fallback = 'jpg'): string {
+  const ext = (name || '').split('.').pop()?.toLowerCase();
+  return ext && /^[a-z0-9]{1,5}$/.test(ext) ? ext : fallback;
+}
+
+/**
+ * Upload to Cloudflare R2 via a presigned PUT from the `r2-upload-url`
+ * Edge Function. Returns the public URL, or null when R2 is unconfigured,
+ * unreachable, or the transfer fails — callers fall back to Supabase Storage.
+ */
+async function uploadViaR2(file: File, purpose: UploadPurpose): Promise<string | null> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return null;
+
+    const contentType = (file.type || '').toLowerCase().split(';')[0].trim();
+
+    // 1. Mint a presigned PUT URL (authenticated + server-side validated)
+    const res = await fetch(`${supabaseUrl}/functions/v1/r2-upload-url`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({ purpose, content_type: contentType, size: file.size }),
+    });
+    if (!res.ok) return null;
+
+    const ticket = (await res.json()) as R2Ticket;
+    if (!ticket.configured || !ticket.upload_url || !ticket.public_url) return null;
+
+    // 2. Upload directly to R2 (bypasses the app servers entirely)
+    const put = await fetch(ticket.upload_url, {
+      method: 'PUT',
+      headers: { 'content-type': ticket.content_type || contentType },
+      body: file,
+    });
+    if (!put.ok) {
+      console.warn(`[storage] R2 PUT failed (${put.status}) — falling back to Supabase Storage`);
+      return null;
+    }
+    return ticket.public_url;
+  } catch (err) {
+    console.warn('[storage] R2 upload failed — falling back to Supabase Storage:', err);
+    return null;
+  }
+}
+
+/**
+ * Upload post media (image/video, ≤ 50MiB) and return its public URL.
+ * Throws with a user-safe message on failure.
+ */
+export async function uploadPostMedia(file: File, userId: string): Promise<string> {
+  if (file.size > 50 * 1024 * 1024) {
+    throw new Error('File is too large. Maximum size is 50MB.');
+  }
+
+  if (STORAGE_BACKEND === 'r2') {
+    const url = await uploadViaR2(file, 'post');
+    if (url) return url;
+  }
+
+  const path = `${userId}/${crypto.randomUUID()}.${extOf(file.name)}`;
+  const { error } = await supabase.storage
+    .from(POST_MEDIA_BUCKET)
+    .upload(path, file, { cacheControl: '31536000', upsert: false });
+  if (error) throw new Error(`Upload failed: ${error.message}`);
+
+  const { data } = supabase.storage.from(POST_MEDIA_BUCKET).getPublicUrl(path);
+  return data.publicUrl;
+}
+
+/** Upload/replace the user's avatar and return its public URL */
+export async function uploadAvatar(file: File, userId: string): Promise<string> {
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Avatar must be 5MB or smaller.');
+  }
+
+  if (STORAGE_BACKEND === 'r2') {
+    // The R2 avatar key is stable (avatar.ext, overwritten in place), so the
+    // URL never changes — bust any cached copy explicitly.
+    const url = await uploadViaR2(file, 'avatar');
+    if (url) return `${url}?v=${Date.now()}`;
+  }
+
+  const path = `${userId}/avatar.${extOf(file.name)}`;
+  const { error } = await supabase.storage
+    .from(AVATARS_BUCKET)
+    .upload(path, file, { cacheControl: '31536000', upsert: true });
+  if (error) throw new Error(`Upload failed: ${error.message}`);
+
+  const { data } = supabase.storage.from(AVATARS_BUCKET).getPublicUrl(path);
+  // upsert keeps the same path, but bust any cached copy with a version param
+  return `${data.publicUrl}?v=${Date.now()}`;
+}

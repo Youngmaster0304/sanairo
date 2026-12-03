@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-only: allow cleartext HTTP to the local Supabase stack
+     (10.0.2.2 = host loopback from the Android emulator).
+     This file is merged into the debug variant only — release builds
+     keep cleartext disabled and must use HTTPS. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>

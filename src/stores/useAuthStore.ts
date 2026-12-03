@@ -1,0 +1,168 @@
+import { create } from 'zustand';
+import { AuthError, Session } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
+import { Profile } from '../../lib/types';
+
+// ============================================================================
+// Auth Store — real Supabase Auth (email/password + OAuth)
+// Domain state mirrors the live session; zustand holds no independent truth.
+// ============================================================================
+
+interface AuthStore {
+  /** Current user's profile row (from public.profiles) */
+  user: Profile | null;
+  isAuthenticated: boolean;
+  /** Set once the initial session restore completes — gate route rendering on this */
+  initialized: boolean;
+  isLoading: boolean;
+  error: string | null;
+
+  /** Subscribe to supabase.auth changes and restore the session. Call once at app start. */
+  init: () => Promise<void>;
+  login: (email: string, password: string) => Promise<boolean>;
+  signUp: (email: string, password: string, username: string, displayName: string) => Promise<boolean>;
+  loginWithGoogle: () => Promise<boolean>;
+  signOut: () => Promise<void>;
+  clearError: () => void;
+
+  /** Local profile edits — mirror DB writes (profiles table is the source of truth) */
+  updateProfile: (data: Partial<Profile>) => Promise<void>;
+  /** Persist onboarding choices (interests + daily goal) to the profile */
+  completeOnboarding: (interests: string[], goal: string) => Promise<void>;
+}
+
+/** Map Supabase auth errors to messages safe to show users */
+function humanizeAuthError(err: AuthError): string {
+  const msg = err.message || '';
+  if (msg.includes('Invalid login credentials')) return 'Incorrect email or password.';
+  if (msg.includes('Email not confirmed')) return 'Please confirm your email first.';
+  if (msg.includes('already registered') || msg.includes('already been registered'))
+    return 'An account with this email already exists.';
+  if (msg.includes('Password should be at least')) return 'Password must be at least 6 characters.';
+  if (msg.includes('rate limit') || msg.includes('For security purposes'))
+    return 'Too many attempts. Please wait a minute and try again.';
+  if (msg.includes('username')) return 'That username is already taken. Try another.';
+  if (msg.includes('Signups not allowed')) return 'Signups are currently disabled.';
+  return msg || 'Something went wrong. Please try again.';
+}
+
+async function fetchProfile(userId: string): Promise<Profile | null> {
+  const { data } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+  return (data as Profile) ?? null;
+}
+
+export const useAuthStore = create<AuthStore>((set, get) => ({
+  user: null,
+  isAuthenticated: false,
+  initialized: false,
+  isLoading: false,
+  error: null,
+
+  init: async () => {
+    // Restore an existing session (survives reload / app restart)
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+      const profile = await fetchProfile(session.user.id);
+      set({ user: profile, isAuthenticated: true, initialized: true });
+    } else {
+      set({ initialized: true });
+    }
+
+    // React to sign-in / sign-out / token refresh from any source
+    supabase.auth.onAuthStateChange(async (event: string, session: Session | null) => {
+      if (event === 'SIGNED_OUT') {
+        set({ user: null, isAuthenticated: false });
+        return;
+      }
+      if (session) {
+        const profile = await fetchProfile(session.user.id);
+        set({ user: profile, isAuthenticated: true });
+      }
+    });
+  },
+
+  login: async (email, password) => {
+    set({ isLoading: true, error: null });
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      set({ isLoading: false, error: humanizeAuthError(error) });
+      return false;
+    }
+    // Profile load + isAuthenticated handled by onAuthStateChange
+    set({ isLoading: false });
+    return true;
+  },
+
+  signUp: async (email, password, username, displayName) => {
+    set({ isLoading: true, error: null });
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      // handle_new_user() trigger reads these into public.profiles
+      options: { data: { username, display_name: displayName } },
+    });
+    if (error) {
+      set({ isLoading: false, error: humanizeAuthError(error) });
+      return false;
+    }
+    // Local config has confirmations disabled: session returns immediately.
+    // If confirmations are ever enabled, data.session is null and the user
+    // must verify email before isAuthenticated flips — handled by listener.
+    if (data.session) {
+      set({ isLoading: false });
+      return true;
+    }
+    set({ isLoading: false });
+    set({ error: 'Account created. Check your email to confirm, then log in.' });
+    return false;
+  },
+
+  loginWithGoogle: async () => {
+    set({ isLoading: true, error: null });
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/`,
+      },
+    });
+    if (error) {
+      set({ isLoading: false, error: humanizeAuthError(error) });
+      return false;
+    }
+    // Redirect flow: page navigates away; state resumes via onAuthStateChange
+    return true;
+  },
+
+  signOut: async () => {
+    await supabase.auth.signOut();
+    set({ user: null, isAuthenticated: false });
+  },
+
+  clearError: () => set({ error: null }),
+
+  updateProfile: async (data) => {
+    const current = get().user;
+    if (!current) return;
+    // Optimistic update; revert on failure
+    set({ user: { ...current, ...data } });
+    const { error } = await supabase
+      .from('profiles')
+      .update(data)
+      .eq('id', current.id);
+    if (error) {
+      set({ user: current, error: 'Could not save profile changes.' });
+      return;
+    }
+    // Refresh updated_at from server
+    const fresh = await fetchProfile(current.id);
+    if (fresh) set({ user: fresh });
+  },
+
+  completeOnboarding: async (interests, goal) => {
+    await get().updateProfile({ interests, productivity_goal: goal });
+  },
+}));

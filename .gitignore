@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Vite build output
+dist/
+
+# Local secrets — never commit
+supabase/.env
+supabase/.temp/
+
+# Android build artifacts & machine-local SDK path
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+
+# IDE
+.idea/
+
+# Logs & OS junk
+*.log
+Thumbs.db
+Desktop.ini
+.DS_Store

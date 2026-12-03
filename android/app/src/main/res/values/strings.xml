@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Sanairo</string>
+    <string name="title_activity_main">Sanairo</string>
+    <string name="package_name">com.sanairo.app</string>
+    <string name="custom_url_scheme">com.sanairo.app</string>
+</resources>
