@@ -119,6 +119,24 @@ Scope decision (user-confirmed, 2026-12-02):
 - **Delivered build:** GitHub release `v1.0.0` — https://github.com/Youngmaster0304/sanairo/releases/tag/v1.0.0, asset `Sanairo-Production.apk`, 4,489,573 bytes, SHA256 `32D8D9F0E37DAA58523D9211F70352B02122BD56FB7A9088249228B317DAB581` (asset digest identical, verified by re-download). Debug-keystore signed → sideload/testing only.
 - **Final smoke (production, after policy fix): 7/7 pass** — demo login, profile, `feed-rank`, `habit-engine`, `cloudinary-sign` reachable (503 unconfigured → fallback), 16 games, anon cannot read profiles.
 
+## Phase 9 — Cloudinary actually used in production (user request 2026-12-07)  [DONE]
+- User directive: **Cloudinary, not Cloudflare, for media.** Reality check: `VITE_STORAGE_BACKEND=cloudinary` was already set, but on hosted project `gisnyjwrxpiqhrcnryqn` the `cloudinary-sign` secrets were never added (token lacks `edge_functions_secrets_write`), so `cloudinary-sign` → 503 and uploads silently went to Supabase Storage. **Cloudinary was not receiving files in production.**
+- Confirmed local cloud `wh7rjm86`; API key + secret are valid. Cloudinary credentials are in `supabase/.env` (gitignored); never commit. Plan Free, 0.68% of credits used.
+- Created restricted **unsigned upload presets** via Cloudinary Admin API (secret stays server-side at preset creation; nothing secret ships in the client):
+  - `sanairo_unsigned` (scratch, folder `sanairo`, formats `jpg,jpeg,png,webp,gif,mp4,mov`, 20 MB, unique filenames) — smoke-tested + removed test asset
+  - `sanairo_posts_u` (folder `sanairo/posts`, same restrictions)
+  - `sanairo_avatars_u` (folder `sanairo/avatars`, same restrictions)
+- `src/lib/storage.ts` upload chain for `cloudinary` is now **signed → unsigned preset → Supabase Storage**. First success wins; uploads can't break.
+  - New client env (public): `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_PRESET_POST`, `VITE_CLOUDINARY_PRESET_AVATAR`. Added to `.env.production`, `.env.androidprod`. Docs in README.
+- `purpose: 'avatar'` picks `sanairo_avatars_u`; everything else uses `sanairo_posts_u`. `video/*` → Cloudinary `video` upload endpoint (note preset `max_file_size` 20 MB < app's 50 MB check).
+- **Verified in the real app (headless Chrome against live GitHub Pages build):** login → composer → real PNG → caption + tag → Share Post → `posts.media_url = https://res.cloudinary.com/wh7rjm86/image/upload/v…/sanairo/posts/….png`. `cloudinary-sign` 503 observed → unsigned preset used. No publish error. **Test post row + Cloudinary asset + test data cleaned up.**
+- Bonus fixes found during UI verification (no console errors / no broken images / no horizontal overflow on Feed, Explore, Focus, Profile, Notifications, Composer; all screens render):
+  - `index.html` referenced `/favicon.svg` which didn't exist → created `public/favicon.svg`, href `%BASE_URL%favicon.svg`. Verified HTTP 200 at `/sanairo/favicon.svg`.
+  - Header `Messages` badge was hardcoded `3` → now shows real unread count from `useNotifications` (`read=false`), renders only when >0, `9+` cap.
+  - Onboarding modal appears for users with empty `interests`; satisfied for `demo.sanairo@gmail.com`.
+- **Noted, not changed (cosmetic scope call):** app supports `isDarkMode`, but `Header`, `GrowthCirclesRow`, `PostCard`, login card etc. hardcode `bg-white`; on dark shell it reads as mixed light/dark. No functional break.
+- **Still blocked:** true **signed** Cloudinary uploads need `CLOUDINARY_CLOUD_NAME` + `CLOUDINARY_API_KEY` + `CLOUDINARY_API_SECRET` as Supabase Edge Function secrets (dashboard or `supabase login` + CLI); can't set via available token. Unsigned preset shares no secret but anyone who learns cloud name + preset name can upload within preset limits — recommend signed for a real launch. Purge `sanairo_unsigned` scratch preset when convenient.
+
 ## Blockers (need user input)
 1. Google OAuth client_id + secret (Phase 2 Google sign-in)
 2. Supabase production project creation (later phase; local works until then)

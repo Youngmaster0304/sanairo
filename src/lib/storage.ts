@@ -4,8 +4,12 @@ import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
 // Storage helpers — media uploads with three backends:
 //
 //   1. Cloudinary (VITE_STORAGE_BACKEND=cloudinary):
-//      ask the `cloudinary-sign` Edge Function for a SHA-1 signature, then
-//      POST the file straight to Cloudinary's upload API. CDN-served reads.
+//      a. ask the `cloudinary-sign` Edge Function for a SHA-1 signature, then
+//         POST the file straight to Cloudinary's upload API. CDN-served reads.
+//      b. when the signing function is unconfigured/unreachable, upload with a
+//         restricted **unsigned upload preset** (VITE_CLOUDINARY_CLOUD_NAME +
+//         VITE_CLOUDINARY_PRESET_POST / VITE_CLOUDINARY_PRESET_AVATAR) —
+//         no secrets in the client; restrictions live server-side in the preset.
 //   2. Cloudflare R2 (VITE_STORAGE_BACKEND=r2):
 //      ask the `r2-upload-url` Edge Function for a presigned PUT, then upload
 //      directly to R2. Zero egress fees, CDN-served reads — the scale path.
@@ -18,6 +22,13 @@ import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
 // ============================================================================
 
 const STORAGE_BACKEND = (import.meta.env.VITE_STORAGE_BACKEND || 'supabase').toLowerCase();
+
+// Cloudinary unsigned uploads — cloud name + preset name are public by design;
+// restrictions (folder, formats, size, unique filenames) are enforced in the
+// preset server-side. The API secret NEVER reaches the client.
+const CLOUDINARY_CLOUD_NAME = String(import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '').trim();
+const CLOUDINARY_PRESET_POST = String(import.meta.env.VITE_CLOUDINARY_PRESET_POST || '').trim();
+const CLOUDINARY_PRESET_AVATAR = String(import.meta.env.VITE_CLOUDINARY_PRESET_AVATAR || '').trim();
 
 const POST_MEDIA_BUCKET = 'post-media';
 const AVATARS_BUCKET = 'avatars';
@@ -145,6 +156,42 @@ async function uploadViaCloudinary(file: File, purpose: UploadPurpose): Promise<
 }
 
 /**
+ * Upload to Cloudinary using a restricted **unsigned** upload preset.
+ * No secrets in the client. Used when `cloudinary-sign` is unconfigured,
+ * unreachable, or errors. Returns null when unconfigured/failing so callers
+ * fall back to Supabase Storage.
+ */
+async function uploadViaCloudinaryUnsigned(file: File, purpose: UploadPurpose): Promise<string | null> {
+  try {
+    if (!CLOUDINARY_CLOUD_NAME) return null;
+
+    const preset = purpose === 'avatar' ? CLOUDINARY_PRESET_AVATAR : CLOUDINARY_PRESET_POST;
+    if (!preset) return null;
+
+    const resourceType = (file.type || '').toLowerCase().startsWith('video/') ? 'video' : 'image';
+
+    const form = new FormData();
+    form.append('file', file);
+    form.append('upload_preset', preset);
+
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`, {
+      method: 'POST',
+      body: form,
+    });
+    if (!res.ok) {
+      console.warn(`[storage] Cloudinary unsigned upload failed (${res.status}) — falling back to Supabase Storage`);
+      return null;
+    }
+
+    const result = (await res.json()) as { secure_url?: string };
+    return result.secure_url || null;
+  } catch (err) {
+    console.warn('[storage] Cloudinary unsigned upload failed — falling back to Supabase Storage:', err);
+    return null;
+  }
+}
+
+/**
  * Upload post media (image/video, ≤ 50MiB) and return its public URL.
  * Throws with a user-safe message on failure.
  */
@@ -154,7 +201,7 @@ export async function uploadPostMedia(file: File, userId: string): Promise<strin
   }
 
   if (STORAGE_BACKEND === 'cloudinary') {
-    const url = await uploadViaCloudinary(file, 'post');
+    const url = (await uploadViaCloudinary(file, 'post')) || (await uploadViaCloudinaryUnsigned(file, 'post'));
     if (url) return url;
   } else if (STORAGE_BACKEND === 'r2') {
     const url = await uploadViaR2(file, 'post');
@@ -180,7 +227,7 @@ export async function uploadAvatar(file: File, userId: string): Promise<string> 
   if (STORAGE_BACKEND === 'cloudinary') {
     // Cloudinary avatar public_id is stable (avatar, overwritten in place), so
     // the URL never changes — bust any cached copy explicitly.
-    const url = await uploadViaCloudinary(file, 'avatar');
+    const url = (await uploadViaCloudinary(file, 'avatar')) || (await uploadViaCloudinaryUnsigned(file, 'avatar'));
     if (url) return `${url}?v=${Date.now()}`;
   } else if (STORAGE_BACKEND === 'r2') {
     // The R2 avatar key is stable (avatar.ext, overwritten in place), so the

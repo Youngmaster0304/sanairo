@@ -1,9 +1,14 @@
 import React from 'react';
 import { Heart, MessageCircle } from 'lucide-react';
+import { useNotifications } from '../../hooks/useSupabase';
 import { useUIStore } from '../../stores/useUIStore';
 
 export const Header: React.FC = () => {
   const { setNotificationsOpen } = useUIStore();
+  const { data: notifications = [] } = useNotifications();
+
+  // Real unread count — no placeholder numbers
+  const unread = notifications.filter((n) => !(n as { read?: boolean | null }).read).length;
 
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-gray-200 px-4 py-3">
@@ -35,9 +40,11 @@ export const Header: React.FC = () => {
             aria-label="Messages"
           >
             <MessageCircle className="w-[26px] h-[26px] stroke-[1.5]" />
-            <span className="absolute -top-1 -right-1.5 bg-[#FF3040] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border-[1.5px] border-white">
-              3
-            </span>
+            {unread > 0 && (
+              <span className="absolute -top-1 -right-1.5 bg-[#FF3040] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border-[1.5px] border-white">
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
           </button>
         </div>
       </div>

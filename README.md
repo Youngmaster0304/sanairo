@@ -17,7 +17,7 @@ A focus-first social app — post, discover communities and courses, run focus s
 | **Notifications** | In-app notification center fed by DB triggers (likes, comments, follows), mark-as-read, grouped tabs. |
 | **Profile** | Avatar upload (tap avatar), posts filtered by author, stats from `focus_sessions`, logout. |
 | **Habit nudges** | After 10 min of passive browsing a nudge modal appears (paused while a timer runs); responses and dismissals are recorded by the `habit-engine` function with 30-min dedupe. |
-| **Media storage** | Three-tier: Cloudinary (signed upload) → Cloudflare R2 (presigned PUT) → Supabase Storage fallback — uploads never break. |
+| **Media storage** | Cloudinary (signed upload → restricted unsigned preset → Supabase Storage fallback); Cloudflare R2 presigned PUT also supported. Uploads never break. |
 
 ---
 
@@ -131,16 +131,27 @@ Deployed locally with `supabase start`; for hosted: `supabase functions deploy <
 
 `src/lib/storage.ts` picks the backend from `VITE_STORAGE_BACKEND`:
 
-- **`cloudinary`** (current) — asks `cloudinary-sign` for a SHA-1 signature, POSTs the file straight to Cloudinary's upload API. CDN-served reads; the API secret never leaves the server. If the function answers *not configured* or the transfer fails, it **falls back to Supabase Storage automatically**.
+- **`cloudinary`** (current) — chain per upload, first success wins:
+  1. `cloudinary-sign` Edge Function mints a SHA-1 signature → **signed upload** (API secret stays server-side; requires `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` on the hosted function). *Production: not yet set on Supabase; see roadmap.*
+  2. **Restricted unsigned upload preset** (`VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_PRESET_POST`, `VITE_CLOUDINARY_PRESET_AVATAR`) — cloud name + preset name are public; restrictions (locked folder, allowed formats `jpg/jpeg/png/webp/gif/mp4/mov`, 20 MB cap, unique filenames) are enforced server-side in the preset. No secrets in the client. **Production currently uses this tier** (presets `sanairo_posts_u`, `sanairo_avatars_u`, `sanairo_unsigned` on cloud `wh7rjm86`).
+  3. **Supabase Storage fallback** (`avatars`, `post-media`, `course-content`, RLS-scoped, `folder[1] = auth.uid()`) so uploads never break.
+  CDN-served reads in all Cloudinary cases.
 - **`r2`** — asks `r2-upload-url` for a presigned PUT, uploads straight to Cloudflare R2 (CDN reads, zero egress). Same automatic fallback.
 - **`supabase`** — direct uploads to Supabase Storage buckets (`avatars`, `post-media`, `course-content`), RLS-scoped writes (`folder[1] = auth.uid()`).
 
-To enable Cloudinary (no credit card — Free plan, 25 credits/month):
+To enable Cloudinary (no credit card — Free plan):
 
-1. Create a free account at `console.cloudinary.com`.
-2. Copy `Cloud name` + `API key` from the dashboard; reveal `API secret` under Settings → API Keys.
-3. Put them in `supabase/.env` as `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
-4. Set `VITE_STORAGE_BACKEND=cloudinary` in `.env.local` / `.env.android` (already set) and rebuild.
+**Path A — unsigned preset (no secrets; what production uses):**
+
+1. Create a free account at `console.cloudinary.com`; note the `Cloud name`.
+2. Create an unsigned upload preset (Settings → Upload → Upload presets → unsigned): lock `folder`, restrict `allowed_formats`, set `max_file_size`, `unique_filename`. Repeat per purpose or reuse one (e.g. `sanairo_posts_u`, `sanairo_avatars_u`).
+3. Set `VITE_STORAGE_BACKEND=cloudinary`, `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_PRESET_POST`, `VITE_CLOUDINARY_PRESET_AVATAR` in `.env.production` / `.env.androidprod` (and `.env.local` / `.env.android` for local) and rebuild. No API key/secret anywhere in the client.
+
+**Path B — signed uploads (recommended for a real launch; tighter control):**
+
+1. Same account; copy `Cloud name` + `API key`; reveal `API secret` under Settings → API Keys.
+2. Add `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` as **Edge Function secrets** on `cloudinary-sign` (dashboard → Edge Functions → secrets, or `supabase secrets set …`; scopes permitting).
+3. Keep `VITE_STORAGE_BACKEND=cloudinary`; rebuild. `cloudinary-sign` answers *configured*; anything failing falls through to unsigned → Supabase.
 
 To enable R2 instead:
 
@@ -260,6 +271,7 @@ Tested end-to-end against **production** (`gisnyjwrxpiqhrcnryqn`, 2026-12-03 —
 - ✅ **Social** — follow → notifications (`like`, `comment`, `follow`) fanned out
 - ✅ **Focus** — `habit-engine` stats; `submit-game-score` saves + returns best score
 - ✅ **Storage** — `post-media` upload 200, cross-user write 400/403, anon insert 401
+- ✅ **Cloudinary (production, 2026-12-07)** — real app upload from the composer lands at `res.cloudinary.com/wh7rjm86/image/upload/…/sanairo/posts/…`; chain signed → unsigned preset → Supabase verified; `cloudinary-sign` 503 (secrets unset) correctly skipped to unsigned; post + Cloudinary asset + test data cleaned up. Tests `24/24` + `7/7` still pass.
 - ✅ **Catalogs** — courses, communities, events readable; brain games seeded
 - ✅ **Edge security** — `cloudinary-sign` / `r2-upload-url` / `habit-engine` reject missing JWTs
 - ✅ **Web UI** — login screen renders on the live Pages URL (headless screenshot)
@@ -278,7 +290,7 @@ Manual steps remaining: Google sign-in, phone auth (SMS provider), release signi
 |---|---|
 | Google sign-in | Code ready — needs OAuth `client_id`/`secret` (config `enabled = false` until then) |
 | Phone auth | DB trigger is phone-aware; needs an SMS provider (Twilio/MSG91) + dashboard toggle |
-| Cloudinary secrets (hosted) | Function deployed; 3 `CLOUDINARY_*` secrets must be added in the dashboard (MCP token lacks `edge_functions_secrets_write`). Until then uploads fall back to Supabase Storage |
+| Cloudinary secrets (hosted) | **Uploads already go to Cloudinary in production via restricted unsigned preset** (`sanairo_posts_u` / `sanairo_avatars_u`, cloud `wh7rjm86`). Optional upgrade: add `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` as `cloudinary-sign` Edge Function secrets in the dashboard (MCP token lacks `edge_functions_secrets_write`); signed uploads take precedence, unsigned → Supabase remain as fallbacks |
 | Supabase auth URL config | Dashboard → Authentication → URL Configuration: set Site URL to the Pages URL, allow it in redirects, and disable "Confirm email" (or fix the link target). The project also rejects `@sanairo.dev` addresses (email-domain allowlist) |
 | Release AAB | Needs your Android signing keystore |
 | Payments | UI intentionally hidden at launch (no live payment flow without a real provider) |
