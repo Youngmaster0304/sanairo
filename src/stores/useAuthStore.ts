@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { AuthError, Session } from '@supabase/supabase-js';
+import { Capacitor } from '@capacitor/core';
 import { supabase } from '../lib/supabase';
 import { Profile } from '../../lib/types';
 
@@ -22,6 +23,10 @@ interface AuthStore {
   login: (email: string, password: string) => Promise<boolean>;
   signUp: (email: string, password: string, username: string, displayName: string) => Promise<boolean>;
   loginWithGoogle: () => Promise<boolean>;
+  /** Send an SMS one-time passcode to `phone` (E.164, e.g. +919876543210) */
+  sendPhoneOtp: (phone: string) => Promise<boolean>;
+  /** Verify `token` (6-digit code) for `phone`; creates a session on success */
+  verifyPhoneOtp: (phone: string, token: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   clearError: () => void;
 
@@ -43,6 +48,11 @@ function humanizeAuthError(err: AuthError): string {
     return 'Too many attempts. Please wait a minute and try again.';
   if (msg.includes('username')) return 'That username is already taken. Try another.';
   if (msg.includes('Signups not allowed')) return 'Signups are currently disabled.';
+  // Phone / SMS
+  if (msg.includes('Invalid OTP') || msg.includes('Token has expired') || msg.includes('invalid'))
+    return 'Incorrect or expired code. Request a new one and try again.';
+  if (msg.includes('SMS') || msg.includes('sms')) return 'Too many SMS attempts. Wait a minute and retry.';
+  if (msg.includes('phone') || msg.includes('Phone')) return 'Enter a valid phone number in international format (e.g. +91…).';
   return msg || 'Something went wrong. Please try again.';
 }
 
@@ -123,17 +133,43 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   loginWithGoogle: async () => {
     set({ isLoading: true, error: null });
+    const baseUrl = import.meta.env.BASE_URL || '/';
+    const isNative = Capacitor.isNativePlatform();
+    const redirectTo = isNative
+      ? 'com.sanairo.app://auth-callback'
+      : `${window.location.origin}${baseUrl}`;
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/`,
-      },
+      options: { redirectTo },
     });
     if (error) {
       set({ isLoading: false, error: humanizeAuthError(error) });
       return false;
     }
     // Redirect flow: page navigates away; state resumes via onAuthStateChange
+    return true;
+  },
+
+  sendPhoneOtp: async (phone) => {
+    set({ isLoading: true, error: null });
+    const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } });
+    if (error) {
+      set({ isLoading: false, error: humanizeAuthError(error) });
+      return false;
+    }
+    set({ isLoading: false });
+    return true;
+  },
+
+  verifyPhoneOtp: async (phone, token) => {
+    set({ isLoading: true, error: null });
+    const { error } = await supabase.auth.verifyOtp({ phone, token, type: 'sms' });
+    if (error) {
+      set({ isLoading: false, error: humanizeAuthError(error) });
+      return false;
+    }
+    // Profile load + isAuthenticated handled by onAuthStateChange
+    set({ isLoading: false });
     return true;
   },
 

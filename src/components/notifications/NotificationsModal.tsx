@@ -33,7 +33,7 @@ function describe(n: NotificationRow): { title: string; body: string } {
     case 'comment':
       return { title: `${p.commenter_username || 'Someone'} commented on your post`, body: p.comment_body || '' };
     case 'habit_nudge':
-      return { title: p.title || 'Mindful Break Nudge 🌿', body: p.body || 'Time for a quick reset — try a Memory Match break.' };
+      return { title: p.title || 'Mindful Break Nudge 🌿', body: p.body || 'Time for a quick reset — pause and breathe.' };
     case 'event_reminder':
       return { title: p.title || 'Event reminder', body: p.body || 'Starting soon — see you there!' };
     case 'community_invite':

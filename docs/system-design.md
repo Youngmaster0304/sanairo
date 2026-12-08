@@ -30,7 +30,7 @@ architecture and the *staged* path to it — nothing is built before its stage's
         ┌────────────────▼──────────────────────▼─────────────────┐
         │  Supabase Edge Runtime (Deno) — business logic gates     │
         │  feed-rank │ moderate-post │ notify-dispatch │           │
-        │  habit-engine │ submit-game-score │ subscription-webhook │
+        │  habit-engine │ send-sms-msg91 │ subscription-webhook │     │
         │  r2-upload-url (presigned PUT → Cloudflare R2)           │
         └───┬──────────────┬──────────────┬──────────────┬────────┘
             │              │              │              │
@@ -50,7 +50,7 @@ architecture and the *staged* path to it — nothing is built before its stage's
 
 Core tables: `profiles`, `posts`, `comments`, `likes`, `follows`, `feed_cache`,
 `focus_sessions`, `habit_interventions`, `courses`/`lessons`/`course_progress`,
-`brain_games`/`game_scores`, `communities`/`community_members`, `events`/`event_rsvps`,
+`communities`/`community_members`, `events`/`event_rsvps`,
 `subscriptions`, `notifications`, `moderation_queue`, monetization tables.
 
 **Non-negotiable invariants**
@@ -77,7 +77,7 @@ Core tables: `profiles`, `posts`, `comments`, `likes`, `follows`, `feed_cache`,
 | S1 Launch | 0 users → beta | Hosted Supabase **Pro**: PITR backups, 7-day logs, custom SMTP, CDN on storage |
 | S2 Growth | > 10k MAU | Read replica (feed/profile reads), PgBouncer pooler in transaction mode, `pg_stat_statements` review + add indexes on `posts(author_id, created_at)`, `likes`, `feed_cache` |
 | S3 Viral | > 100k DAU or feed p95 > 300ms | Hybrid fan-out (§4), Redis-equivalent caching at edge (Supabase API caching + CDN for public reads), rate limiting per user/IP on Edge Runtime |
-| S4 Millions | > 1M DAU | Horizontal: multiple Edge function instances (already stateless), partitioned tables for `feed_cache`/`notifications`/`game_scores` by time, message queue for fan-out (pg-based → managed queue), analytics pipeline offloaded to PostHog/warehouse, multi-region read replicas |
+| S4 Millions | > 1M DAU | Horizontal: multiple Edge function instances (already stateless), partitioned tables for `feed_cache`/`notifications` by time, message queue for fan-out (pg-based → managed queue), analytics pipeline offloaded to PostHog/warehouse, multi-region read replicas |
 
 **Never do before the trigger:** self-managed Kubernetes, custom API servers, Kafka, sharding
 by user. Each adds operational cost with no measurable benefit at that stage.
@@ -148,7 +148,7 @@ src/
 │   ├── auth/             #   AuthScreens, useSession
 │   ├── feed/             #   PostCard, comments, likes (react-query)
 │   ├── discover/         #   communities, events, courses
-│   ├── focus/            #   timer, habits, brain games
+│   ├── focus/            #   timer, habits
 │   ├── create/           #   composer + media upload
 │   ├── profile/          #   profile view/edit, avatar upload
 │   └── notifications/

@@ -104,7 +104,7 @@ create table public.habit_interventions (
 );
 
 -- ============================================================================
--- 4. COURSES & BRAIN GAMES
+-- 4. COURSES
 -- ============================================================================
 
 -- Courses
@@ -133,22 +133,6 @@ create table public.course_progress (
   completed boolean default false,
   completed_at timestamptz,
   primary key (user_id, lesson_id)
-);
-
--- Brain games catalog
-create table public.brain_games (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  game_type text check (game_type in ('memory', 'logic', 'speed'))
-);
-
--- Game scores (server-validated via Edge Function)
-create table public.game_scores (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid references public.profiles(id) on delete cascade,
-  game_id uuid references public.brain_games(id) on delete cascade,
-  score int,
-  played_at timestamptz default now()
 );
 
 -- ============================================================================
@@ -296,10 +280,6 @@ create index idx_notifications_user_read on public.notifications(user_id, read, 
 -- Focus sessions
 create index idx_focus_sessions_user on public.focus_sessions(user_id, started_at desc);
 
--- Game scores
-create index idx_game_scores_user on public.game_scores(user_id, played_at desc);
-create index idx_game_scores_game on public.game_scores(game_id, score desc);
-
 -- Courses
 create index idx_lessons_course on public.lessons(course_id, order_index);
 create index idx_course_progress_user on public.course_progress(user_id);
@@ -323,8 +303,6 @@ alter table public.habit_interventions enable row level security;
 alter table public.courses enable row level security;
 alter table public.lessons enable row level security;
 alter table public.course_progress enable row level security;
-alter table public.brain_games enable row level security;
-alter table public.game_scores enable row level security;
 alter table public.communities enable row level security;
 alter table public.community_members enable row level security;
 alter table public.events enable row level security;
@@ -472,18 +450,6 @@ create policy "Users can insert own progress"
 create policy "Users can update own progress"
   on public.course_progress for update
   using (auth.uid() = user_id);
-
--- --- BRAIN GAMES ---
-create policy "Brain games are viewable by everyone"
-  on public.brain_games for select
-  using (true);
-
--- --- GAME SCORES ---
-create policy "Own game scores are viewable"
-  on public.game_scores for select
-  using (auth.uid() = user_id);
-
--- (Insert handled by Edge Function using service role to prevent cheating)
 
 -- --- COMMUNITIES ---
 create policy "Communities are viewable by everyone"

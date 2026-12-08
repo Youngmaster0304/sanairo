@@ -97,9 +97,6 @@ verify_jwt = false
 [functions.habit-engine]
 verify_jwt = true
 
-[functions.submit-game-score]
-verify_jwt = true
-
 [functions.r2-upload-url]
 verify_jwt = true
 
@@ -107,4 +104,9 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.subscription-webhook]
+verify_jwt = false
+
+# Send SMS Hook (Supabase Auth -> MSG91). Supabase Auth calls it; it is
+# authenticated by the hook's Standard Webhooks signature, not a user JWT.
+[functions.send-sms-msg91]
 verify_jwt = false

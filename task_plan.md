@@ -65,7 +65,7 @@ Scope decision (user-confirmed, 2026-12-02):
 - [x] Feed: post (text+image), like, comment all persist; `like_count`/`comment_count` triggers verified (=1 after action)
 - [x] Discover (live UI = `ExploreView`): join/leave community wired, **RSVP button had no onClick — now wired to `useToggleRSVP`**, raw ISO dates now `formatEventTime`, **courses were display-only — click now opens lesson sheet with Complete buttons** (`useLessons`/`useCompleteLesson`); premium-only purchase gate (free courses open directly)
 - [x] NOTE: `CommunitiesView`/`EventsView`/`CoursesView` are orphaned (not imported by App) — kept per D1, also rewired to real hooks so they stay consistent if remounted
-- [x] Focus: timer completion persists `focus_sessions` (TimerRing effect), stats derived from DB (`useFocusStats`: minutes/sessions today + streak), `WeeklyHabitChart` reads real 7-day sessions + honest WoW trend, brain games submit scores via `submit-game-score` Edge Function (verified: saved/best/leaderboard response)
+- [x] Focus: timer completion persists `focus_sessions` (TimerRing effect), stats derived from DB (`useFocusStats`: minutes/sessions today + streak), `WeeklyHabitChart` reads real 7-day sessions + honest WoW trend. *(Brain Games removed in Phase 11.)*
 - [x] Notifications: modal reads `notifications` table (DB triggers create like/comment/follow rows — verified `comment,follow,follow`), mark-as-read mutation, group tabs map to `type` values, RLS cross-user read denial verified
 - [x] Profile: posts filtered by author_id, streak/sessions from `useFocusStats`, logout wired, avatar tap = photo upload, PlusSquare opens composer
 - [x] Onboarding: **was dead code** (`setOnboardingOpen(true)` never called) — now auto-opens for any signed-in user with no saved interests; `completeOnboarding` persists interests + goal to `profiles`
@@ -99,7 +99,7 @@ Scope decision (user-confirmed, 2026-12-02):
   - `005_storage_buckets` — avatars/post-media/course-content + object policies
   - `006_grants` — the `42501` fix
 - All 8 edge functions deployed via `deploy_edge_function` (files passed inline; `verify_jwt` matches `config.toml`):
-  `feed-rank`(T) `moderate-post`(F) `notify-dispatch`(F) `habit-engine`(T) `submit-game-score`(T) `subscription-webhook`(F) `r2-upload-url`(T) `cloudinary-sign`(T) — all `ACTIVE`
+  `feed-rank`(T) `moderate-post`(F) `notify-dispatch`(F) `habit-engine`(T) `subscription-webhook`(F) `r2-upload-url`(T) `cloudinary-sign`(T) — all `ACTIVE`
 - Smoke test (2026-12-03): 401 on `cloudinary-sign`/`r2-upload-url`/`habit-engine` without auth (verify_jwt enforced at gateway); `moderate-post` (verify_jwt=false) 400 validation — code running; REST `GET /profiles` 200
 - `.env.production` created (2026-12-03): hosted URL + anon key + `VITE_STORAGE_BACKEND=cloudinary`; `npm run build` verified (hosted URL in bundle, no local URL, `cloudinary-sign` present); `dist/` then restored to android config so a bare `cap sync` can't ship a mismatched APK
 - NOT yet done: prod seed (D5: demo accounts are local-only), Google OAuth, `CLOUDINARY_*` secrets on hosted functions, production APK (`.env.android` still points at the emulator)
@@ -112,7 +112,7 @@ Scope decision (user-confirmed, 2026-12-02):
 - Web hosting: **GitHub Pages** from the `gh-pages` branch (built with `--base=/sanairo/`, `.nojekyll`, `404.html` SPA fallback) → https://youngmaster0304.github.io/sanairo/
 - APK: new `androidprod` mode (`.env.androidprod`, `npm run android:sync:prod`) → `Sanairo-Production.apk`, 4,489,573 bytes; verified to contain the hosted URL and no emulator URL.
 - Fixed the broken `/logo.png` (the file never existed) → bundled `src/assets/logo.svg` imported through Vite so the base path works on both Pages and Android.
-- **Production E2E: 24/24 pass** (auth, profile trigger, post, `feed-rank`, like/comment counters, follow, notifications, `habit-engine`, `submit-game-score`, storage upload + cross-user denial, anon denial, catalogs, cleanup).
+- **Production E2E: 24/24 pass** (auth, profile trigger, post, `feed-rank`, like/comment counters, follow, notifications, `habit-engine`, storage upload + cross-user denial, anon denial, catalogs, cleanup). *(Note: at the time; `submit-game-score` later removed in Phase 11.)*
 - **Cannot do with the MCP OAuth token (missing scopes):** write Edge Function secrets (`edge_functions_secrets_write`), auth URL config (`auth_config_write`). `CLOUDINARY_*` are therefore not set on production; `cloudinary-sign` returns 503 and the client falls back to Supabase Storage. Needs the dashboard or a logged-in CLI.
 - **Auth findings:** production has email confirmations ON and rejects `@sanairo.dev` (domain allowlist); gmail signup returns 200 but no session. Needs dashboard config (Site URL, redirects, confirmation setting).
 - **Demo account (confirmed, seed-only):** `demo.sanairo@gmail.com` / `Demo123456!` → profile `sanairo_demo`. Created with the admin API because signup needs email confirmation whose link points at localhost.
@@ -137,6 +137,16 @@ Scope decision (user-confirmed, 2026-12-02):
 - **Noted, not changed (cosmetic scope call):** app supports `isDarkMode`, but `Header`, `GrowthCirclesRow`, `PostCard`, login card etc. hardcode `bg-white`; on dark shell it reads as mixed light/dark. No functional break.
 - **Still blocked:** true **signed** Cloudinary uploads need `CLOUDINARY_CLOUD_NAME` + `CLOUDINARY_API_KEY` + `CLOUDINARY_API_SECRET` as Supabase Edge Function secrets (dashboard or `supabase login` + CLI); can't set via available token. Unsigned preset shares no secret but anyone who learns cloud name + preset name can upload within preset limits — recommend signed for a real launch. Purge `sanairo_unsigned` scratch preset when convenient.
 
+## Phase 11 — Remove Brain Games (user request 2026-12-08)  [DONE]
+- Stripped **Brain Games** completely; nothing seeded as replacement; kmytntswmrctsxqwlscx left empty otherwise.
+- **App:** removed `BrainGamesCarousel`, `MemoryMatchGame`, `ReactionSpeedGame`, `QuickMathGame`, `src/components/focus/*`; `<BrainGamesCarousel />` + import removed from `App.tsx`; `useSubmitGameScore` removed from `useSupabase.ts`. Focus tab now `TimerRing` + `WeeklyHabitChart`. **Focus itself + habit tracking retained.**
+- **DB (repo migration `001_initial_schema.sql`):** removed `public.brain_games`, `public.game_scores`, indexes `idx_game_scores_*`, RLS enables + SELECT policies; section header `COURSES & BRAIN GAMES` → `COURSES`.
+- **DB (remote kmytntswmrctsxqwlscx):** `DROP TABLE IF EXISTS public.game_scores CASCADE; DROP TABLE IF EXISTS public.brain_games CASCADE;`
+- **Edge Function:** `supabase/functions/submit-game-score/` removed; `[functions.submit-game-score]` removed from `supabase/config.toml`; **`submit-game-score` deleted from kmytntswmrctsxqwlscx** (verify `functions list`); total Edge Functions 9 → 8 (incl. `send-sms-msg91`; minus `submit-game-score`; incl. existing 8).
+- **Seed `supabase/seed/seed.sql`:** removed `brain_games` inserts. No catalogs applied (user chose *leave kmyt empty*; existing `posts`/`profiles` unaffected). 
+- **Docs:** README intro/feature table/counts/lists/verification, BACKEND_README, `docs/system-design.md`, this file scrubbed of `brain_games` / `game_scores` / `submit-game-score` references (historical phases annotated). 
+- **Verification:** `tsc` clean; regression rerun without brain-game checks; rebuild + redeploy Pages + APK; screenshot/aria check confirms no Brain Games on Focus; repo `grep` for `brain_games|game_scores|submit-game-score|BrainGamesCarousel|Daily Brain Games` finds no live references. 
+
 ## Blockers (need user input)
 1. Google OAuth client_id + secret (Phase 2 Google sign-in)
 2. Supabase production project creation (later phase; local works until then)
@@ -157,3 +167,4 @@ Scope decision (user-confirmed, 2026-12-02):
 - Android APK rebuild: `npm run android:sync` (repo root) then `gradlew.bat assembleDebug` (in `android/`).
 - Android SDK location: `android/local.properties` with `sdk.dir=C\:\\Users\\Abhinav\\AppData\\Local\\Android\\Sdk` (recreated 2026-12-03 after `ANDROID_HOME` disappeared; required by Gradle).
 - Shell config: `~/.config/opencode/opencode.jsonc` now sets `"shell": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"` — the Store-packaged pwsh (`WindowsApps\pwsh.exe`) started failing with `Access is denied (os error 5)` on spawn (2026-12-03). Classic PowerShell 5.1 works; watch for PS7-only syntax (`??`, ternary) in commands.
+

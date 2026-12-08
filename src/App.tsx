@@ -6,7 +6,6 @@ import { PostCard } from './components/feed/PostCard';
 import { SoftSectionBreakCard } from './components/feed/SoftSectionBreakCard';
 import { CommentModal } from './components/feed/CommentModal';
 import { TimerRing } from './components/focus/TimerRing';
-import { BrainGamesCarousel } from './components/focus/BrainGamesCarousel';
 import { WeeklyHabitChart } from './components/focus/WeeklyHabitChart';
 import { HabitNudgeModal } from './components/focus/HabitNudgeModal';
 import { ExploreView } from './components/explore/ExploreView';
@@ -151,7 +150,6 @@ export const App: React.FC = () => {
           <div className="space-y-6 py-4">
             <h2 className="text-2xl font-bold text-black font-display">Focus</h2>
             <TimerRing />
-            <BrainGamesCarousel />
             <WeeklyHabitChart />
           </div>
         )}

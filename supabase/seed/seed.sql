@@ -3,17 +3,6 @@
 -- Run after migration: supabase db reset
 -- ============================================================================
 
--- Brain games catalog
-insert into public.brain_games (name, game_type) values
-  ('Memory Match', 'memory'),
-  ('Pattern Recall', 'memory'),
-  ('Number Sequence', 'logic'),
-  ('Word Puzzle', 'logic'),
-  ('Quick Math', 'speed'),
-  ('Reaction Test', 'speed'),
-  ('Color Code', 'logic'),
-  ('Card Flip', 'memory');
-
 -- Sample courses
 insert into public.courses (title, description, category, difficulty) values
   ('Introduction to Meditation', 'Learn the basics of mindfulness meditation for better focus and mental clarity.', 'wellness', 'beginner'),

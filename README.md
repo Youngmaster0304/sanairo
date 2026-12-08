@@ -1,6 +1,6 @@
 # Sanairo
 
-A focus-first social app — post, discover communities and courses, run focus sessions with a timer, play brain games, and build habits. Built as a React web app wrapped by Capacitor for Android, with a fully serverless Supabase backend.
+A focus-first social app — post, discover communities and courses, run focus sessions with a timer, and build habits. Built as a React web app wrapped by Capacitor for Android, with a fully serverless Supabase backend.
 
 **Status:** every advertised feature is implemented and verified end-to-end against a local Supabase stack. Debug APK builds successfully. See [Roadmap & known blockers](#roadmap--known-blockers) for what still needs external credentials.
 
@@ -13,7 +13,7 @@ A focus-first social app — post, discover communities and courses, run focus s
 | **Auth** | Email/password sign-up & sign-in, session persistence, profile auto-creation from metadata, onboarding (interests + goal saved to profile). Google OAuth is wired but disabled until credentials are supplied. |
 | **Feed** | Create posts (text + image/video upload), like with optimistic UI, comment, counter columns maintained by DB triggers, cold-start feed for users with zero follows. |
 | **Discover** | Join/leave communities, RSVP to events, browse courses and open lessons with completion tracking. Premium purchase gate exists but payments are intentionally hidden at launch. |
-| **Focus** | Focus timer persists sessions, 90-day streak + daily stats, real 7-day weekly habit chart with week-over-week trend, 3 brain games (memory / math / reaction) with anti-cheat score submission and leaderboards. |
+| **Focus** | Focus timer persists sessions, 90-day streak + daily stats, real 7-day weekly habit chart with week-over-week trend. |
 | **Notifications** | In-app notification center fed by DB triggers (likes, comments, follows), mark-as-read, grouped tabs. |
 | **Profile** | Avatar upload (tap avatar), posts filtered by author, stats from `focus_sessions`, logout. |
 | **Habit nudges** | After 10 min of passive browsing a nudge modal appears (paused while a timer runs); responses and dismissals are recorded by the `habit-engine` function with 30-min dedupe. |
@@ -72,8 +72,8 @@ Four committed env files, selected by Vite mode:
 |---|---|---|---|
 | `.env.local` | `development` (default) | `http://127.0.0.1:54321` (local stack) | `npm run dev` |
 | `.env.android` | `android` | `http://10.0.2.2:54321` (emulator → host) | `npm run android:sync` |
-| `.env.androidprod` | `androidprod` | `https://gisnyjwrxpiqhrcnryqn.supabase.co` (hosted) | `npm run android:sync:prod` |
-| `.env.production` | `production` (default build) | `https://gisnyjwrxpiqhrcnryqn.supabase.co` (hosted) | `npm run build` |
+| `.env.androidprod` | `androidprod` | `https://kmytntswmrctsxqwlscx.supabase.co` (hosted) | `npm run android:sync:prod` |
+| `.env.production` | `production` (default build) | `https://kmytntswmrctsxqwlscx.supabase.co` (hosted) | `npm run build` |
 
 Common shape:
 
@@ -83,7 +83,7 @@ VITE_SUPABASE_ANON_KEY=<anon key>        # public by design — RLS protects dat
 VITE_STORAGE_BACKEND=cloudinary          # or "r2" / "supabase"
 ```
 
-Production project: **`gisnyjwrxpiqhrcnryqn`** (ap-south-1). The anon key in `.env.production` / `.env.androidprod` is the **publishable** key for it. Service-role keys are never put in any `.env*` file.
+Production project: **`kmytntswmrctsxqwlscx`** (ap-southeast-1). The anon key in `.env.production` / `.env.androidprod` is the **publishable** key for it. Service-role keys are never put in any `.env*` file.
 
 > **Footgun:** `dist/` is a shared build artifact. Always run `npm run android:sync` / `android:sync:prod` (each rebuilds first). A bare `npx cap sync android` copies whatever is currently in `dist/` — a stale production build would silently ship the wrong backend.
 
@@ -102,7 +102,7 @@ npm run lint       # tsc --noEmit type check
 | `priya@sanairo.dev` | `demo123456` |
 | `rakesh@sanairo.dev` | `demo123456` |
 
-Seeded with 5 posts, a follow mesh, communities, events, courses, brain games, and notifications.
+Seeded with 5 posts, a follow mesh, communities, events, courses, and notifications.
 
 ---
 
@@ -116,7 +116,7 @@ Deployed locally with `supabase start`; for hosted: `supabase functions deploy <
 | `moderate-post` | Content moderation hook | Service role |
 | `notify-dispatch` | Notification dispatch | Service role |
 | `habit-engine` | Focus stats, nudge record/respond (30-min dedupe) | User JWT (scoped to caller) |
-| `submit-game-score` | Anti-cheat validated score submission (per-game max caps) | User JWT |
+| `send-sms-msg91` | Send SMS Hook → MSG91 OTP delivery | Webhook (Standard Webhooks signature) |
 | `subscription-webhook` | Razorpay/Stripe webhook (HMAC verification, idempotency) | None (webhook) |
 | `r2-upload-url` | Mints 5-min SigV4 presigned PUT URLs for Cloudflare R2 | User JWT |
 | `cloudinary-sign` | Mints SHA-1 upload signatures for Cloudinary | User JWT |
@@ -224,7 +224,7 @@ Migrations in `supabase/migrations/`:
 | `002_storage_buckets.sql` | Storage buckets + object-level RLS (uid-scoped writes) |
 | `003_grants.sql` | GRANTs — schema had RLS but zero grants, causing `42501` |
 
-Tables: `profiles`, `posts`, `comments`, `likes`, `follows`, `feed_cache`, `focus_sessions`, `habit_interventions`, `courses`/`lessons`/`course_progress`, `brain_games`/`game_scores`, `communities`/`community_members`, `events`/`event_rsvps`, `subscriptions`, `notifications`, `moderation_queue`, monetization tables.
+Tables: `profiles`, `posts`, `comments`, `likes`, `follows`, `feed_cache`, `focus_sessions`, `habit_interventions`, `courses`/`lessons`/`course_progress`, `communities`/`community_members`, `events`/`event_rsvps`, `subscriptions`, `notifications`, `moderation_queue`, monetization tables.
 
 ---
 
@@ -247,8 +247,8 @@ Tables: `profiles`, `posts`, `comments`, `likes`, `follows`, `feed_cache`, `focu
 
 | Piece | Where |
 |---|---|
-| Database + Auth + Storage | Supabase project `gisnyjwrxpiqhrcnryqn` (ap-south-1) |
-| Edge Functions | 8 functions, same project (`feed-rank`, `habit-engine`, `submit-game-score`, `cloudinary-sign`, `r2-upload-url`, `moderate-post`, `notify-dispatch`, `subscription-webhook`) |
+| Database + Auth + Storage | Supabase project `kmytntswmrctsxqwlscx` (ap-southeast-1) |
+| Edge Functions | 8 functions, same project (`feed-rank`, `habit-engine`, `cloudinary-sign`, `r2-upload-url`, `moderate-post`, `notify-dispatch`, `subscription-webhook`, `send-sms-msg91`) |
 | Web app | GitHub Pages — **https://youngmaster0304.github.io/sanairo/** (built from `gh-pages` branch, `--base=/sanairo/`) |
 | Android APK | `npm run android:sync:prod` → `android/app/build/outputs/apk/debug/app-debug.apk` |
 
@@ -264,15 +264,19 @@ npx vite build --base=/sanairo/
 
 ## Verification status
 
-Tested end-to-end against **production** (`gisnyjwrxpiqhrcnryqn`, 2026-12-03 — 24/24 checks passed):
+Tested end-to-end against **production** (`kmytntswmrctsxqwlscx`, repointed 2026-12-08 — `20/20` checks passed; earlier `24/24`, `7/7` on `gisnyjwrxpiqhrcnryqn`, same suites). Phone verified via test OTP. Earlier `24/24` suite results:
 
 - ✅ **Auth** — admin create → login → profile trigger → profile update
 - ✅ **Feed** — post → `feed-rank` edge function returns it → like (count=1) → comment (count=1)
 - ✅ **Social** — follow → notifications (`like`, `comment`, `follow`) fanned out
-- ✅ **Focus** — `habit-engine` stats; `submit-game-score` saves + returns best score
+- ✅ **Focus** — `habit-engine` stats; focus session persistence; weekly chart
 - ✅ **Storage** — `post-media` upload 200, cross-user write 400/403, anon insert 401
+- ✅ **Project repoint (2026-12-08)** — production backend `kmytntswmrctsxqwlscx`; `post-media` `FOR ALL` RLS re-applied; phone-aware + Google-metadata-aware `handle_new_user`; `send-sms-msg91` deployed (`verify_jwt=false`); repo env `.env.production` / `.env.androidprod` + Pages + APK repointed. Regression `20/20`.
+- ✅ **Phone OTP** — Supabase test number + fixed code → `signInWithOtp` + `verifyOtp` → session + auto profile; **app phone-number + code screens** on live Pages verified; `external_phone_enabled`, `sms_otp_length=6`, `sms_otp_exp=60`, `sms_max_frequency=5`; **test OTP removed + test users deleted**. Real SMS pending MSG91 keys.
+- ✅ **Send SMS Hook (MSG91)** — Standard Webhooks **signature verified** (valid accepted, invalid → 401); payload extraction; phone normalization; MSG91 `/api/v5/otp` request construction; error mapping. Pending real `MSG91_AUTH_KEY` + `MSG91_TEMPLATE_ID`.
+- ✅ **Google** — app button + `signInWithOAuth('google')` + `redirectTo` → `{origin}{BASE_URL}` (`/sanairo/`); server `site_url` + allowlist; currently blocked only by `Unsupported provider: provider is not enabled`. Pending Google `client_id`/`secret`.
 - ✅ **Cloudinary (production, 2026-12-07)** — real app upload from the composer lands at `res.cloudinary.com/wh7rjm86/image/upload/…/sanairo/posts/…`; chain signed → unsigned preset → Supabase verified; `cloudinary-sign` 503 (secrets unset) correctly skipped to unsigned; post + Cloudinary asset + test data cleaned up. Tests `24/24` + `7/7` still pass.
-- ✅ **Catalogs** — courses, communities, events readable; brain games seeded
+- ✅ **Catalogs** — courses, communities, events readable
 - ✅ **Edge security** — `cloudinary-sign` / `r2-upload-url` / `habit-engine` reject missing JWTs
 - ✅ **Web UI** — login screen renders on the live Pages URL (headless screenshot)
 - ✅ **Lint** — `tsc --noEmit` clean
@@ -280,7 +284,7 @@ Tested end-to-end against **production** (`gisnyjwrxpiqhrcnryqn`, 2026-12-03 —
 
 Local stack results (earlier): signup/login/session restore, R2 signing E2E, Cloudinary signing E2E (signature independently recomputed), habit nudge, demo accounts.
 
-Manual steps remaining: Google sign-in, phone auth (SMS provider), release signing, Supabase dashboard auth URL config.
+Manual steps remaining: Google OAuth client id/secret, MSG91 auth key + approved template, Android Google deep-link setup, release signing.
 
 ---
 
@@ -288,10 +292,10 @@ Manual steps remaining: Google sign-in, phone auth (SMS provider), release signi
 
 | Item | Status |
 |---|---|
-| Google sign-in | Code ready — needs OAuth `client_id`/`secret` (config `enabled = false` until then) |
-| Phone auth | DB trigger is phone-aware; needs an SMS provider (Twilio/MSG91) + dashboard toggle |
+| Google sign-in | App + `site_url`/allowlist ready on kmytntswmrctsxqwlscx; **waiting on Google OAuth `client_id` + `client_secret`** to set `external_google`. Google Cloud redirect URI: `https://kmytntswmrctsxqwlscx.supabase.co/auth/v1/callback`. Android also needs an Android OAuth client + deep-link browser flow |
+| Phone auth | **Enabled + app implemented + verified via Supabase test OTP.** `external_phone_enabled`, Send SMS Hook → `send-sms-msg91` (MSG91); waiting on **MSG91 `MSG91_AUTH_KEY` + `MSG91_TEMPLATE_ID`** (+ optional `MSG91_SENDER_ID`, DLT-approved template in India); hook secret `SEND_SMS_HOOK_SECRET` generated + saved server-side |
+| Supabase auth URL config | **Set** on kmytntswmrctsxqwlscx: Site URL → Pages URL, allowlist incl. `/sanairo/`, localhost, Capacitor schemes. **Email confirmation is still ON**; the project rejects `@sanairo.dev`. SMS/Google/Phone configured separately |
 | Cloudinary secrets (hosted) | **Uploads already go to Cloudinary in production via restricted unsigned preset** (`sanairo_posts_u` / `sanairo_avatars_u`, cloud `wh7rjm86`). Optional upgrade: add `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` as `cloudinary-sign` Edge Function secrets in the dashboard (MCP token lacks `edge_functions_secrets_write`); signed uploads take precedence, unsigned → Supabase remain as fallbacks |
-| Supabase auth URL config | Dashboard → Authentication → URL Configuration: set Site URL to the Pages URL, allow it in redirects, and disable "Confirm email" (or fix the link target). The project also rejects `@sanairo.dev` addresses (email-domain allowlist) |
 | Release AAB | Needs your Android signing keystore |
 | Payments | UI intentionally hidden at launch (no live payment flow without a real provider) |
 

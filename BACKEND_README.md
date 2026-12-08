@@ -31,7 +31,7 @@ Supabase-backed backend for the Sanairo social media app.
    supabase functions deploy moderate-post
    supabase functions deploy notify-dispatch
    supabase functions deploy habit-engine
-   supabase functions deploy submit-game-score
+   supabase functions deploy send-sms-msg91   # verify_jwt=false
    supabase functions deploy subscription-webhook
    ```
 
@@ -43,7 +43,7 @@ Supabase-backed backend for the Sanairo social media app.
 | `moderate-post` | Auto-moderates content via OpenAI moderation API | Service role |
 | `notify-dispatch` | Creates in-app notifications | Service role |
 | `habit-engine` | Focus sessions, habit tracking, nudge system | User JWT |
-| `submit-game-score` | Anti-cheat validated game score submission | User JWT |
+| `send-sms-msg91` | Send SMS Hook → MSG91 OTP delivery | Webhook (Standard Webhooks) |
 | `subscription-webhook` | Razorpay/Stripe webhook handler | None (webhook) |
 
 ## Environment Variables
@@ -63,7 +63,6 @@ PAYMENT_WEBHOOK_SECRET=...      # Razorpay/Stripe webhook secret
 - `feed_cache` — Pre-computed feed rankings
 - `focus_sessions`, `habit_interventions` — Productivity tracking
 - `courses`, `lessons`, `course_progress` — Learning system
-- `brain_games`, `game_scores` — Gamification
 - `communities`, `community_members` — Communities
 - `events`, `event_rsvps` — Events
 - `subscriptions` — Premium tier

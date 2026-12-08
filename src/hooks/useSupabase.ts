@@ -485,54 +485,6 @@ export function useMarkNotificationRead() {
 }
 
 // ============================================================================
-// Brain Game Scores (server-validated Edge Function)
-// ============================================================================
-
-/**
- * Submit a finished game score through the `submit-game-score` Edge Function
- * (anti-cheat bounds + rate limit live server-side). The brain_games row is
- * resolved by name hint, falling back to the first game of the type.
- */
-export function useSubmitGameScore() {
-  return useMutation({
-    mutationFn: async ({
-      nameHint,
-      gameType,
-      score,
-    }: {
-      nameHint: string;
-      gameType: 'memory' | 'logic' | 'speed';
-      score: number;
-    }) => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return null;
-
-      const { data: games } = await supabase
-        .from('brain_games')
-        .select('id, name, game_type');
-      const list = games || [];
-      const lower = nameHint.toLowerCase();
-      const game =
-        list.find((g) => g.name.toLowerCase().includes(lower)) ||
-        list.find((g) => g.game_type === gameType);
-      if (!game) return null;
-
-      const res = await fetch(`${supabaseUrl}/functions/v1/submit-game-score`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-          apikey: supabaseAnonKey,
-        },
-        body: JSON.stringify({ game_id: game.id, score }),
-      });
-      if (!res.ok) return null;
-      return res.json();
-    },
-  });
-}
-
-// ============================================================================
 // Focus Sessions Query
 // ============================================================================
 
