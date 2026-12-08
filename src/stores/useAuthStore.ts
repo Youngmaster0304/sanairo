@@ -32,6 +32,8 @@ interface AuthStore {
 
   /** Local profile edits — mirror DB writes (profiles table is the source of truth) */
   updateProfile: (data: Partial<Profile>) => Promise<void>;
+  /** Re-read the profile row (used after moderation changes warning/ban state) */
+  refreshProfile: () => Promise<void>;
   /** Persist onboarding choices (interests + daily goal) to the profile */
   completeOnboarding: (interests: string[], goal: string) => Promise<void>;
 }
@@ -259,6 +261,13 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       return;
     }
     // Refresh updated_at from server
+    const fresh = await fetchProfile(current.id);
+    if (fresh) set({ user: fresh });
+  },
+
+  refreshProfile: async () => {
+    const current = get().user;
+    if (!current) return;
     const fresh = await fetchProfile(current.id);
     if (fresh) set({ user: fresh });
   },

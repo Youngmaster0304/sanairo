@@ -2,6 +2,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase, supabaseUrl, supabaseAnonKey } from '../lib/supabase';
 import { Profile, Comment } from '../../lib/types';
 import { PostWithAuthor } from '../types';
+import { moderatePost } from '../lib/moderation';
+import { useUIStore } from '../stores/useUIStore';
+import { useAuthStore } from '../stores/useAuthStore';
 
 // ============================================================================
 // Posts Query
@@ -82,10 +85,12 @@ export function useCreatePost() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ caption, contentTags, mediaUrl }: {
+    mutationFn: async ({ caption, contentTags, mediaUrl, mediaType, frameUrls }: {
       caption: string;
       contentTags: string[];
       mediaUrl?: string;
+      mediaType?: 'image' | 'video' | 'text';
+      frameUrls?: string[];
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
@@ -97,14 +102,31 @@ export function useCreatePost() {
           caption,
           content_tags: contentTags,
           media_url: mediaUrl,
-          media_type: mediaUrl ? 'image' : 'text',
+          media_type: mediaType || (mediaUrl ? 'image' : 'text'),
           visibility: 'visible',
         })
         .select()
         .single();
 
       if (error) throw error;
-      return data;
+
+      // Automatic content review runs in the background so publishing stays
+      // instant even when a classifier is slow. When content is removed the
+      // feed refreshes, the warning modal opens, and the session profile is
+      // re-read so a third strike flips the app to the suspended screen.
+      void moderatePost(data.id, frameUrls).then((moderation) => {
+        if (!moderation.flagged) return;
+        queryClient.invalidateQueries({ queryKey: ['posts'] });
+        useUIStore.getState().setContentWarning({
+          count: moderation.warning_count,
+          reason: moderation.reason,
+          categories: moderation.categories,
+          banned: moderation.banned,
+        });
+        void useAuthStore.getState().refreshProfile();
+      });
+
+      return { post: data };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['posts'] });
@@ -744,7 +766,8 @@ export function useGrowthCircles() {
       const { data: profiles } = await supabase
         .from('profiles')
         .select('id, username, avatar_url')
-        .in('id', ids);
+        .in('id', ids)
+        .eq('is_internal', false);
 
       return (profiles || []) as GrowthCircle[];
     },

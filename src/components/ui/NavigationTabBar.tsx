@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Search, PlusSquare, Timer } from 'lucide-react';
+import { Home, Search, PlusSquare, Film } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { TabType } from '../../types';
@@ -50,15 +50,15 @@ export const NavigationTabBar: React.FC = () => {
           <PlusSquare className="w-[26px] h-[26px] stroke-[1.5px]" />
         </button>
 
-        {/* Tab 4: Focus / Timer */}
+        {/* Tab 4: Reels */}
         <button
-          onClick={() => handleTabClick('focus')}
+          onClick={() => handleTabClick('reels')}
           className={`flex flex-col items-center justify-center p-2 transition-all duration-200 ${
-            activeTab === 'focus' ? (isDarkMode ? 'text-[#F5B700]' : 'text-black') : (isDarkMode ? 'text-[#9A9A9A] hover:text-[#F5F5F5]' : 'text-gray-500 hover:text-black')
+            activeTab === 'reels' ? (isDarkMode ? 'text-[#F5B700]' : 'text-black') : (isDarkMode ? 'text-[#9A9A9A] hover:text-[#F5F5F5]' : 'text-gray-500 hover:text-black')
           }`}
-          aria-label="Focus"
+          aria-label="Reels"
         >
-          <Timer className={`w-[26px] h-[26px] ${activeTab === 'focus' ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />
+          <Film className={`w-[26px] h-[26px] ${activeTab === 'reels' ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />
         </button>
 
         {/* Tab 5: Profile */}

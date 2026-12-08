@@ -1,5 +1,14 @@
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 import { TabType } from '../types';
+
+export interface ContentWarningNotice {
+  /** 1-based strike number; null when the server could not count it */
+  count: number | null;
+  reason: string;
+  categories: string[];
+  /** True on the third strike — the account is now suspended */
+  banned: boolean;
+}
 
 interface UIStore {
   activeTab: TabType;
@@ -8,6 +17,11 @@ interface UIStore {
   setComposerOpen: (open: boolean) => void;
   isNotificationsOpen: boolean;
   setNotificationsOpen: (open: boolean) => void;
+  isMessagesOpen: boolean;
+  setMessagesOpen: (open: boolean) => void;
+  /** Content warning shown after a post is removed by moderation */
+  contentWarning: ContentWarningNotice | null;
+  setContentWarning: (notice: ContentWarningNotice | null) => void;
   isOnboardingOpen: boolean;
   setOnboardingOpen: (open: boolean) => void;
   selectedPostId: string | null;
@@ -25,6 +39,10 @@ export const useUIStore = create<UIStore>((set) => ({
   setComposerOpen: (open) => set({ isComposerOpen: open }),
   isNotificationsOpen: false,
   setNotificationsOpen: (open) => set({ isNotificationsOpen: open }),
+  isMessagesOpen: false,
+  setMessagesOpen: (open) => set({ isMessagesOpen: open }),
+  contentWarning: null,
+  setContentWarning: (notice) => set({ contentWarning: notice }),
   isOnboardingOpen: false,
   setOnboardingOpen: (open) => set({ isOnboardingOpen: open }),
   selectedPostId: null,

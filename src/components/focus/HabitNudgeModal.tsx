@@ -53,7 +53,7 @@ export const HabitNudgeModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm animate-fadeIn">
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 backdrop-blur-sm animate-fadeIn">
       <div className="w-full max-w-lg bg-[#161616] border-t-2 border-[#F5B700] rounded-t-[24px] p-6 shadow-2xl animate-slideUp relative">
         <button
           onClick={() => respondAndClose('dismissed')}

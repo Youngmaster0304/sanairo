@@ -1,5 +1,5 @@
 import React from 'react';
-import { Gamepad2, X, Clock, Brain, ArrowRight } from 'lucide-react';
+import { X, Clock, Wind, ArrowRight } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { useUIStore } from '../../stores/useUIStore';
 import { useFeedStore } from '../../stores/useFeedStore';
@@ -8,7 +8,8 @@ export const SoftSectionBreakCard: React.FC = () => {
   const { setActiveTab } = useUIStore();
   const { scrollMinutes, dismissSoftBreakCard } = useFeedStore();
 
-  const handleLaunchGame = () => {
+  const handleStartPause = () => {
+    dismissSoftBreakCard();
     setActiveTab('focus');
   };
 
@@ -24,7 +25,7 @@ export const SoftSectionBreakCard: React.FC = () => {
 
       <div className="flex items-start gap-3.5">
         <div className="p-3 rounded-2xl bg-[#F5B700] text-[#0D0D0D] font-bold shrink-0 mt-0.5">
-          <Brain className="w-6 h-6 stroke-[2.5px]" />
+          <Wind className="w-6 h-6 stroke-[2.5px]" />
         </div>
 
         <div>
@@ -39,21 +40,17 @@ export const SoftSectionBreakCard: React.FC = () => {
           </div>
 
           <h3 className="text-base font-bold text-[#F5F5F5] font-display">
-            Take a quick brain break? 🧠✨
+            Time for a mindful pause
           </h3>
 
           <p className="text-xs text-[#9A9A9A] mt-1 leading-relaxed">
-            You've been enjoying the feed! Refresh your mind with a 2-minute memory puzzle before continuing.
+            You've been scrolling for a while. Take a slow breath, stretch your shoulders, and
+            start a short focus session before continuing.
           </p>
 
           <div className="flex items-center gap-3 mt-4">
-            <Button
-              variant="gold"
-              size="sm"
-              onClick={handleLaunchGame}
-            >
-              <Gamepad2 className="w-4 h-4" />
-              <span>Play Brain Game</span>
+            <Button variant="gold" size="sm" onClick={handleStartPause}>
+              <span>Start a focus session</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
 

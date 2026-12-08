@@ -4,6 +4,8 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useCreatePost } from '../../hooks/useSupabase';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { uploadPostMedia } from '../../lib/storage';
+import { capturePhoto } from '../../lib/camera';
+import { extractVideoFrames } from '../../lib/videoFrames';
 import { contentTags, ContentTag } from '../../constants/theme';
 import { Button } from '../ui/Button';
 
@@ -19,6 +21,7 @@ export const PostComposerModal: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [step, setStep] = useState<'select' | 'compose'>('select');
   const [error, setError] = useState<string | null>(null);
+  const [isCapturing, setIsCapturing] = useState(false);
 
   if (!isComposerOpen) return null;
 
@@ -32,10 +35,20 @@ export const PostComposerModal: React.FC = () => {
     }
   };
 
-  const handleQuickPhoto = () => {
-    setSelectedFile(null);
-    setPreviewUrl('https://images.unsplash.com/photo-1682687220742-aba13b6e50ba?auto=format&fit=crop&w=800&q=80');
-    setStep('compose');
+  const handleTakePhoto = async () => {
+    setIsCapturing(true);
+    setError(null);
+    try {
+      const file = await capturePhoto();
+      if (!file) return;
+      setSelectedFile(file);
+      setPreviewUrl(URL.createObjectURL(file));
+      setStep('compose');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not open the camera.');
+    } finally {
+      setIsCapturing(false);
+    }
   };
 
   const toggleTag = (tag: ContentTag) => {
@@ -48,10 +61,19 @@ export const PostComposerModal: React.FC = () => {
     if (!caption.trim() || selectedTags.length === 0 || createPost.isPending) return;
     setError(null);
     try {
-      // Real file -> upload to Storage first; sample photo -> use its URL directly
+      // Real file -> upload to Storage first
       let mediaUrl: string | undefined;
+      let frameUrls: string[] = [];
       if (selectedFile && currentUserId) {
         mediaUrl = await uploadPostMedia(selectedFile, currentUserId);
+        // Videos are moderated through extracted frames (soft-porn detection).
+        if (selectedFile.type.startsWith('video/')) {
+          const frames = await extractVideoFrames(selectedFile, 3);
+          const uploaded = await Promise.all(
+            frames.map((frame) => uploadPostMedia(frame, currentUserId))
+          );
+          frameUrls = uploaded.filter((u): u is string => typeof u === 'string' && !!u);
+        }
       } else if (previewUrl) {
         mediaUrl = previewUrl;
       }
@@ -59,6 +81,14 @@ export const PostComposerModal: React.FC = () => {
         caption: caption.trim(),
         contentTags: selectedTags,
         mediaUrl,
+        frameUrls,
+        mediaType: selectedFile
+          ? selectedFile.type.startsWith('video/')
+            ? 'video'
+            : 'image'
+          : mediaUrl
+            ? 'image'
+            : 'text',
       });
       handleClose();
     } catch (e) {
@@ -107,7 +137,7 @@ export const PostComposerModal: React.FC = () => {
             Share a moment
           </h2>
           <p className="text-gray-500 text-center mb-10 px-4">
-            Choose a photo or video from your library
+            Take a photo now, or choose one from your library
           </p>
 
           <input
@@ -119,17 +149,24 @@ export const PostComposerModal: React.FC = () => {
           />
 
           <div className="w-full max-w-sm space-y-3">
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl px-4 py-3" role="alert">
+                {error}
+              </div>
+            )}
             <button
-              onClick={() => fileInputRef.current?.click()}
-              className="w-full bg-[#F5B700] hover:bg-[#E5AB00] text-black font-bold py-4 rounded-xl shadow-md transition-colors active:scale-[0.98]"
+              onClick={handleTakePhoto}
+              disabled={isCapturing}
+              className="w-full flex items-center justify-center gap-2 bg-[#F5B700] hover:bg-[#E5AB00] text-black font-bold py-4 rounded-xl shadow-md transition-colors active:scale-[0.98] disabled:opacity-60"
             >
-              Choose from library
+              <Camera className="w-5 h-5" />
+              <span>{isCapturing ? 'Opening camera…' : 'Take photo'}</span>
             </button>
             <button
-              onClick={handleQuickPhoto}
+              onClick={() => fileInputRef.current?.click()}
               className="w-full bg-white border border-gray-300 text-black font-bold py-4 rounded-xl hover:bg-gray-50 transition-colors active:scale-[0.98]"
             >
-              Use sample photo
+              Choose from library
             </button>
           </div>
         </div>
@@ -145,14 +182,24 @@ export const PostComposerModal: React.FC = () => {
             </div>
           )}
 
-          {/* Image preview */}
+          {/* Media preview */}
           {previewUrl && (
             <div className="w-full aspect-square bg-gray-100 relative">
-              <img
-                src={previewUrl}
-                alt="Preview"
-                className="w-full h-full object-cover"
-              />
+              {selectedFile?.type.startsWith('video/') ? (
+                <video
+                  src={previewUrl}
+                  className="w-full h-full object-cover"
+                  controls
+                  playsInline
+                  muted
+                />
+              ) : (
+                <img
+                  src={previewUrl}
+                  alt="Preview"
+                  className="w-full h-full object-cover"
+                />
+              )}
               <button
                 onClick={() => { setPreviewUrl(null); setStep('select'); }}
                 className="absolute top-3 right-3 bg-black/60 text-white p-1.5 rounded-full"

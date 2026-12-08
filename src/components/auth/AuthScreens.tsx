@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { Eye, EyeOff, Smartphone, Mail } from 'lucide-react';
 import { Button } from '../ui/Button';
-import logoUrl from '../../assets/logo.svg';
+import logoUrl from '../../assets/logo.png';
 
 type Mode = 'email' | 'phone';
 
@@ -321,3 +321,4 @@ export const AuthScreens: React.FC = () => {
     </div>
   );
 };
+

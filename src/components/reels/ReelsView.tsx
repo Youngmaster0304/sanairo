@@ -1,73 +1,141 @@
-import React from 'react';
-import { Heart, MessageCircle, Send, MoreVertical, Camera } from 'lucide-react';
+﻿import React, { useRef, useState } from 'react';
+import { Heart, MessageCircle, Volume2, VolumeX, Film } from 'lucide-react';
+import { useFeedPosts, useToggleLike } from '../../hooks/useSupabase';
+import { Avatar } from '../ui/Avatar';
+import { PostWithAuthor } from '../../types';
+import { timeAgo } from '../../lib/time';
 
-export const ReelsView: React.FC = () => {
+interface ReelsViewProps {
+  onOpenComments: (postId: string) => void;
+}
+
+/**
+ * Short reels: a full-height, snap-scrolling stream of the newest posts that
+ * carry media (video or image). Real data only — no placeholder reels.
+ */
+export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
+  const { data: posts = [], isLoading } = useFeedPosts();
+  const reels = posts.filter((p) => !!p.media_url);
+
+  if (isLoading && reels.length === 0) {
+    return (
+      <div className="flex h-[80vh] items-center justify-center bg-black">
+        <p className="animate-pulse text-sm text-white/60">Loading reels…</p>
+      </div>
+    );
+  }
+
+  if (reels.length === 0) {
+    return (
+      <div className="flex h-[80vh] flex-col items-center justify-center gap-3 bg-black px-8 text-center">
+        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10">
+          <Film className="h-9 w-9 text-[#F5B700]" />
+        </div>
+        <p className="text-sm font-semibold text-white">No reels yet</p>
+        <p className="text-xs text-white/60">
+          Share a photo or a short video and it will show up here.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="fixed inset-0 z-50 bg-black flex flex-col font-sans">
-      {/* Background Video */}
-      <div className="absolute inset-0">
-        <img 
-          src="https://images.unsplash.com/photo-1542224566-6e85f2e6772f?auto=format&fit=crop&w=800&q=80" 
-          alt="Reel background" 
-          className="w-full h-full object-cover opacity-90"
-        />
-        {/* Dark gradient overlay for text readability */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60"></div>
-      </div>
-
-      {/* Top Header */}
-      <div className="relative z-10 flex items-center justify-between px-4 pt-12 pb-4">
-        <h1 className="text-2xl font-bold text-white tracking-wide shadow-black drop-shadow-md">Reels</h1>
-        <Camera className="w-7 h-7 text-white stroke-[1.5] drop-shadow-md" />
-      </div>
-
-      {/* Main Content Overlay */}
-      <div className="relative z-10 flex-1 flex items-end pb-24 px-4">
-        
-        {/* Left Side: Info */}
-        <div className="flex-1 pb-4 pr-12">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-9 h-9 rounded-full overflow-hidden border border-white/50">
-              <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80" alt="Avatar" className="w-full h-full object-cover" />
-            </div>
-            <span className="text-white font-semibold text-sm drop-shadow-md">maya_lens</span>
-            <button className="px-3 py-1 border border-white rounded-lg text-white text-xs font-semibold ml-2 backdrop-blur-sm bg-black/20">
-              Follow
-            </button>
-          </div>
-          <p className="text-white text-sm leading-tight drop-shadow-md mb-2">
-            Lost in the Swiss Alps 🏔️✨ The view from up here is unreal. #travel #nature
-          </p>
-          <div className="flex items-center gap-2 text-white text-xs font-semibold drop-shadow-md bg-black/20 self-start px-2 py-1 rounded-full w-max backdrop-blur-sm">
-            <span>♫</span>
-            <span>Original Audio</span>
-          </div>
-        </div>
-
-        {/* Right Side: Action Buttons */}
-        <div className="absolute right-4 bottom-28 flex flex-col items-center gap-6">
-          <div className="flex flex-col items-center gap-1">
-            <Heart className="w-8 h-8 text-white fill-transparent stroke-[1.5] drop-shadow-md hover:scale-110 transition-transform cursor-pointer" />
-            <span className="text-white text-xs font-semibold drop-shadow-md">2.4M</span>
-          </div>
-          
-          <div className="flex flex-col items-center gap-1">
-            <MessageCircle className="w-8 h-8 text-white stroke-[1.5] drop-shadow-md hover:scale-110 transition-transform cursor-pointer transform -scale-x-100" />
-            <span className="text-white text-xs font-semibold drop-shadow-md">183</span>
-          </div>
-
-          <div className="flex flex-col items-center gap-1">
-            <Send className="w-8 h-8 text-white stroke-[1.5] drop-shadow-md hover:scale-110 transition-transform cursor-pointer transform -rotate-45 -mt-1" />
-            <span className="text-white text-xs font-semibold drop-shadow-md">12K</span>
-          </div>
-
-          <MoreVertical className="w-7 h-7 text-white stroke-[1.5] drop-shadow-md cursor-pointer mt-2" />
-          
-          <div className="w-8 h-8 rounded-lg overflow-hidden border-2 border-white mt-4 cursor-pointer">
-            <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80" alt="Audio track" className="w-full h-full object-cover" />
-          </div>
-        </div>
-      </div>
+    <div className="no-scrollbar h-[calc(100dvh-4rem)] snap-y snap-mandatory overflow-y-auto bg-black">
+      {reels.map((post) => (
+        <ReelItem key={post.id} post={post} onOpenComments={onOpenComments} />
+      ))}
     </div>
   );
 };
+
+const ReelItem: React.FC<{
+  post: PostWithAuthor;
+  onOpenComments: (postId: string) => void;
+}> = ({ post, onOpenComments }) => {
+  const like = useToggleLike();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
+  const isVideo = post.media_type === 'video';
+
+  if (!post) return null;
+
+  return (
+    <section className="relative h-full w-full snap-start overflow-hidden">
+      {isVideo ? (
+        <video
+          ref={videoRef}
+          src={post.media_url || undefined}
+          className="h-full w-full object-cover"
+          autoPlay
+          loop
+          muted={muted}
+          playsInline
+        />
+      ) : (
+        <img
+          src={post.media_url || undefined}
+          alt={post.caption || 'Reel'}
+          className="h-full w-full object-cover"
+        />
+      )}
+
+      {/* Readability gradient */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/80" />
+
+      {isVideo && (
+        <button
+          onClick={() => setMuted((m) => !m)}
+          aria-label={muted ? 'Unmute reel' : 'Mute reel'}
+          className="absolute right-3 top-4 rounded-full bg-black/40 p-2 text-white backdrop-blur"
+        >
+          {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+        </button>
+      )}
+
+      {/* Author + caption */}
+      <div className="absolute inset-x-0 bottom-0 px-4 pb-6 pr-20 text-white">
+        <div className="mb-2 flex items-center gap-2">
+          <Avatar src={post.author.avatar_url} alt={post.author.username} size="sm" />
+          <span className="text-sm font-semibold">{post.author.username}</span>
+          <span className="text-[10px] text-white/60">{timeAgo(post.created_at)}</span>
+        </div>
+        {post.caption && (
+          <p className="max-h-24 overflow-hidden text-sm leading-snug text-white/90">{post.caption}</p>
+        )}
+        {post.content_tags?.length ? (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {post.content_tags.slice(0, 3).map((tag) => (
+              <span key={tag} className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold backdrop-blur">
+                {tag}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Actions */}
+      <div className="absolute bottom-24 right-3 flex flex-col items-center gap-5 text-white">
+        <button
+          onClick={() => like.mutate({ postId: post.id, isLiked: !!post.is_liked_by_user })}
+          aria-label="Like reel"
+          className="flex flex-col items-center gap-1"
+        >
+          <Heart
+            className={`h-8 w-8 ${post.is_liked_by_user ? 'fill-[#FF2E88] text-[#FF2E88]' : 'fill-transparent'}`}
+          />
+          <span className="text-[11px] font-semibold">{post.like_count || 0}</span>
+        </button>
+
+        <button
+          onClick={() => onOpenComments(post.id)}
+          aria-label="Comment on reel"
+          className="flex flex-col items-center gap-1"
+        >
+          <MessageCircle className="h-8 w-8" />
+          <span className="text-[11px] font-semibold">{post.comment_count || 0}</span>
+        </button>
+      </div>
+    </section>
+  );
+};
+

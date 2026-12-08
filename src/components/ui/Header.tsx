@@ -1,14 +1,17 @@
 import React from 'react';
 import { Heart, MessageCircle } from 'lucide-react';
 import { useNotifications } from '../../hooks/useSupabase';
+import { useUnreadMessageCount } from '../../hooks/useMessages';
 import { useUIStore } from '../../stores/useUIStore';
+import logoUrl from '../../assets/logo.png';
 
 export const Header: React.FC = () => {
-  const { setNotificationsOpen } = useUIStore();
+  const { setNotificationsOpen, setMessagesOpen } = useUIStore();
   const { data: notifications = [] } = useNotifications();
+  const unreadMessages = useUnreadMessageCount();
 
   // Real unread count — no placeholder numbers
-  const unread = notifications.filter((n) => !(n as { read?: boolean | null }).read).length;
+  const unreadNotifications = notifications.filter((n) => !(n as { read?: boolean | null }).read).length;
 
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-gray-200 px-4 py-3">
@@ -16,8 +19,9 @@ export const Header: React.FC = () => {
         {/* Placeholder for left space to keep logo centered perfectly */}
         <div className="w-16"></div>
 
-        {/* Brand Logo - Serif Text */}
-        <div className="flex-1 flex justify-center items-center">
+        {/* Brand Logo — mark + wordmark */}
+        <div className="flex-1 flex justify-center items-center gap-2">
+          <img src={logoUrl} alt="" className="h-7 w-7 rounded-lg" />
           <h1 className="text-2xl font-serif font-bold tracking-tight text-black">
             Sanairo
           </h1>
@@ -25,24 +29,30 @@ export const Header: React.FC = () => {
 
         {/* Top Right Actions */}
         <div className="flex items-center gap-5 w-16 justify-end">
-          {/* Notifications / Heart Icon */}
+          {/* Notifications */}
           <button
             onClick={() => setNotificationsOpen(true)}
-            className="text-black hover:opacity-70 transition-opacity"
+            className="relative text-black hover:opacity-70 transition-opacity"
             aria-label="Notifications"
           >
             <Heart className="w-[26px] h-[26px] stroke-[1.5]" />
+            {unreadNotifications > 0 && (
+              <span className="absolute -top-1 -right-1.5 bg-[#FF3040] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border-[1.5px] border-white">
+                {unreadNotifications > 9 ? '9+' : unreadNotifications}
+              </span>
+            )}
           </button>
 
-          {/* Messages Icon */}
+          {/* Direct messages */}
           <button
+            onClick={() => setMessagesOpen(true)}
             className="relative text-black hover:opacity-70 transition-opacity"
             aria-label="Messages"
           >
             <MessageCircle className="w-[26px] h-[26px] stroke-[1.5]" />
-            {unread > 0 && (
-              <span className="absolute -top-1 -right-1.5 bg-[#FF3040] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border-[1.5px] border-white">
-                {unread > 9 ? '9+' : unread}
+            {unreadMessages > 0 && (
+              <span className="absolute -top-1 -right-1.5 bg-[#F5B700] text-black text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border-[1.5px] border-white">
+                {unreadMessages > 9 ? '9+' : unreadMessages}
               </span>
             )}
           </button>

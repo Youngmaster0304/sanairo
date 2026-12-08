@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // Sanairo — Database Types
 // Generated: supabase gen types typescript --local > lib/types.ts
 // Manual placeholder until Supabase project is linked
@@ -11,7 +11,6 @@ export type SessionType = "pomodoro" | "deep_work" | "app_limit";
 export type HabitTrigger = "scroll_time_exceeded" | "late_night_usage" | "break_reminder";
 export type HabitAction = "nudged" | "dismissed" | "session_ended";
 export type CourseDifficulty = "beginner" | "intermediate" | "advanced" | "premium";
-export type GameType = "memory" | "logic" | "speed";
 export type CommunityRole = "member" | "moderator" | "owner";
 export type RSVPStatus = "going" | "interested" | "cancelled";
 export type SubscriptionTier = "free" | "premium";
@@ -30,6 +29,9 @@ export interface Profile {
   interests: string[] | null;
   role: UserRole;
   productivity_goal: string | null;
+  is_internal: boolean;
+  warning_count: number;
+  is_banned: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -117,18 +119,24 @@ export interface CourseProgress {
   completed_at: string | null;
 }
 
-export interface BrainGame {
+export interface Conversation {
   id: string;
-  name: string;
-  game_type: GameType | null;
+  created_at: string;
+  updated_at: string;
 }
 
-export interface GameScore {
-  id: string;
+export interface ConversationParticipant {
+  conversation_id: string;
   user_id: string;
-  game_id: string;
-  score: number | null;
-  played_at: string;
+  last_read_at: string;
+}
+
+export interface Message {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  body: string;
+  created_at: string;
 }
 
 export interface Community {
@@ -244,13 +252,4 @@ export interface HabitStats {
   acceptance_rate: number;
 }
 
-export interface GameScoreResponse {
-  saved: GameScore;
-  best_score: number;
-  is_new_record: boolean;
-  leaderboard: Array<{
-    score: number;
-    user_id: string;
-    profiles: { username: string; avatar_url: string } | null;
-  }>;
-}
+
