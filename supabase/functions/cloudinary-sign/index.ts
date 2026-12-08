@@ -31,7 +31,7 @@ const PURPOSES: Record<
   post: {
     folder: "sanairo/post-media",
     maxBytes: 50 * 1024 * 1024,
-    types: ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/quicktime"],
+    types: ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/quicktime", "video/webm"],
     stableName: false,
   },
   course: {
@@ -56,6 +56,7 @@ const EXT_BY_TYPE: Record<string, string> = {
   "image/gif": "gif",
   "video/mp4": "mp4",
   "video/quicktime": "mov",
+  "video/webm": "webm",
   "application/pdf": "pdf",
 };
 

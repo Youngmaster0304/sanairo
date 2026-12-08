@@ -177,3 +177,10 @@ Scope decision (user-confirmed, 2026-12-02):
 - Android SDK location: `android/local.properties` with `sdk.dir=C\:\\Users\\Abhinav\\AppData\\Local\\Android\\Sdk` (recreated 2026-12-03 after `ANDROID_HOME` disappeared; required by Gradle).
 - Shell config: `~/.config/opencode/opencode.jsonc` now sets `"shell": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"` — the Store-packaged pwsh (`WindowsApps\pwsh.exe`) started failing with `Access is denied (os error 5)` on spawn (2026-12-03). Classic PowerShell 5.1 works; watch for PS7-only syntax (`??`, ternary) in commands.
 
+## Phase 12 — In-app video recording  [DONE]
+- [x] src/lib/videoRecorder.ts — feature detection, mime negotiation (mp4 preferred, webm fallback), getUserMedia with audio->video-only retry, actionable error messages
+- [x] src/components/create/VideoRecorderModal.tsx — full-screen live preview, record/stop, 60s cap + progress bar, camera flip, releases tracks on close
+- [x] Composer: "Record video" button + shared pplySelectedFile; recorded clip flows into the same upload -> frame extraction -> moderation pipeline
+- [x] AndroidManifest: RECORD_AUDIO, MODIFY_AUDIO_SETTINGS, READ_MEDIA_VIDEO, microphone feature
+- [x] cloudinary-sign: accept ideo/webm (browser fallback); deployed as version 22 via inlined-shared-helper build (repo keeps the _shared import)
+- [x] Verified on emulator (22/22 checks): stream live (960x720 + audio track), timer counts, clip returns to composer (4.4s), publish -> video/upload 200 -> 3 frames -> moderate-post 200

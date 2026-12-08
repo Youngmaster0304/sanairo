@@ -1,11 +1,12 @@
 import React, { useState, useRef } from 'react';
-import { X, Image, Camera, Tag, Send } from 'lucide-react';
+import { X, Camera, Video, Tag, Send } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useCreatePost } from '../../hooks/useSupabase';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { uploadPostMedia } from '../../lib/storage';
 import { capturePhoto } from '../../lib/camera';
 import { extractVideoFrames } from '../../lib/videoFrames';
+import { VideoRecorderModal } from './VideoRecorderModal';
 import { contentTags, ContentTag } from '../../constants/theme';
 import { Button } from '../ui/Button';
 
@@ -22,17 +23,21 @@ export const PostComposerModal: React.FC = () => {
   const [step, setStep] = useState<'select' | 'compose'>('select');
   const [error, setError] = useState<string | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
+  const [isRecorderOpen, setIsRecorderOpen] = useState(false);
 
   if (!isComposerOpen) return null;
 
+  const applySelectedFile = (file: File) => {
+    setSelectedFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+    setError(null);
+    setStep('compose');
+  };
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setSelectedFile(file);
-      setPreviewUrl(url);
-      setStep('compose');
-    }
+    if (file) applySelectedFile(file);
+    e.target.value = '';
   };
 
   const handleTakePhoto = async () => {
@@ -41,9 +46,7 @@ export const PostComposerModal: React.FC = () => {
     try {
       const file = await capturePhoto();
       if (!file) return;
-      setSelectedFile(file);
-      setPreviewUrl(URL.createObjectURL(file));
-      setStep('compose');
+      applySelectedFile(file);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not open the camera.');
     } finally {
@@ -137,7 +140,7 @@ export const PostComposerModal: React.FC = () => {
             Share a moment
           </h2>
           <p className="text-gray-500 text-center mb-10 px-4">
-            Take a photo now, or choose one from your library
+            Take a photo, record a video, or choose a file from your library
           </p>
 
           <input
@@ -161,6 +164,13 @@ export const PostComposerModal: React.FC = () => {
             >
               <Camera className="w-5 h-5" />
               <span>{isCapturing ? 'Opening camera…' : 'Take photo'}</span>
+            </button>
+            <button
+              onClick={() => setIsRecorderOpen(true)}
+              className="w-full flex items-center justify-center gap-2 bg-black text-white font-bold py-4 rounded-xl shadow-md transition-colors active:scale-[0.98]"
+            >
+              <Video className="w-5 h-5" />
+              <span>Record video</span>
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
@@ -269,6 +279,12 @@ export const PostComposerModal: React.FC = () => {
           </div>
         </div>
       )}
+
+      <VideoRecorderModal
+        open={isRecorderOpen}
+        onClose={() => setIsRecorderOpen(false)}
+        onRecorded={applySelectedFile}
+      />
     </div>
   );
 };
