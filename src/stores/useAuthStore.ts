@@ -135,18 +135,83 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     set({ isLoading: true, error: null });
     const baseUrl = import.meta.env.BASE_URL || '/';
     const isNative = Capacitor.isNativePlatform();
-    const redirectTo = isNative
-      ? 'com.sanairo.app://auth-callback'
-      : `${window.location.origin}${baseUrl}`;
+
+    if (isNative) {
+      // Native Android: Google blocks OAuth inside webviews. Open the system
+      // browser and return via appUrlOpen on com.sanairo.app://auth-callback.
+      const NATIVE_CALLBACK = 'com.sanairo.app://auth-callback';
+      const { Browser } = await import('@capacitor/browser');
+      const { App } = await import('@capacitor/app');
+
+      let listenerHandle: { remove: () => Promise<void> } | null = null;
+      try {
+        listenerHandle = await App.addListener('appUrlOpen', async (event: { url: string }) => {
+          if (!event.url || !event.url.startsWith(NATIVE_CALLBACK)) return;
+          try { await Browser.close(); } catch { /* ignore */ }
+
+          try {
+            const q = event.url.indexOf('?');
+            const h = event.url.indexOf('#');
+            const queryStr = q >= 0 ? event.url.slice(q + 1, h > q ? h : undefined) : '';
+            const params = new URLSearchParams(queryStr);
+
+            const oauthErr = params.get('error_description') || params.get('error');
+            if (oauthErr) {
+              set({ error: oauthErr });
+            } else if (params.get('code')) {
+              // PKCE flow
+              const { error: exErr } = await supabase.auth.exchangeCodeForSession(params.get('code')!);
+              if (exErr) set({ error: humanizeAuthError(exErr) });
+            } else if (h >= 0) {
+              // Implicit flow fallback
+              const hashParams = new URLSearchParams(event.url.slice(h + 1));
+              const access_token = hashParams.get('access_token');
+              const refresh_token = hashParams.get('refresh_token');
+              if (access_token && refresh_token) {
+                const { error: sessErr } = await supabase.auth.setSession({ access_token, refresh_token });
+                if (sessErr) set({ error: humanizeAuthError(sessErr) });
+              }
+            }
+          } catch (err) {
+            set({ error: String((err as Error)?.message || err) });
+          } finally {
+            set({ isLoading: false });
+            try { await listenerHandle?.remove(); } catch { /* ignore */ }
+          }
+        });
+
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: NATIVE_CALLBACK, skipBrowserRedirect: true },
+        });
+        if (error) {
+          set({ isLoading: false, error: humanizeAuthError(error) });
+          try { await listenerHandle?.remove(); } catch { /* ignore */ }
+          return false;
+        }
+        if (!data.url) {
+          set({ isLoading: false, error: 'Could not start Google sign-in.' });
+          try { await listenerHandle?.remove(); } catch { /* ignore */ }
+          return false;
+        }
+        await Browser.open({ url: data.url });
+        return true;
+      } catch (err) {
+        set({ isLoading: false, error: String((err as Error)?.message || err).slice(0, 300) });
+        try { await listenerHandle?.remove(); } catch { /* ignore */ }
+        return false;
+      }
+    }
+
+    // Web: full-page redirect; session resumes via onAuthStateChange
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo },
+      options: { redirectTo: `${window.location.origin}${baseUrl}` },
     });
     if (error) {
       set({ isLoading: false, error: humanizeAuthError(error) });
       return false;
     }
-    // Redirect flow: page navigates away; state resumes via onAuthStateChange
     return true;
   },
 

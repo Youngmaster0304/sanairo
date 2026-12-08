@@ -50,7 +50,7 @@ Scope decision (user-confirmed, 2026-12-02):
 - [ ] Real R2 credentials from user -> replace placeholders -> flip `VITE_STORAGE_BACKEND=r2` -> rebuild APK
 - NOTE: local `supabase start` does NOT inject `supabase/.env` into the edge runtime (checked generated `docker.env` — no R2 vars). Local R2 testing requires `supabase functions serve --env-file supabase/.env` (background process).
 
-## Phase 3c — Cloudinary media backend (user request 2026-12-03)  [CODE DONE, E2E PENDING REAL CREDS]
+## Phase 3c — Cloudinary media backend (user request 2026-12-03)  [DONE — signed + unsigned verified in production]
 - [x] Edge Function `supabase/functions/cloudinary-sign/index.ts`: JWT auth -> validate purpose/content-type/size -> uid-scoped `public_id` (avatar stable, post/course uuid; raw/pdf keeps ext) -> SHA-1 signature over sorted `folder&public_id&overwrite&timestamp` + API secret -> returns `{configured, upload_url, api_key, timestamp, signature, fields, public_folder, expires_in}`; answers `503 {configured:false}` when secrets missing. API secret never leaves the function.
 - [x] `supabase/config.toml`: `[functions.cloudinary-sign] verify_jwt = true`
 - [x] Secrets: `supabase/.env` (placeholders) + `supabase/.env.example` (Cloudinary setup docs, no-card Free plan note); hosted path = `supabase secrets set CLOUDINARY_*`
@@ -136,6 +136,15 @@ Scope decision (user-confirmed, 2026-12-02):
   - Onboarding modal appears for users with empty `interests`; satisfied for `demo.sanairo@gmail.com`.
 - **Noted, not changed (cosmetic scope call):** app supports `isDarkMode`, but `Header`, `GrowthCirclesRow`, `PostCard`, login card etc. hardcode `bg-white`; on dark shell it reads as mixed light/dark. No functional break.
 - **Still blocked:** true **signed** Cloudinary uploads need `CLOUDINARY_CLOUD_NAME` + `CLOUDINARY_API_KEY` + `CLOUDINARY_API_SECRET` as Supabase Edge Function secrets (dashboard or `supabase login` + CLI); can't set via available token. Unsigned preset shares no secret but anyone who learns cloud name + preset name can upload within preset limits — recommend signed for a real launch. Purge `sanairo_unsigned` scratch preset when convenient.
+
+## Phase 10 — kmytntswmrctsxqwlscx repoint + Google + Phone + MSG91 (user request 2026-12-08)  [DONE as far as possible; external keys pending]
+- Repointed production `.env.production`, `.env.androidprod`, Pages, APK, docs + repo to **kmytntswmrctsxqwlscx** (ap-southeast-1); left `gisnyjwrxpiqhrcnryqn` untouched.
+- `handle_new_user` replaced: phone + Google metadata + unique username; `post-media` `FOR ALL`.
+- **Google:** app + server scaffolding; `site_url` + allowlist; `external_google` blocked only on Google `client_id`/`secret`. **Native Android:** `@capacitor/browser` + `@capacitor/app`, `signInWithOAuth({skipBrowserRedirect})`, `appUrlOpen`, PKCE `exchangeCodeForSession`, implicit-token fallback, `com.sanairo.app://auth-callback`, manifest `VIEW/BROWSABLE` + `singleTask`; `@capacitor/*@8`. Pending runtime test + Android OAuth client + provider keys.
+- **Phone OTP:** app screens + `sendPhoneOtp`/`verifyPhoneOtp`, `shouldCreateUser`, `type:'sms'`, E.164 + +91/NANP normalize; `external_phone_enabled`, `sms_otp_length=6`, `sms_otp_exp=60`, `sms_max_frequency=5`; verified test OTP + app + profile + cleanup; test removed.
+- **MSG91:** `send-sms-msg91` + `[functions.send-sms-msg91] verify_jwt=false`; `hook_send_sms_*` + `SEND_SMS_HOOK_SECRET`; `hook_send_sms_uri`; Standard Webhooks verified; `/api/v5/otp`; needs `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`, optional `MSG91_SENDER_ID`, `MSG91_OTP_PARAM`, DLT template. **Supabase has no native MSG91; hook used.**
+- **Cloudinary:** `CLOUDINARY_*` set on kmyt `cloudinary-sign`; **signed** app upload verified `sanairo/post-media`; unsigned preset + Supabase fallback verified; secrets not printed/committed. Repointed did not require cloudinary reprovisioning; cloud `wh7rjm86`.
+- **Phase 11 tag note:** Brain Games removal recorded in Phase 11.
 
 ## Phase 11 — Remove Brain Games (user request 2026-12-08)  [DONE]
 - Stripped **Brain Games** completely; nothing seeded as replacement; kmytntswmrctsxqwlscx left empty otherwise.
