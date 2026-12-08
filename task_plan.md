@@ -123,7 +123,7 @@ Scope decision (user-confirmed, 2026-12-02):
 - User directive: **Cloudinary, not Cloudflare, for media.** Reality check: `VITE_STORAGE_BACKEND=cloudinary` was already set, but on hosted project `gisnyjwrxpiqhrcnryqn` the `cloudinary-sign` secrets were never added (token lacks `edge_functions_secrets_write`), so `cloudinary-sign` → 503 and uploads silently went to Supabase Storage. **Cloudinary was not receiving files in production.**
 - Confirmed local cloud `wh7rjm86`; API key + secret are valid. Cloudinary credentials are in `supabase/.env` (gitignored); never commit. Plan Free, 0.68% of credits used.
 - Created restricted **unsigned upload presets** via Cloudinary Admin API (secret stays server-side at preset creation; nothing secret ships in the client):
-  - `sanairo_unsigned` (scratch, folder `sanairo`, formats `jpg,jpeg,png,webp,gif,mp4,mov`, 20 MB, unique filenames) — smoke-tested + removed test asset
+  - `sanairo_unsigned` (scratch, folder `sanairo`, formats `jpg,jpeg,png,webp,gif,mp4,mov`, 20 MB, unique filenames) — smoke-tested + removed test asset + scratch preset subsequently removed
   - `sanairo_posts_u` (folder `sanairo/posts`, same restrictions)
   - `sanairo_avatars_u` (folder `sanairo/avatars`, same restrictions)
 - `src/lib/storage.ts` upload chain for `cloudinary` is now **signed → unsigned preset → Supabase Storage**. First success wins; uploads can't break.
@@ -135,7 +135,7 @@ Scope decision (user-confirmed, 2026-12-02):
   - Header `Messages` badge was hardcoded `3` → now shows real unread count from `useNotifications` (`read=false`), renders only when >0, `9+` cap.
   - Onboarding modal appears for users with empty `interests`; satisfied for `demo.sanairo@gmail.com`.
 - **Noted, not changed (cosmetic scope call):** app supports `isDarkMode`, but `Header`, `GrowthCirclesRow`, `PostCard`, login card etc. hardcode `bg-white`; on dark shell it reads as mixed light/dark. No functional break.
-- **Still blocked:** true **signed** Cloudinary uploads need `CLOUDINARY_CLOUD_NAME` + `CLOUDINARY_API_KEY` + `CLOUDINARY_API_SECRET` as Supabase Edge Function secrets (dashboard or `supabase login` + CLI); can't set via available token. Unsigned preset shares no secret but anyone who learns cloud name + preset name can upload within preset limits — recommend signed for a real launch. Purge `sanairo_unsigned` scratch preset when convenient.
+- **Update (Phase 10, 2026-12-08):** superseded on kmytntswmrctsxqwlscx — `CLOUDINARY_*` **set**, **signed uploads verified**, project repointed. Unsigned preset shares no secret but anyone who learns cloud name + preset name can upload within preset limits. `sanairo_unsigned` scratch preset removed. Recommend signed (currently active) for production.
 
 ## Phase 10 — kmytntswmrctsxqwlscx repoint + Google + Phone + MSG91 (user request 2026-12-08)  [DONE as far as possible; external keys pending]
 - Repointed production `.env.production`, `.env.androidprod`, Pages, APK, docs + repo to **kmytntswmrctsxqwlscx** (ap-southeast-1); left `gisnyjwrxpiqhrcnryqn` untouched.
