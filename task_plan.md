@@ -193,3 +193,15 @@ Scope decision (user-confirmed, 2026-12-02):
 - [x] `UnderReviewModal` + `reviewNotice` store field: author is told the post is hidden until reviewed, no warning recorded
 - [x] Verified: broken classifier -> `pending_review` in DB, queue row, 0 warnings, feed count 0, modal on device; restored -> real image classified and published `visible`
 - [x] Human review runbook: `update posts set visibility='visible' where id=...; update moderation_queue set status='reviewed' where content_id=...;`
+
+## Phase 14 — Google sign-in enabled (Supabase + app)  [DONE server-side; needs user consent test]
+- [x] Supabase Auth: `external_google_enabled=true`, client id `531380890083-…apps.googleusercontent.com`, secret stored (not in repo), `external_google_skip_nonce_check=true`
+- [x] Verified server chain: `/auth/v1/settings` shows google=true; `/auth/v1/authorize?provider=google` returns Google OAuth URL with correct `client_id`, `redirect_uri=https://kmytntswmrctsxqwlscx.supabase.co/auth/v1/callback`, `scope=email+profile`; Google renders its sign-in page (no `invalid_client` / `redirect_uri_mismatch` / `Error 400`); Android app opens system-browser Custom Tab, no in-app error
+- [x] Client already complete: web + native (Capacitor Browser + `com.sanairo.app://auth-callback`, PKCE); added provider-readiness guard (`src/lib/providers.ts`)
+- [x] Google project setup received; API key shared in chat was NOT usable for OAuth and is unused
+- REQUIRED in Google Cloud Console for the project that owns `531380890083-…apps.googleusercontent.com`:
+  - OAuth consent screen configured; app name/email; for external testing, add user Google emails to Test users
+  - Web OAuth client -> Authorized redirect URI: `https://kmytntswmrctsxqwlscx.supabase.co/auth/v1/callback`
+  - Nothing Android-specific needed for this hosted-browser flow (no Android OAuth client required); no `google-services.json`
+- [x] Recorded migrations 003/004/005; `sms_otp_exp` 300 s; 8 functions ACTIVE; fail-closed review; versionCode 6 / 1.3.3; Pages rebuilt; release v1.3.3
+- End-to-end consent test requires logging into Google as a test/allowed user; user to confirm.
