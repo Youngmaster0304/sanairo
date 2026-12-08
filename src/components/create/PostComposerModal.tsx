@@ -71,7 +71,7 @@ export const PostComposerModal: React.FC = () => {
         mediaUrl = await uploadPostMedia(selectedFile, currentUserId);
         // Videos are moderated through extracted frames (soft-porn detection).
         if (selectedFile.type.startsWith('video/')) {
-          const frames = await extractVideoFrames(selectedFile, 3);
+          const frames = await extractVideoFrames(selectedFile, 5);
           const uploaded = await Promise.all(
             frames.map((frame) => uploadPostMedia(frame, currentUserId))
           );

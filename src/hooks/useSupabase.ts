@@ -115,6 +115,13 @@ export function useCreatePost() {
       // feed refreshes, the warning modal opens, and the session profile is
       // re-read so a third strike flips the app to the suspended screen.
       void moderatePost(data.id, frameUrls).then((moderation) => {
+        if (moderation.pending) {
+          // Media could not be judged automatically: the post is hidden until
+          // a human reviews it, so tell the author instead of failing silently.
+          queryClient.invalidateQueries({ queryKey: ['posts'] });
+          useUIStore.getState().setReviewNotice(moderation.reason);
+          return;
+        }
         if (!moderation.flagged) return;
         queryClient.invalidateQueries({ queryKey: ['posts'] });
         useUIStore.getState().setContentWarning({

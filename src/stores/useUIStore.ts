@@ -22,6 +22,9 @@ interface UIStore {
   /** Content warning shown after a post is removed by moderation */
   contentWarning: ContentWarningNotice | null;
   setContentWarning: (notice: ContentWarningNotice | null) => void;
+  /** Shown when a post is held for a human safety check */
+  reviewNotice: string | null;
+  setReviewNotice: (notice: string | null) => void;
   isOnboardingOpen: boolean;
   setOnboardingOpen: (open: boolean) => void;
   selectedPostId: string | null;
@@ -43,6 +46,8 @@ export const useUIStore = create<UIStore>((set) => ({
   setMessagesOpen: (open) => set({ isMessagesOpen: open }),
   contentWarning: null,
   setContentWarning: (notice) => set({ contentWarning: notice }),
+  reviewNotice: null,
+  setReviewNotice: (notice) => set({ reviewNotice: notice }),
   isOnboardingOpen: false,
   setOnboardingOpen: (open) => set({ isOnboardingOpen: open }),
   selectedPostId: null,

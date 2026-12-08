@@ -16,6 +16,7 @@ import { NotificationsModal } from './components/notifications/NotificationsModa
 import { MessagesModal } from './components/messages/MessagesModal';
 import { ContentWarningModal } from './components/moderation/ContentWarningModal';
 import { SuspendedScreen } from './components/moderation/SuspendedScreen';
+import { UnderReviewModal } from './components/moderation/UnderReviewModal';
 import { OnboardingModal } from './components/onboarding/OnboardingModal';
 import { TagChip } from './components/ui/TagChip';
 import { contentTags } from './constants/theme';
@@ -222,6 +223,7 @@ export const App: React.FC = () => {
       <NotificationsModal />
       <MessagesModal />
       <ContentWarningModal />
+      <UnderReviewModal />
       <HabitNudgeModal />
       <OnboardingModal />
     </div>

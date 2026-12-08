@@ -306,16 +306,26 @@ serve(async (req: Request): Promise<Response> => {
       const frames = Array.isArray(frame_urls) ? frame_urls : [];
       const safeFrames = frames
         .filter((u: unknown) => typeof u === "string" && u.startsWith("https://res.cloudinary.com/"))
-        .slice(0, 4);
+        .slice(0, 6);
       for (const url of safeFrames) await addImage(url);
 
-      // No frames means the video cannot be reviewed automatically.
+      // Without frames the footage cannot be reviewed, so it is held until a
+      // human looks at it instead of going public unchecked.
       if (safeFrames.length === 0) {
+        await supabase.from("posts").update({ visibility: "pending_review" }).eq("id", post.id);
         await supabase.from("moderation_queue").insert({
           content_type,
           content_id: post.id,
           reason: "video_needs_review",
           status: "pending",
+        });
+        return jsonResponse({
+          flagged: false,
+          pending: true,
+          reason: "Your video is queued for a safety check.",
+          categories: [],
+          warning_count: 0,
+          banned: false,
         });
       }
     } else if (post.media_url) {
@@ -335,16 +345,25 @@ serve(async (req: Request): Promise<Response> => {
       try {
         result = await classify(parts);
       } catch (e) {
-        console.error("classifier failed, failing open:", e);
-        // Queue for a human so a classifier outage cannot be used to slip
-        // prohibited media through unnoticed.
+        console.error("classifier failed, holding for review:", e);
+        // Fail closed for media: the post is hidden from every feed until a
+        // human reviews it. A classifier outage must never publish unchecked
+        // photo/video content.
+        await supabase.from("posts").update({ visibility: "pending_review" }).eq("id", post.id);
         await supabase.from("moderation_queue").insert({
           content_type,
           content_id: post.id,
           reason: "classifier_unavailable",
           status: "pending",
         });
-        return jsonResponse({ flagged: false, reason: "Moderation unavailable", categories: [], warning_count: 0, banned: false });
+        return jsonResponse({
+          flagged: false,
+          pending: true,
+          reason: "Your post is queued for a safety check.",
+          categories: [],
+          warning_count: 0,
+          banned: false,
+        });
       }
     }
 

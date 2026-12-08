@@ -3,7 +3,7 @@
  * native decoder. Used so uploaded videos can go through the same image
  * moderation as photos (soft-porn detection needs frames, not filenames).
  */
-export async function extractVideoFrames(file: File, count = 3): Promise<File[]> {
+export async function extractVideoFrames(file: File, count = 5): Promise<File[]> {
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
   video.src = url;

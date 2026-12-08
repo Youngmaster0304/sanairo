@@ -7,6 +7,8 @@ export interface ModerationResult {
   /** 1-based warning number, or null when the server could not count it */
   warning_count: number | null;
   banned: boolean;
+  /** True when media could not be classified and the post is held for review */
+  pending: boolean;
 }
 
 const CLEAN: ModerationResult = {
@@ -15,6 +17,7 @@ const CLEAN: ModerationResult = {
   categories: [],
   warning_count: null,
   banned: false,
+  pending: false,
 };
 
 /**
@@ -47,6 +50,7 @@ export async function moderatePost(postId: string, frameUrls?: string[]): Promis
       categories: Array.isArray(raw.categories) ? raw.categories : [],
       warning_count: typeof raw.warning_count === 'number' ? raw.warning_count : null,
       banned: raw.banned === true,
+      pending: raw.pending === true,
     };
   } catch (e) {
     console.warn('Moderation request failed:', e);

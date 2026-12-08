@@ -184,3 +184,12 @@ Scope decision (user-confirmed, 2026-12-02):
 - [x] AndroidManifest: RECORD_AUDIO, MODIFY_AUDIO_SETTINGS, READ_MEDIA_VIDEO, microphone feature
 - [x] cloudinary-sign: accept ideo/webm (browser fallback); deployed as version 22 via inlined-shared-helper build (repo keeps the _shared import)
 - [x] Verified on emulator (22/22 checks): stream live (960x720 + audio track), timer counts, clip returns to composer (4.4s), publish -> video/upload 200 -> 3 frames -> moderate-post 200
+
+## Phase 13 — Fail-closed moderation (no unchecked media goes public)  [DONE]
+- [x] Migration `005_review_hold.sql`: posts.visibility gains `pending_review` + visibility/created_at index (applied to kmyt)
+- [x] `moderate-post`: classifier outage -> post set to `pending_review` + queue row `classifier_unavailable` + `pending: true` response (was: published anyway)
+- [x] `moderate-post`: video with no extractable frames -> `pending_review` instead of publishing; accepts up to 6 frames
+- [x] Client samples 5 frames per video (was 3) so a bad moment mid-clip is not missed
+- [x] `UnderReviewModal` + `reviewNotice` store field: author is told the post is hidden until reviewed, no warning recorded
+- [x] Verified: broken classifier -> `pending_review` in DB, queue row, 0 warnings, feed count 0, modal on device; restored -> real image classified and published `visible`
+- [x] Human review runbook: `update posts set visibility='visible' where id=...; update moderation_queue set status='reviewed' where content_id=...;`
