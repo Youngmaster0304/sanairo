@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { AuthError, Session } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '../lib/supabase';
+import { isProviderEnabled } from '../lib/providers';
 import { Profile } from '../../lib/types';
 
 // ============================================================================
@@ -137,6 +138,14 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     set({ isLoading: true, error: null });
     const baseUrl = import.meta.env.BASE_URL || '/';
     const isNative = Capacitor.isNativePlatform();
+
+    // Check first: a provider that is not configured server-side would
+    // otherwise send the user to a raw auth-server error page.
+    const googleReady = await isProviderEnabled('google');
+    if (!googleReady) {
+      set({ isLoading: false, error: 'Google sign-in is not available yet. Please use your email or phone number.' });
+      return false;
+    }
 
     if (isNative) {
       // Native Android: Google blocks OAuth inside webviews. Open the system
