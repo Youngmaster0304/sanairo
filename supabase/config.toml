@@ -46,6 +46,13 @@ enable_signup = true
 double_confirm_changes = true
 enable_confirmations = false
 
+# Send SMS Hook — MSG91 (`send-sms-msg91`, verify_jwt=false).
+# Uncomment + provide SEND_SMS_HOOK_SECRET + MSG91_AUTH_KEY + MSG91_TEMPLATE_ID.
+# [auth.hook.send_sms]
+# enabled = true
+# uri = "http://host.docker.internal:54321/functions/v1/send-sms-msg91"
+# secrets = "env(SEND_SMS_HOOK_SECRET)"
+
 # Google sign-in: set credentials via env vars, then flip enabled to true.
 #   SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET (and client_id below) come from
 #   Google Cloud Console > OAuth 2.0 Client IDs.
