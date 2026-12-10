@@ -4,6 +4,7 @@ import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { EmojiPicker } from './EmojiPicker';
+import { isGifSearchEnabled } from '../../lib/gifs';
 import { usePostComments, useAddComment, useToggleCommentLike } from '../../hooks/useSupabase';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { timeAgo } from '../../lib/time';
@@ -212,17 +213,19 @@ export const CommentModal: React.FC<CommentModalProps> = ({ isOpen, onClose, pos
         >
           <Smile className="w-5 h-5" />
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setIsPickerOpen(true);
-            // The picker opens on the emoji tab; the GIF tab is one tap away.
-          }}
-          aria-label="Add GIF"
-          className="shrink-0 p-1 text-[#9A9A9A] hover:text-[#F5F5F5] transition-colors"
-        >
-          <ImagePlay className="w-5 h-5" />
-        </button>
+        {isGifSearchEnabled && (
+          <button
+            type="button"
+            onClick={() => {
+              setIsPickerOpen(true);
+              // The picker opens on the emoji tab; the GIF tab is one tap away.
+            }}
+            aria-label="Add GIF"
+            className="shrink-0 p-1 text-[#9A9A9A] hover:text-[#F5F5F5] transition-colors"
+          >
+            <ImagePlay className="w-5 h-5" />
+          </button>
+        )}
         <input
           ref={inputRef}
           type="text"

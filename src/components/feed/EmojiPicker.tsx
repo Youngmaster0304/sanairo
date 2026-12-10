@@ -1,12 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
+import { GifResult, isGifSearchEnabled, searchGifs } from '../../lib/gifs';
 
 /**
  * Emoji + GIF picker for the comment composer.
  *
- * Emoji are bundled locally (works offline, no API key). GIF search uses Tenor
- * when VITE_TENOR_API_KEY is configured; without a key the GIF tab explains the
- * one-time setup instead of showing a broken grid.
+ * Emoji are bundled locally (offline, no key, always available). GIF search only
+ * appears when a GIF provider key is configured — a tab that tells people to set
+ * an environment variable is not something to ship to users.
  */
 
 const EMOJI_GROUPS: { label: string; emoji: string[] }[] = [
@@ -28,14 +29,6 @@ const EMOJI_GROUPS: { label: string; emoji: string[] }[] = [
   },
 ];
 
-const TENOR_KEY = (import.meta.env.VITE_TENOR_API_KEY as string | undefined)?.trim();
-
-interface TenorGif {
-  id: string;
-  title: string;
-  media_formats: Record<string, { url: string } | undefined>;
-}
-
 interface EmojiPickerProps {
   onPickEmoji: (emoji: string) => void;
   onPickGif: (url: string) => void;
@@ -43,36 +36,45 @@ interface EmojiPickerProps {
 }
 
 export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onPickEmoji, onPickGif, onClose }) => {
+  const gifsAvailable = isGifSearchEnabled;
   const [tab, setTab] = useState<'emoji' | 'gif'>('emoji');
   const [query, setQuery] = useState('');
-  const [gifs, setGifs] = useState<TenorGif[]>([]);
+  const [gifs, setGifs] = useState<GifResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [gifError, setGifError] = useState<string | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
 
-  // Tenor trending list when the GIF tab opens with no query.
   useEffect(() => {
-    if (tab !== 'gif' || !TENOR_KEY) return;
-    let cancelled = false;
+    if (tab !== 'gif' || !gifsAvailable) return;
+
+    // Cancel the previous request so fast typing cannot paint an old result set.
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+
     const run = async () => {
       setIsSearching(true);
       setGifError(null);
       try {
-        const endpoint = query.trim()
-          ? `https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(query.trim())}&key=${TENOR_KEY}&limit=24&media_filter=gif,tinygif`
-          : `https://tenor.googleapis.com/v2/featured?key=${TENOR_KEY}&limit=24&media_filter=gif,tinygif`;
-        const res = await fetch(endpoint);
-        if (!res.ok) throw new Error(`GIF search failed (${res.status})`);
-        const body = (await res.json()) as { results?: TenorGif[] };
-        if (!cancelled) setGifs(body.results || []);
+        const results = await searchGifs(query, controller.signal);
+        if (controller.signal.aborted) return;
+        setGifs(results);
+        if (results.length === 0) setGifError('No GIFs found. Try another word.');
       } catch (e) {
-        if (!cancelled) setGifError(e instanceof Error ? e.message : 'Could not load GIFs.');
+        if (controller.signal.aborted) return;
+        setGifError('Could not load GIFs. Check your connection and try again.');
+        if (import.meta.env.DEV) console.error('gif search failed', e);
       } finally {
-        if (!cancelled) setIsSearching(false);
+        if (!controller.signal.aborted) setIsSearching(false);
       }
     };
+
     const timer = setTimeout(run, query ? 350 : 0);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [tab, query]);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [tab, query, gifsAvailable]);
 
   return (
     <div className="mt-2 rounded-2xl border border-white/10 bg-[#141414] overflow-hidden">
@@ -85,20 +87,22 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onPickEmoji, onPickGif
           >
             Emoji
           </button>
-          <button
-            type="button"
-            onClick={() => setTab('gif')}
-            className={`px-3 py-1 rounded-full text-[11px] font-bold ${tab === 'gif' ? 'bg-[#F5B700] text-[#0D0D0D]' : 'text-[#9A9A9A]'}`}
-          >
-            GIF
-          </button>
+          {gifsAvailable && (
+            <button
+              type="button"
+              onClick={() => setTab('gif')}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold ${tab === 'gif' ? 'bg-[#F5B700] text-[#0D0D0D]' : 'text-[#9A9A9A]'}`}
+            >
+              GIF
+            </button>
+          )}
         </div>
         <button type="button" onClick={onClose} aria-label="Close picker" className="p-1 text-[#9A9A9A]">
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {tab === 'emoji' ? (
+      {tab === 'emoji' || !gifsAvailable ? (
         <div className="max-h-[190px] overflow-y-auto no-scrollbar px-2 pb-2 pt-1">
           {EMOJI_GROUPS.map((group) => (
             <div key={group.label} className="mb-1.5">
@@ -117,49 +121,41 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onPickEmoji, onPickGif
               </div>
             </div>
           ))}
+          <p className="text-[10px] text-[#6E6E6E] px-1 pt-1 pb-0.5 text-center leading-relaxed">
+            GIF search is off. Emoji work offline.
+          </p>
         </div>
       ) : (
         <div className="px-2 pb-2 pt-1">
-          {!TENOR_KEY ? (
-            <p className="text-[11px] text-[#9A9A9A] px-1 py-3 leading-relaxed">
-              GIF search needs a free Tenor API key. Add <code className="text-[#F5B700]">VITE_TENOR_API_KEY</code> to
-              the build environment and it will appear here. Emoji already work.
-            </p>
+          <div className="flex items-center gap-2 bg-[#1A1A1A] rounded-full px-3 py-1.5 mb-2">
+            <Search className="w-3.5 h-3.5 text-[#9A9A9A]" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search GIFs"
+              className="flex-1 bg-transparent text-xs text-[#F5F5F5] placeholder-[#9A9A9A] focus:outline-none"
+            />
+          </div>
+
+          {isSearching && gifs.length === 0 ? (
+            <p className="text-[11px] text-[#9A9A9A] px-1 py-3">Loading GIFs…</p>
+          ) : gifError && gifs.length === 0 ? (
+            <p className="text-[11px] text-[#9A9A9A] px-1 py-3">{gifError}</p>
           ) : (
-            <>
-              <div className="flex items-center gap-2 bg-[#1A1A1A] rounded-full px-3 py-1.5 mb-2">
-                <Search className="w-3.5 h-3.5 text-[#9A9A9A]" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search GIFs"
-                  className="flex-1 bg-transparent text-xs text-[#F5F5F5] placeholder-[#9A9A9A] focus:outline-none"
-                />
-              </div>
-              {gifError ? (
-                <p className="text-[11px] text-red-400 px-1 py-3">{gifError}</p>
-              ) : isSearching && gifs.length === 0 ? (
-                <p className="text-[11px] text-[#9A9A9A] px-1 py-3">Loading GIFs…</p>
-              ) : (
-                <div className="grid grid-cols-3 gap-1 max-h-[150px] overflow-y-auto no-scrollbar">
-                  {gifs.map((gif) => {
-                    const url = gif.media_formats.tinygif?.url || gif.media_formats.gif?.url;
-                    if (!url) return null;
-                    return (
-                      <button
-                        key={gif.id}
-                        type="button"
-                        onClick={() => onPickGif(url)}
-                        className="aspect-square overflow-hidden rounded-lg bg-black"
-                      >
-                        <img src={url} alt={gif.title || 'GIF'} className="w-full h-full object-cover" loading="lazy" />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </>
+            <div className="grid grid-cols-3 gap-1 max-h-[150px] overflow-y-auto no-scrollbar">
+              {gifs.map((gif) => (
+                <button
+                  key={gif.id}
+                  type="button"
+                  onClick={() => onPickGif(gif.fullUrl)}
+                  className="aspect-square overflow-hidden rounded-lg bg-black"
+                  aria-label={gif.title || 'GIF'}
+                >
+                  <img src={gif.previewUrl} alt={gif.title || 'GIF'} className="w-full h-full object-cover" loading="lazy" />
+                </button>
+              ))}
+            </div>
           )}
         </div>
       )}

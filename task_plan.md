@@ -234,3 +234,12 @@ Scope decision (user-confirmed, 2026-12-02):
 - [x] Data cleanup: removed duplicate "It was actually a good event" posts, `pending_review` leftovers, regression-account posts, E2E posts; feed now holds the demo video + image post with a readable comment thread.
 - [x] Shipped 1.3.5 (versionCode 8): source `b5267e2`, Pages `fff7859` (live JS `index-BP_6E7CI.js` 592107 B matches local), release v1.3.5, APK SHA256 2F5BDE3D9C8D9FE0C695D7B2AE8133EB1213872B9369B92DD07ABF2863C67386
 - Still blocked on user: `MSG91_AUTH_KEY`/`MSG91_TEMPLATE_ID`, Tenor API key, Google consent screen published In production, release keystore for an AAB.
+## Phase 17 — 1.3.6: GIF search migrated off the retired Tenor API  [DONE]
+- Fact: Google shut the Tenor API down on 30 June 2026 (new keys frozen 13 Jan 2026); any Tenor request now errors. Verified against source reporting, not assumption.
+- Decision: do not chase a Tenor key. `src/lib/gifs.ts` now talks to Klipy (`https://api.klipy.com/api/v1/{key}/gifs/...`), the drop-in replacement built by the former Tenor team, which keeps the Tenor response shape.
+- With no key configured the GIF tab and the "Add GIF" button are not rendered at all; the picker says "GIF search is off. Emoji work offline." instead of telling users to set a build variable. 186 bundled emoji keep working with no network or key.
+- Parser is defensive (Tenor `media_formats`, Giphy `images`, flat `url`) and aborts in-flight requests on fast typing; failures read "Could not load GIFs. Check your connection and try again." — never a raw provider error.
+- `VITE_KLIPY_API_KEY` documented in `.env.production` / `.env.androidprod` / `.env.android` / `.env.local` (commented, so it stays disabled by default).
+- Verified on emulator: stage13 9/9 (emoji-only picker, no dead GIF UI, 186 emoji, insertion works), stage10 24/24, stage12 12/12.
+- Shipped 1.3.6 (versionCode 9): Pages `3faa32d`, release v1.3.6, APK SHA256 21E44310EBA26723371192EB6F011DC779F428874D0762F40923F4B9136AD501
+- To enable GIFs later: create a Klipy platform at partner.klipy.com (free; test tier 100 calls/hour), set `VITE_KLIPY_API_KEY`, rebuild. No code change needed.
