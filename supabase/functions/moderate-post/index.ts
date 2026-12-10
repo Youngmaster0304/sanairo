@@ -116,6 +116,20 @@ function parseVerdict(raw: string): Classification {
 
 type Part = Record<string, unknown>;
 
+/**
+ * Frame thumbnails for a Cloudinary video, built by URL transformation.
+ * `so_XXp` samples the clip by percentage, so no duration is needed.
+ * `…/video/upload/v1/x.mp4` -> `…/video/upload/so_40p,w_720/v1/x.jpg`
+ */
+function cloudinaryFrameUrls(mediaUrl: string, count = 5): string[] {
+  const match = mediaUrl.match(/^(https:\/\/res\.cloudinary\.com\/[^/]+)\/video\/upload\/(.+)$/);
+  if (!match) return [];
+  const [, root, rest] = match;
+  const stillPath = rest.replace(/\.(mp4|webm|mov|m4v|avi)$/i, ".jpg");
+  const percents = [0, 20, 40, 60, 80, 95].slice(0, Math.max(1, count));
+  return percents.map((p) => `${root}/video/upload/so_${p}p,w_720/${stillPath}`);
+}
+
 /** OpenAI-style chat completion used by NVIDIA NIM and OpenRouter. */
 async function classifyOpenAICompatible(
   parts: Part[],
@@ -133,6 +147,9 @@ async function classifyOpenAICompatible(
       });
     }
   }
+  // Reasoning-style models (e.g. minimax-m3.1, nemotron) otherwise spend the
+  // whole budget thinking and return message.content = null.
+  content.push({ type: "text", text: 'Respond with the JSON object only, no prose, no markdown.' });
 
   let lastError = `no ${opts.label} model available`;
   for (const model of opts.models) {
@@ -144,7 +161,7 @@ async function classifyOpenAICompatible(
           "Content-Type": "application/json",
           ...(opts.headers || {}),
         },
-        body: JSON.stringify({ model, messages: [{ role: "user", content }], max_tokens: 220, temperature: 0 }),
+        body: JSON.stringify({ model, messages: [{ role: "user", content }], max_tokens: 700, temperature: 0 }),
         signal: AbortSignal.timeout(25000),
       });
       if (!res.ok) {
@@ -152,7 +169,9 @@ async function classifyOpenAICompatible(
         continue;
       }
       const payload = await res.json();
-      const raw = payload?.choices?.[0]?.message?.content;
+      const message = payload?.choices?.[0]?.message;
+      // Reasoning models put the answer in reasoning_content when content is null.
+      const raw = message?.content || message?.reasoning_content;
       if (!raw) {
         lastError = `${opts.label} ${model}: empty reply`;
         continue;
@@ -265,11 +284,12 @@ serve(async (req: Request): Promise<Response> => {
     if (postError || !post) return errorResponse("Post not found", 404);
     if (post.author_id !== callerId) return errorResponse("You can only review your own posts", 403);
 
-    // Already reviewed (flagged) or removed: nothing more to do.
-    if (post.visibility !== "visible") {
+    // Already removed: nothing more to do. A post held as `pending_review` is
+    // re-reviewed so a transient classifier outage cannot strand it forever.
+    if (post.visibility === "flagged") {
       return jsonResponse({
-        flagged: post.visibility === "flagged",
-        reason: post.visibility === "flagged" ? "This post was already removed." : "",
+        flagged: true,
+        reason: "This post was already removed.",
         categories: [],
         warning_count: null,
         banned: false,
@@ -301,17 +321,24 @@ serve(async (req: Request): Promise<Response> => {
     }
 
     if (post.media_type === "video") {
-      // Videos are reviewed through evenly spaced frames extracted on the
-      // device at upload time. Only accept our own Cloudinary delivery URLs.
+      // Videos are reviewed through evenly spaced frames. The app uploads 5
+      // frames at publish time; if those are missing (older clients, failed
+      // frame upload, a non-Cloudinary host) the frames are derived from the
+      // video URL itself so ordinary videos are never blanket-held.
       const frames = Array.isArray(frame_urls) ? frame_urls : [];
-      const safeFrames = frames
-        .filter((u: unknown) => typeof u === "string" && u.startsWith("https://res.cloudinary.com/"))
-        .slice(0, 6);
+      const isOwnFrameHost = (u: unknown): u is string =>
+        typeof u === "string" &&
+        (u.startsWith("https://res.cloudinary.com/") ||
+          u.includes("/storage/v1/object/public/post-media/"));
+      const safeFrames = frames.filter(isOwnFrameHost).slice(0, 6);
       for (const url of safeFrames) await addImage(url);
 
-      // Without frames the footage cannot be reviewed, so it is held until a
-      // human looks at it instead of going public unchecked.
-      if (safeFrames.length === 0) {
+      if (!hasImage && post.media_url) {
+        for (const url of cloudinaryFrameUrls(post.media_url, 5)) await addImage(url);
+      }
+
+      // Only when no frame could be read at all is the video held for a human.
+      if (!hasImage) {
         await supabase.from("posts").update({ visibility: "pending_review" }).eq("id", post.id);
         await supabase.from("moderation_queue").insert({
           content_type,
@@ -368,6 +395,16 @@ serve(async (req: Request): Promise<Response> => {
     }
 
     if (!result || !result.violation) {
+      // A post previously held by a classifier outage gets released once a
+      // real verdict comes back clean, so held content is never stranded.
+      if (post.visibility === "pending_review") {
+        await supabase.from("posts").update({ visibility: "visible" }).eq("id", post.id);
+        await supabase
+          .from("moderation_queue")
+          .update({ status: "approved" })
+          .eq("content_id", post.id)
+          .eq("status", "pending");
+      }
       return jsonResponse({
         flagged: false,
         reason: result?.reason || "",

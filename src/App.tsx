@@ -1,10 +1,12 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Header } from './components/ui/Header';
 import { NavigationTabBar } from './components/ui/NavigationTabBar';
-import { GrowthCirclesRow } from './components/feed/GrowthCirclesRow';
+import { StoryRow } from './components/stories/StoryRow';
 import { PostCard } from './components/feed/PostCard';
 import { SoftSectionBreakCard } from './components/feed/SoftSectionBreakCard';
 import { CommentModal } from './components/feed/CommentModal';
+import { Toast } from './components/ui/Toast';
+import { useTabScrollMemory } from './hooks/useTabScrollMemory';
 import { TimerRing } from './components/focus/TimerRing';
 import { WeeklyHabitChart } from './components/focus/WeeklyHabitChart';
 import { HabitNudgeModal } from './components/focus/HabitNudgeModal';
@@ -46,8 +48,8 @@ const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenCom
 
   return (
     <div className="space-y-4">
-      {/* Story-style Avatars Row: Growth Circles */}
-      <GrowthCirclesRow />
+      {/* Stories: 24h rings above the feed */}
+      <StoryRow />
 
       {/* Feed Posts */}
       <div className="space-y-4">
@@ -82,6 +84,12 @@ export const App: React.FC = () => {
   const { activeSubTab, setActiveSubTab } = useDiscoverStore();
 
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null);
+
+  // Stable identity keeps PostCard's React.memo effective while scrolling.
+  const openComments = useCallback((id: string) => setActiveCommentPostId(id), []);
+
+  // Each tab remembers where the user stopped scrolling.
+  useTabScrollMemory(activeTab);
 
   // Minimum intro beat so the dolphin animation is always seen in full.
   const [introElapsed, setIntroElapsed] = useState(false);
@@ -170,17 +178,17 @@ export const App: React.FC = () => {
 
       {/* Reels: full-bleed vertical stream */}
       {activeTab === 'reels' && (
-        <ReelsView onOpenComments={(id) => setActiveCommentPostId(id)} />
+        <ReelsView onOpenComments={openComments} />
       )}
 
       {/* Main Content View Container */}
       {activeTab !== 'reels' && (
-      <main className="max-w-md mx-auto px-4">
+      <main className="max-w-md mx-auto px-4 animate-fade-in" key={activeTab}>
         {/* ========================================================================= */}
         {/* TAB 1: FEED SURFACE */}
         {/* ========================================================================= */}
         {activeTab === 'feed' && (
-          <FeedTab onOpenComments={(id) => setActiveCommentPostId(id)} />
+          <FeedTab onOpenComments={openComments} />
         )}
 
         {/* ========================================================================= */}
@@ -220,6 +228,7 @@ export const App: React.FC = () => {
         onClose={() => setActiveCommentPostId(null)}
         postId={activeCommentPostId}
       />
+      <Toast />
       <NotificationsModal />
       <MessagesModal />
       <ContentWarningModal />

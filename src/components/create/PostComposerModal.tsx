@@ -24,6 +24,13 @@ export const PostComposerModal: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
   const [isRecorderOpen, setIsRecorderOpen] = useState(false);
+  // Covers the whole publish (upload + video frames + insert). Without this the
+  // button looked idle for the entire upload of a long video, so people tapped
+  // it repeatedly and created duplicate posts.
+  const [publishStage, setPublishStage] = useState<'idle' | 'uploading' | 'saving'>('idle');
+  // Synchronous lock: state updates are async, so several taps in the same tick
+  // would all pass an "isPublishing" state check and create duplicate posts.
+  const publishLock = useRef(false);
 
   if (!isComposerOpen) return null;
 
@@ -60,9 +67,13 @@ export const PostComposerModal: React.FC = () => {
     );
   };
 
+  const isPublishing = publishStage !== 'idle';
+
   const handlePost = async () => {
-    if (!caption.trim() || selectedTags.length === 0 || createPost.isPending) return;
+    if (!caption.trim() || selectedTags.length === 0 || createPost.isPending || publishLock.current) return;
+    publishLock.current = true;
     setError(null);
+    setPublishStage('uploading');
     try {
       // Real file -> upload to Storage first
       let mediaUrl: string | undefined;
@@ -80,6 +91,7 @@ export const PostComposerModal: React.FC = () => {
       } else if (previewUrl) {
         mediaUrl = previewUrl;
       }
+      setPublishStage('saving');
       await createPost.mutateAsync({
         caption: caption.trim(),
         contentTags: selectedTags,
@@ -96,10 +108,15 @@ export const PostComposerModal: React.FC = () => {
       handleClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not publish your post.');
+    } finally {
+      publishLock.current = false;
+      setPublishStage('idle');
     }
   };
 
   const handleClose = () => {
+    publishLock.current = false;
+    setPublishStage('idle');
     setCaption('');
     setSelectedTags([]);
     setPreviewUrl(null);
@@ -113,17 +130,17 @@ export const PostComposerModal: React.FC = () => {
     <div className="fixed inset-0 z-50 bg-white flex flex-col animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-        <button onClick={handleClose} className="text-black p-1">
+        <button onClick={handleClose} className="text-black p-1" aria-label="Close composer">
           <X className="w-7 h-7 stroke-[1.5]" />
         </button>
         <h2 className="text-base font-bold text-black">New Post</h2>
         {step === 'compose' && (
           <button
             onClick={handlePost}
-            disabled={!caption.trim() || selectedTags.length === 0 || createPost.isPending}
+            disabled={!caption.trim() || selectedTags.length === 0 || isPublishing}
             className="text-[#F5B700] font-bold text-sm disabled:opacity-40"
           >
-            {createPost.isPending ? 'Sharing…' : 'Share'}
+            {publishStage === 'uploading' ? 'Uploading…' : publishStage === 'saving' || createPost.isPending ? 'Sharing…' : 'Share'}
           </button>
         )}
         {step === 'select' && <div className="w-10" />}
@@ -271,10 +288,16 @@ export const PostComposerModal: React.FC = () => {
               size="lg"
               fullWidth
               onClick={handlePost}
-              disabled={!caption.trim() || selectedTags.length === 0 || createPost.isPending}
+              disabled={!caption.trim() || selectedTags.length === 0 || isPublishing}
             >
               <Send className="w-4 h-4" />
-              <span>{createPost.isPending ? 'Publishing…' : 'Share Post'}</span>
+              <span>
+                {publishStage === 'uploading'
+                  ? (selectedFile?.type.startsWith('video/') ? 'Uploading video…' : 'Uploading photo…')
+                  : publishStage === 'saving' || createPost.isPending
+                    ? 'Publishing…'
+                    : 'Share Post'}
+              </span>
             </Button>
           </div>
         </div>

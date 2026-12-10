@@ -1,20 +1,29 @@
-import React, { useState } from 'react';
-import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal, Play, Volume2, VolumeX } from 'lucide-react';
 import { PostWithAuthor } from '../../types';
 import { useToggleLike } from '../../hooks/useSupabase';
 import { useUIStore } from '../../stores/useUIStore';
 import { timeAgo } from '../../lib/time';
+import { sharePost } from '../../lib/share';
+import { videoPosterUrl } from '../../lib/feedMedia';
 
 interface PostCardProps {
   post: PostWithAuthor;
   onOpenComments: (postId: string) => void;
 }
 
-export const PostCard: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
+const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
   const toggleLike = useToggleLike();
-  const { isDarkMode } = useUIStore();
+  const { isDarkMode, showToast } = useUIStore();
   const [showHeartPop, setShowHeartPop] = useState(false);
   const [lastTap, setLastTap] = useState(0);
+  const [mediaFailed, setMediaFailed] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const isVideo = post.media_type === 'video';
+  const poster = isVideo && post.media_url ? videoPosterUrl(post.media_url) : null;
 
   const handleLike = () => {
     toggleLike.mutate({ postId: post.id, isLiked: !!post.is_liked_by_user });
@@ -33,8 +42,36 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
     setLastTap(now);
   };
 
+  const handleShare = async () => {
+    const result = await sharePost(post);
+    if (result === 'copied') showToast('Link copied to clipboard');
+    else if (result === 'failed') showToast('Could not share this post');
+  };
+
+  /** Tap the video to play/pause; a big play badge shows while paused. */
+  const togglePlayback = async () => {
+    const el = videoRef.current;
+    if (!el) return;
+    try {
+      if (el.paused) {
+        await el.play();
+        setIsPlaying(true);
+      } else {
+        el.pause();
+        setIsPlaying(false);
+      }
+    } catch {
+      setIsPlaying(false);
+    }
+  };
+
   return (
-    <article className={`pb-4 mb-2 ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}>
+    <article
+      className={`pb-4 mb-2 ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}
+      // Skip layout/paint for cards far outside the viewport: this is what
+      // keeps the feed smooth when a user has scrolled through dozens of posts.
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 640px' }}
+    >
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2.5">
         <div className="flex items-center gap-2.5">
@@ -58,17 +95,82 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
         </button>
       </div>
 
-      {/* Media Image / Full Bleed */}
+      {/* Media: videos play inline, images render as before */}
       {post.media_url && (
         <div
           onClick={handleDoubleTap}
-          className="relative w-full aspect-square bg-gray-100 overflow-hidden select-none cursor-pointer"
+          className="relative w-full aspect-square bg-black overflow-hidden select-none cursor-pointer"
         >
-          <img
-            src={post.media_url}
-            alt={post.caption || 'Sanairo post media'}
-            className="w-full h-full object-cover transition-transform duration-300"
-          />
+          {mediaFailed ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#111111] text-center px-6">
+              <span className="text-[#9A9A9A] text-sm font-medium">This media couldn’t be loaded</span>
+              <a
+                href={post.media_url}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#F5B700] text-xs font-semibold underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                Open original
+              </a>
+            </div>
+          ) : isVideo ? (
+            <>
+              <video
+                ref={videoRef}
+                src={post.media_url}
+                poster={poster || undefined}
+                className="w-full h-full object-cover"
+                playsInline
+                loop
+                muted={isMuted}
+                // No preload: the poster still loads instantly, and the clip is
+                // fetched only when the user taps play.
+                preload="none"
+                onError={() => setMediaFailed(true)}
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+              />
+              {/* Tap target for play/pause, kept separate from double-tap like */}
+              <button
+                type="button"
+                aria-label={isPlaying ? 'Pause video' : 'Play video'}
+                onClick={(e) => { e.stopPropagation(); void togglePlayback(); }}
+                className="absolute inset-0 w-full h-full flex items-center justify-center"
+              >
+                {!isPlaying && (
+                  <span className="w-14 h-14 rounded-full bg-black/55 flex items-center justify-center backdrop-blur-sm">
+                    <Play className="w-7 h-7 text-white fill-white translate-x-[1px]" />
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const el = videoRef.current;
+                  if (el) {
+                    const next = !isMuted;
+                    el.muted = next;
+                    setIsMuted(next);
+                  }
+                }}
+                className="absolute bottom-3 right-3 w-9 h-9 rounded-full bg-black/55 flex items-center justify-center text-white backdrop-blur-sm"
+              >
+                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              </button>
+            </>
+          ) : (
+            <img
+              src={post.media_url}
+              alt={post.caption || 'Sanairo post media'}
+              loading="lazy"
+              decoding="async"
+              onError={() => setMediaFailed(true)}
+              className="w-full h-full object-cover"
+            />
+          )}
 
           {/* Heart Pop Animation */}
           {showHeartPop && (
@@ -84,6 +186,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
         <div className="flex items-center gap-4">
           <button
             onClick={handleLike}
+            aria-label={post.is_liked_by_user ? 'Unlike post' : 'Like post'}
             className={`transition-all active:scale-125 ${
               post.is_liked_by_user ? 'text-[#FF3040]' : isDarkMode ? 'text-[#F5F5F5]' : 'text-black'
             }`}
@@ -95,17 +198,22 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
 
           <button
             onClick={() => onOpenComments(post.id)}
+            aria-label="Open comments"
             className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} hover:opacity-70 transition-opacity`}
           >
             <MessageCircle className="w-[26px] h-[26px] stroke-[1.5] transform -scale-x-100" />
           </button>
 
-          <button className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} hover:opacity-70 transition-opacity`}>
+          <button
+            onClick={handleShare}
+            aria-label="Share post"
+            className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} hover:opacity-70 transition-opacity`}
+          >
             <Send className="w-[26px] h-[26px] stroke-[1.5] transform -rotate-45 -mt-1 ml-0.5" />
           </button>
         </div>
 
-        <button className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} hover:opacity-70 transition-opacity`}>
+        <button aria-label="Save post" className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} hover:opacity-70 transition-opacity`}>
           <Bookmark className="w-[26px] h-[26px] stroke-[1.5]" />
         </button>
       </div>
@@ -115,14 +223,14 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
         <p className={`font-semibold text-sm mb-1 ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
           {post.like_count.toLocaleString()} likes
         </p>
-        
+
         {post.caption && (
           <p className={`text-sm leading-relaxed ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
             <span className="font-semibold mr-1.5">{post.author.username}</span>
             {post.caption}
           </p>
         )}
-        
+
         {post.comment_count > 0 && (
           <button
             onClick={() => onOpenComments(post.id)}
@@ -131,7 +239,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
             View all {post.comment_count} comments
           </button>
         )}
-        
+
         <p className="text-[10px] text-gray-400 mt-1.5 uppercase tracking-wide">
           {timeAgo(post.created_at)}
         </p>
@@ -139,3 +247,6 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
     </article>
   );
 };
+
+// Memoised: liking one post must not re-render the whole feed.
+export const PostCard = React.memo(PostCardComponent);

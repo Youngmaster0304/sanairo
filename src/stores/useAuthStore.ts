@@ -74,6 +74,33 @@ async function fetchProfile(userId: string): Promise<Profile | null> {
   return (data as Profile) ?? null;
 }
 
+/**
+ * Every auth request must be able to give up.
+ *
+ * supabase-js serialises auth work behind a lock; a request that never settles
+ * therefore left the button stuck on "Please wait…" forever. This rejects
+ * instead, so the user sees a retryable message.
+ */
+const AUTH_TIMEOUT_MS = 20000;
+
+function withAuthTimeout<T>(promise: Promise<T>, ms = AUTH_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('AUTH_TIMEOUT')), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
+const NETWORK_ERROR = 'Could not reach Sanairo. Check your connection and try again.';
+
 export const useAuthStore = create<AuthStore>((set, get) => ({
   user: null,
   isAuthenticated: false,
@@ -82,62 +109,92 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   error: null,
 
   init: async () => {
-    // Restore an existing session (survives reload / app restart)
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session) {
-      const profile = await fetchProfile(session.user.id);
-      set({ user: profile, isAuthenticated: true, initialized: true });
-    } else {
+    // Restore an existing session (survives reload / app restart). A hung
+    // storage/refresh call must still let the app render the login screen.
+    try {
+      const { data: { session } } = await withAuthTimeout(supabase.auth.getSession());
+      if (session) {
+        const profile = await fetchProfile(session.user.id);
+        set({ user: profile, isAuthenticated: true, initialized: true });
+      } else {
+        set({ initialized: true });
+      }
+    } catch {
       set({ initialized: true });
     }
 
-    // React to sign-in / sign-out / token refresh from any source
-    supabase.auth.onAuthStateChange(async (event: string, session: Session | null) => {
+    // React to sign-in / sign-out / token refresh from any source.
+    //
+    // This callback MUST stay synchronous: supabase-js holds its internal auth
+    // lock while it notifies subscribers, so awaiting another client call here
+    // (the profile query) deadlocks every later sign-in and token refresh — the
+    // app then sits on "Please wait…" until it is restarted. The profile read is
+    // therefore deferred out of the callback entirely.
+    supabase.auth.onAuthStateChange((event: string, session: Session | null) => {
       if (event === 'SIGNED_OUT') {
         set({ user: null, isAuthenticated: false });
         return;
       }
-      if (session) {
-        const profile = await fetchProfile(session.user.id);
-        set({ user: profile, isAuthenticated: true });
-      }
+      if (!session) return;
+      const userId = session.user.id;
+      setTimeout(() => {
+        void fetchProfile(userId)
+          .then((profile) => {
+            if (profile) set({ user: profile, isAuthenticated: true });
+          })
+          .catch(() => {
+            // Keep the session; the next refresh retries the profile read.
+          });
+      }, 0);
     });
   },
 
   login: async (email, password) => {
     set({ isLoading: true, error: null });
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      set({ isLoading: false, error: humanizeAuthError(error) });
+    try {
+      const { error } = await withAuthTimeout(supabase.auth.signInWithPassword({ email, password }));
+      if (error) {
+        set({ isLoading: false, error: humanizeAuthError(error) });
+        return false;
+      }
+      // The session event loads the profile; nothing else to wait for.
+      set({ isLoading: false });
+      return true;
+    } catch (e) {
+      set({ isLoading: false, error: NETWORK_ERROR });
       return false;
     }
-    // Profile load + isAuthenticated handled by onAuthStateChange
-    set({ isLoading: false });
-    return true;
   },
 
   signUp: async (email, password, username, displayName) => {
     set({ isLoading: true, error: null });
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      // handle_new_user() trigger reads these into public.profiles
-      options: { data: { username, display_name: displayName } },
-    });
-    if (error) {
-      set({ isLoading: false, error: humanizeAuthError(error) });
+    try {
+      const { data, error } = await withAuthTimeout(
+        supabase.auth.signUp({
+          email,
+          password,
+          // handle_new_user() trigger reads these into public.profiles
+          options: { data: { username, display_name: displayName } },
+        }),
+      );
+      if (error) {
+        set({ isLoading: false, error: humanizeAuthError(error) });
+        return false;
+      }
+      // Local config has confirmations disabled: session returns immediately.
+      // If confirmations are ever enabled, data.session is null and the user
+      // must verify email before isAuthenticated flips — handled by listener.
+      if (data.session) {
+        set({ isLoading: false });
+        return true;
+      }
+      set({ isLoading: false });
+      set({ error: 'Account created. Check your email to confirm, then log in.' });
+      return false;
+    } catch {
+      set({ isLoading: false, error: NETWORK_ERROR });
       return false;
     }
-    // Local config has confirmations disabled: session returns immediately.
-    // If confirmations are ever enabled, data.session is null and the user
-    // must verify email before isAuthenticated flips — handled by listener.
-    if (data.session) {
-      set({ isLoading: false });
-      return true;
-    }
-    set({ isLoading: false });
-    set({ error: 'Account created. Check your email to confirm, then log in.' });
-    return false;
   },
 
   loginWithGoogle: async () => {
@@ -234,25 +291,37 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   sendPhoneOtp: async (phone) => {
     set({ isLoading: true, error: null });
-    const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } });
-    if (error) {
-      set({ isLoading: false, error: humanizeAuthError(error) });
+    try {
+      const { error } = await withAuthTimeout(
+        supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } }),
+      );
+      if (error) {
+        set({ isLoading: false, error: humanizeAuthError(error) });
+        return false;
+      }
+      set({ isLoading: false });
+      return true;
+    } catch {
+      set({ isLoading: false, error: NETWORK_ERROR });
       return false;
     }
-    set({ isLoading: false });
-    return true;
   },
 
   verifyPhoneOtp: async (phone, token) => {
     set({ isLoading: true, error: null });
-    const { error } = await supabase.auth.verifyOtp({ phone, token, type: 'sms' });
-    if (error) {
-      set({ isLoading: false, error: humanizeAuthError(error) });
+    try {
+      const { error } = await withAuthTimeout(supabase.auth.verifyOtp({ phone, token, type: 'sms' }));
+      if (error) {
+        set({ isLoading: false, error: humanizeAuthError(error) });
+        return false;
+      }
+      // The session event loads the profile.
+      set({ isLoading: false });
+      return true;
+    } catch {
+      set({ isLoading: false, error: NETWORK_ERROR });
       return false;
     }
-    // Profile load + isAuthenticated handled by onAuthStateChange
-    set({ isLoading: false });
-    return true;
   },
 
   signOut: async () => {

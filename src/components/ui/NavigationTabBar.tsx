@@ -8,72 +8,123 @@ export const NavigationTabBar: React.FC = () => {
   const { activeTab, setActiveTab, setComposerOpen, isDarkMode } = useUIStore();
   const { user } = useAuthStore();
 
+  const inactiveClass = isDarkMode
+    ? 'text-[#9A9A9A]'
+    : 'text-gray-500';
+  const activeClass = isDarkMode ? 'text-[#F5B700]' : 'text-black';
+
   const handleTabClick = (tab: TabType) => {
     if (tab === 'create') {
       setComposerOpen(true);
-    } else {
-      setActiveTab(tab);
+      return;
     }
+
+    // Tapping the tab you are already on jumps back to the top — the expected
+    // "go home" gesture on feed-style apps.
+    if (tab === activeTab) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    setActiveTab(tab);
+  };
+
+  const tabButton = (
+    tab: TabType,
+    label: string,
+    icon: React.ReactNode,
+  ) => {
+    const isActive = activeTab === tab;
+    return (
+      <button
+        type="button"
+        onClick={() => handleTabClick(tab)}
+        aria-label={label}
+        aria-current={isActive ? 'page' : undefined}
+        className={`tab-press flex flex-col items-center justify-center p-2 ${
+          isActive ? activeClass : inactiveClass
+        }`}
+      >
+        {icon}
+        <span
+          className={`mt-[3px] h-1 w-1 rounded-full transition-opacity duration-200 ${
+            isActive ? 'bg-current opacity-100' : 'opacity-0'
+          }`}
+        />
+      </button>
+    );
   };
 
   return (
-    <nav className={`fixed bottom-0 left-0 right-0 z-40 px-4 py-3 ${isDarkMode ? 'bg-[#0D0D0D] border-t border-white/10' : 'bg-white border-t border-gray-200'}`}>
+    <nav
+      className={`fixed bottom-0 left-0 right-0 z-40 px-4 pt-2 safe-bottom ${
+        isDarkMode ? 'bg-[#0D0D0D] border-t border-white/10' : 'bg-white border-t border-gray-200'
+      }`}
+    >
       <div className="max-w-md mx-auto flex items-center justify-between">
-        {/* Tab 1: Home/Feed */}
-        <button
-          onClick={() => handleTabClick('feed')}
-          className={`flex flex-col items-center justify-center p-2 transition-all duration-200 ${
-            activeTab === 'feed' ? (isDarkMode ? 'text-[#F5B700]' : 'text-black') : (isDarkMode ? 'text-[#9A9A9A] hover:text-[#F5F5F5]' : 'text-gray-500 hover:text-black')
-          }`}
-          aria-label="Feed"
-        >
-          <Home className={`w-[26px] h-[26px] ${activeTab === 'feed' ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />
-        </button>
+        {tabButton(
+          'feed',
+          'Feed',
+          <Home className={`w-[26px] h-[26px] ${activeTab === 'feed' ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />,
+        )}
 
-        {/* Tab 2: Discover/Explore */}
-        <button
-          onClick={() => handleTabClick('discover')}
-          className={`flex flex-col items-center justify-center p-2 transition-all duration-200 ${
-            activeTab === 'discover' ? (isDarkMode ? 'text-[#F5B700]' : 'text-black') : (isDarkMode ? 'text-[#9A9A9A] hover:text-[#F5F5F5]' : 'text-gray-500 hover:text-black')
-          }`}
-          aria-label="Explore"
-        >
-          <Search className={`w-[26px] h-[26px] ${activeTab === 'discover' ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />
-        </button>
+        {tabButton(
+          'discover',
+          'Explore',
+          <Search className={`w-[26px] h-[26px] ${activeTab === 'discover' ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />,
+        )}
 
-        {/* Tab 3: Create Button */}
         <button
+          type="button"
           onClick={() => handleTabClick('create')}
-          className={`flex flex-col items-center justify-center p-2 transition-all duration-200 ${isDarkMode ? 'text-[#9A9A9A] hover:text-[#F5F5F5]' : 'text-gray-500 hover:text-black'}`}
           aria-label="Create Post"
+          className={`tab-press flex flex-col items-center justify-center p-2 ${inactiveClass}`}
         >
           <PlusSquare className="w-[26px] h-[26px] stroke-[1.5px]" />
+          <span className="mt-[3px] h-1 w-1" />
         </button>
 
-        {/* Tab 4: Reels */}
-        <button
-          onClick={() => handleTabClick('reels')}
-          className={`flex flex-col items-center justify-center p-2 transition-all duration-200 ${
-            activeTab === 'reels' ? (isDarkMode ? 'text-[#F5B700]' : 'text-black') : (isDarkMode ? 'text-[#9A9A9A] hover:text-[#F5F5F5]' : 'text-gray-500 hover:text-black')
-          }`}
-          aria-label="Reels"
-        >
-          <Film className={`w-[26px] h-[26px] ${activeTab === 'reels' ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />
-        </button>
+        {tabButton(
+          'reels',
+          'Reels',
+          <Film className={`w-[26px] h-[26px] ${activeTab === 'reels' ? 'stroke-[2.5px]' : 'stroke-[1.5px]'}`} />,
+        )}
 
-        {/* Tab 5: Profile */}
         <button
+          type="button"
           onClick={() => handleTabClick('profile')}
-          className="flex flex-col items-center justify-center p-2 transition-all duration-200"
           aria-label="Profile"
+          aria-current={activeTab === 'profile' ? 'page' : undefined}
+          className="tab-press flex flex-col items-center justify-center p-2"
         >
-          <div className={`w-[28px] h-[28px] rounded-full overflow-hidden border-2 ${activeTab === 'profile' ? (isDarkMode ? 'border-[#F5B700]' : 'border-black') : 'border-transparent'}`}>
-            <img 
-              src={user?.avatar_url || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80'} 
-              alt="Profile" 
-              className="w-full h-full object-cover"
-            />
+          <div
+            className={`w-[28px] h-[28px] rounded-full overflow-hidden border-2 ${
+              activeTab === 'profile'
+                ? isDarkMode
+                  ? 'border-[#F5B700]'
+                  : 'border-black'
+                : 'border-transparent'
+            }`}
+          >
+            {user?.avatar_url ? (
+              <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />
+            ) : (
+              // Initial instead of a stock photo: a stranger's face in your own
+              // tab bar reads as a bug.
+              <div
+                className={`w-full h-full flex items-center justify-center text-[13px] font-bold ${
+                  isDarkMode ? 'bg-[#1A1A1A] text-[#F5F5F5]' : 'bg-gray-200 text-black'
+                }`}
+              >
+                {(user?.username || 'S').slice(0, 1).toUpperCase()}
+              </div>
+            )}
           </div>
+          <span
+            className={`mt-[3px] h-1 w-1 rounded-full transition-opacity duration-200 ${
+              activeTab === 'profile' ? `bg-current opacity-100 ${activeClass}` : 'opacity-0'
+            }`}
+          />
         </button>
       </div>
     </nav>

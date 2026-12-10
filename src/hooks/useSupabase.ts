@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase, supabaseUrl, supabaseAnonKey } from '../lib/supabase';
-import { Profile, Comment } from '../../lib/types';
+import { Profile, Comment, Story } from '../../lib/types';
 import { PostWithAuthor } from '../types';
 import { moderatePost } from '../lib/moderation';
 import { useUIStore } from '../stores/useUIStore';
@@ -198,14 +198,47 @@ export function usePostComments(postId: string | null) {
     queryFn: async (): Promise<Comment[]> => {
       if (!postId) return [];
 
+      const { data: { user } } = await supabase.auth.getUser();
+
       const { data, error } = await supabase
         .from('comments')
         .select('*')
         .eq('post_id', postId)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: true });
 
-      if (error || !data) return [];
-      return data;
+      if (error || !data || data.length === 0) return [];
+
+      // Author profiles (name + avatar), so comments no longer render as
+      // "Community Member" with a stock placeholder picture.
+      const authorIds = [...new Set(data.map((c) => c.author_id))];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, username, display_name, avatar_url')
+        .in('id', authorIds);
+
+      const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
+
+      // Likes per comment.
+      const commentIds = data.map((c) => c.id);
+      const { data: likes } = await supabase
+        .from('comment_likes')
+        .select('comment_id, user_id')
+        .in('comment_id', commentIds);
+
+      const likeCounts = new Map<string, number>();
+      const likedByMe = new Set<string>();
+      for (const like of likes || []) {
+        likeCounts.set(like.comment_id, (likeCounts.get(like.comment_id) || 0) + 1);
+        if (user && like.user_id === user.id) likedByMe.add(like.comment_id);
+      }
+
+      return data.map((c) => ({
+        ...c,
+        parent_id: c.parent_id ?? null,
+        author: profileMap.get(c.author_id) ?? null,
+        like_count: likeCounts.get(c.id) || 0,
+        is_liked_by_user: likedByMe.has(c.id),
+      }));
     },
     enabled: !!postId,
     staleTime: 10_000,
@@ -216,7 +249,7 @@ export function useAddComment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ postId, body }: { postId: string; body: string }) => {
+    mutationFn: async ({ postId, body, parentId }: { postId: string; body: string; parentId?: string | null }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
@@ -226,6 +259,7 @@ export function useAddComment() {
           post_id: postId,
           author_id: user.id,
           body,
+          parent_id: parentId ?? null,
         })
         .select()
         .single();
@@ -236,6 +270,91 @@ export function useAddComment() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['comments', variables.postId] });
       queryClient.invalidateQueries({ queryKey: ['posts'] });
+    },
+  });
+}
+
+export function useToggleCommentLike() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ commentId, isLiked }: { commentId: string; postId: string; isLiked: boolean }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      if (isLiked) {
+        const { error } = await supabase
+          .from('comment_likes')
+          .delete()
+          .eq('comment_id', commentId)
+          .eq('user_id', user.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('comment_likes')
+          .insert({ comment_id: commentId, user_id: user.id });
+        if (error) throw error;
+      }
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['comments', variables.postId] });
+    },
+  });
+}
+
+// ============================================================================
+// Stories (24h, Instagram-style)
+// ============================================================================
+
+export function useStories() {
+  return useQuery({
+    queryKey: ['stories'],
+    queryFn: async (): Promise<Story[]> => {
+      const { data, error } = await supabase
+        .from('stories')
+        .select('*')
+        .gt('expires_at', new Date().toISOString())
+        .order('created_at', { ascending: true });
+
+      if (error || !data || data.length === 0) return [];
+
+      const authorIds = [...new Set(data.map((s) => s.author_id))];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, username, display_name, avatar_url')
+        .in('id', authorIds);
+
+      const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
+      return data.map((s) => ({ ...s, author: profileMap.get(s.author_id) ?? null }));
+    },
+    staleTime: 30_000,
+  });
+}
+
+export function useCreateStory() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ mediaUrl, mediaType, caption }: { mediaUrl: string; mediaType: 'image' | 'video'; caption?: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data, error } = await supabase
+        .from('stories')
+        .insert({
+          author_id: user.id,
+          media_url: mediaUrl,
+          media_type: mediaType,
+          caption: caption || null,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['stories'] });
     },
   });
 }

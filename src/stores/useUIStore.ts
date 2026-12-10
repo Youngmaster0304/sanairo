@@ -33,6 +33,10 @@ interface UIStore {
   setSelectedCourseId: (id: string | null) => void;
   isDarkMode: boolean;
   toggleDarkMode: () => void;
+  /** Transient confirmation message ("Link copied") */
+  toast: string | null;
+  showToast: (message: string) => void;
+  clearToast: () => void;
 }
 
 export const useUIStore = create<UIStore>((set) => ({
@@ -56,4 +60,13 @@ export const useUIStore = create<UIStore>((set) => ({
   setSelectedCourseId: (id) => set({ selectedCourseId: id }),
   isDarkMode: true,
   toggleDarkMode: () => set((state) => ({ isDarkMode: !state.isDarkMode })),
+  toast: null,
+  showToast: (message) => {
+    set({ toast: message });
+    window.setTimeout(() => {
+      // Only clear if the same message is still showing.
+      set((state) => (state.toast === message ? { toast: null } : state));
+    }, 2600);
+  },
+  clearToast: () => set({ toast: null }),
 }));

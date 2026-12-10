@@ -5,11 +5,19 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     background-color: #FFFFFF;
     color: #000000;
     font-family: 'Inter', sans-serif;
     -webkit-tap-highlight-color: transparent;
+    /* Native-feeling scroll: no page-level rubber band / pull-to-refresh in the
+       WebView, and iOS keeps momentum on nested scrollers. */
+    overscroll-behavior-y: none;
+    -webkit-overflow-scrolling: touch;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -138,3 +146,32 @@
 .intro-wave span:nth-child(3) { animation-delay: 240ms; }
 .intro-wave span:nth-child(4) { animation-delay: 360ms; }
 .intro-wave span:nth-child(5) { animation-delay: 480ms; }
+
+/* ==========================================================================
+   App shell scrolling + safe areas
+   ========================================================================== */
+
+/* Bottom nav / sheets must clear the gesture bar on Android and iOS. */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Momentum scrolling on every nested scroller (sheets, story row, reels). */
+.overflow-y-auto,
+.overflow-x-auto,
+.overflow-y-scroll,
+.overflow-x-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Tab buttons: instant tactile feedback, no layout shift. */
+.tab-press {
+  transition: transform 120ms ease-out, color 160ms ease-out;
+}
+.tab-press:active {
+  transform: scale(0.88);
+}

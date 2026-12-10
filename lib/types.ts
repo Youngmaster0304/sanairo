@@ -60,7 +60,29 @@ export interface Comment {
   post_id: string;
   author_id: string;
   body: string;
+  parent_id: string | null;
   created_at: string;
+  /** Joined from profiles so the sheet shows the real name + avatar. */
+  author?: Pick<Profile, 'id' | 'username' | 'avatar_url' | 'display_name'> | null;
+  like_count?: number;
+  is_liked_by_user?: boolean;
+}
+
+export interface CommentLike {
+  comment_id: string;
+  user_id: string;
+  created_at: string;
+}
+
+export interface Story {
+  id: string;
+  author_id: string;
+  media_url: string;
+  media_type: 'image' | 'video';
+  caption: string | null;
+  created_at: string;
+  expires_at: string;
+  author?: Pick<Profile, 'id' | 'username' | 'avatar_url' | 'display_name'> | null;
 }
 
 export interface Like {
