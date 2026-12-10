@@ -215,3 +215,22 @@ Scope decision (user-confirmed, 2026-12-02):
 - [x] Shipped 1.3.4 (versionCode 7): Pages `7dfed90`, source `68be580`, release v1.3.4, APK SHA256 589740F575830F8FB5196E4C242AEC4F6F64255782FC157F1AE752580CDBC86D
 - BLOCKED: `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` (+ optional `MSG91_SENDER_ID`) still unset in Supabase secrets.
   Requires user's DLT registration: PE ID (Individual, `Abhinav Jha`), header `SNROTP`, DLT template -> MSG91 template id.
+
+## Phase 16 — 1.3.5: only suspicious videos held, stories, comment engagement, smoother flow  [DONE]
+- [x] Moderation root cause: every video was held because the app sent no frame URLs on some paths and the function refused to read the video itself.
+      Fix: `cloudinaryFrameUrls()` derives 5 stills per video from the Cloudinary URL (`so_XXp,w_720`), so any reachable video is judged.
+      Held only when *no* frame can be read at all (`video_needs_review`), not whenever frames are absent.
+- [x] A clean verdict now releases a post that was previously `pending_review` and closes its queue row (no stranded content).
+- [x] Reasoning models return `content: null`; classifier now falls back to `reasoning_content` and asks for JSON-only output (max_tokens 700).
+- [x] Stories: `StoryRow` (rings), `StoryViewer` (progress bars, tap zones), `StoryComposer` (camera/library + caption). Replaces `GrowthCirclesRow`.
+- [x] Comments: profile join (real avatar + username), one-level replies, `comment_likes` toggle, emoji picker + Tenor GIF tab.
+- [x] Share: `@capacitor/share` native sheet, `navigator.share` web, clipboard + toast fallback. Verified "Link copied to clipboard".
+- [x] Feed: `<video>` with Cloudinary poster, `preload=none`, lazy images, `content-visibility:auto` + memoised PostCard.
+- [x] Flow: tab scroll memory, re-tap active tab scrolls to top, tab press feedback, safe-area bottom bar, real avatar fallback in the tab bar, fade/slide animations defined in Tailwind (they were referenced but never defined).
+- [x] Composer: synchronous `publishLock` + staged labels (Uploading / Publishing). 5 rapid taps -> 1 post, verified in DB.
+- [x] Auth: async `onAuthStateChange` callback awaited a Supabase query while the client held its auth lock -> deadlock, stuck "Please wait…", dropped sessions.
+      Callback is now synchronous; profile load is deferred. All auth calls have a 20 s timeout with a retryable message.
+- [x] Verified on emulator (Pixel_9a, production APK): stage10 24/24, stage11 16/16, stage12 12/12. Session survives force-stop + relaunch.
+- [x] Data cleanup: removed duplicate "It was actually a good event" posts, `pending_review` leftovers, regression-account posts, E2E posts; feed now holds the demo video + image post with a readable comment thread.
+- [x] Shipped 1.3.5 (versionCode 8): source `b5267e2`, Pages `fff7859` (live JS `index-BP_6E7CI.js` 592107 B matches local), release v1.3.5, APK SHA256 2F5BDE3D9C8D9FE0C695D7B2AE8133EB1213872B9369B92DD07ABF2863C67386
+- Still blocked on user: `MSG91_AUTH_KEY`/`MSG91_TEMPLATE_ID`, Tenor API key, Google consent screen published In production, release keystore for an AAB.
