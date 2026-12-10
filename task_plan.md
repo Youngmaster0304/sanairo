@@ -205,3 +205,13 @@ Scope decision (user-confirmed, 2026-12-02):
   - Nothing Android-specific needed for this hosted-browser flow (no Android OAuth client required); no `google-services.json`
 - [x] Recorded migrations 003/004/005; `sms_otp_exp` 300 s; 8 functions ACTIVE; fail-closed review; versionCode 6 / 1.3.3; Pages rebuilt; release v1.3.3
 - End-to-end consent test requires logging into Google as a test/allowed user; user to confirm.
+
+## Phase 15 — Phone OTP: hook error relay + humanized client errors  [DONE app-side; blocked on MSG91 creds]
+- [x] Root cause: `send-sms-msg91` returned HTTP 503 for hook errors; GoTrue only reads `{error:{http_code,message}}` from 200/202, so users saw "Service currently unavailable due to hook"
+- [x] `hookError()` now returns HTTP 200 + error body; redeployed to kmyt
+- [x] `humanizeAuthError`: specific messages for MSG91-not-configured, MSG91 rejected/error, hook-unavailable, and rate limits; no raw provider text reaches users
+- [x] Harness: stage1 feed check now waits for feed content and dismisses the attention-guard modal ("Keep scrolling"); stage6 dismisses the same modal
+- [x] Regression on emulator: stage1 13/13, recorder stage6 9/9, stage7 4/4, phone flow shows "SMS sending isn't configured yet. Please use email sign-in or try again later."
+- [x] Shipped 1.3.4 (versionCode 7): Pages `7dfed90`, source `68be580`, release v1.3.4, APK SHA256 589740F575830F8FB5196E4C242AEC4F6F64255782FC157F1AE752580CDBC86D
+- BLOCKED: `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` (+ optional `MSG91_SENDER_ID`) still unset in Supabase secrets.
+  Requires user's DLT registration: PE ID (Individual, `Abhinav Jha`), header `SNROTP`, DLT template -> MSG91 template id.
