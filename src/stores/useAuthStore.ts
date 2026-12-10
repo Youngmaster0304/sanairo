@@ -52,9 +52,15 @@ function humanizeAuthError(err: AuthError): string {
   if (msg.includes('username')) return 'That username is already taken. Try another.';
   if (msg.includes('Signups not allowed')) return 'Signups are currently disabled.';
   // Phone / SMS
+  if (/MSG91 is not configured/i.test(msg)) return 'SMS sending isn\'t configured yet. Please use email sign-in or try again later.';
+  if (/MSG91 (rejected|error)/i.test(msg)) return "Couldn't send your verification code. Check your number and try again in a minute.";
+  if (/service currently unavailable due to hook|hookDismiss/i.test(msg)) return "Couldn't send your verification code. Please try again in a minute.";
   if (msg.includes('Invalid OTP') || msg.includes('Token has expired') || msg.includes('invalid'))
     return 'Incorrect or expired code. Request a new one and try again.';
-  if (msg.includes('SMS') || msg.includes('sms')) return 'Too many SMS attempts. Wait a minute and retry.';
+  if (/for security purposes|rate limit|too many requests/i.test(msg))
+    return 'Too many attempts. Please wait a minute and try again.';
+  if (/sms/i.test(msg) || /send.*(sms|code)/i.test(msg))
+    return "Couldn't send your verification code. Wait a minute and retry.";
   if (msg.includes('phone') || msg.includes('Phone')) return 'Enter a valid phone number in international format (e.g. +91…).';
   return msg || 'Something went wrong. Please try again.';
 }

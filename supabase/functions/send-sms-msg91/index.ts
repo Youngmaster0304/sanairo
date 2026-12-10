@@ -38,7 +38,10 @@ function json(status: number, body: unknown): Response {
 }
 
 function hookError(status: number, message: string): Response {
-  return json(status, { error: { http_code: status, message } });
+  // GoTrue reads `{ error: { http_code, message } }` only from HTTP 200/202
+  // responses. An HTTP error status would surface a generic
+  // "Service currently unavailable due to hook" instead of `message`.
+  return json(200, { error: { http_code: status, message } });
 }
 
 /** Strip Standard-Webhooks prefixes ("v1,whsec_" / "whsec_") leaving raw base64 key */
