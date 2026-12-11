@@ -266,3 +266,14 @@ Scope decision (user-confirmed, 2026-12-02):
 - Web checked in real Chrome 1280x860 against the production bundle: sidebar 248px, bottom bar hidden, feed column 640px, no horizontal overflow.
 - Shipped 1.3.8 (versionCode 11): Pages `9150547`, release v1.3.8, APK copied to Desktop.
 - Remaining: MSG91 keys (no real phone OTP yet), Google consent screen must be In production, release keystore for an AAB, rotate the exposed Cloudinary secret and Google API key, Klipy production access.
+
+
+## Phase 20 — Events with QR tickets + Community Groups (v1.3.9)
+
+- DB: events cover/address/capacity/visibility; event_tickets (code, status, checked_in_at/by) + community_posts; RLS host-read tickets, host check-in update, member-only group posting.
+- Events UI: Explore > Events list (Luma-style date cards), Host event form with cover upload, online/in-person, capacity, optional community; detail modal with RSVP -> QR ticket (qrcode npm) + Add to calendar (.ics); host attendee management (list, checked-in state, remove) and check-in modal (BarcodeDetector scan when available, typed code always).
+- Communities UI: create group (cover, category), category filter chips, Your groups section, detail modal with discussion board, join/leave, Host event locked to the group.
+- Shipped with the post-actions work: Save/Repost/Report/Not-interested/Why menu, reels share/save/more, Edit+Share profile, Saved tab, ?u= profile pages, desktop icon rail + right rail.
+- Verified: stage19 6/6 (create event -> QR ticket -> typed-code check-in; create community -> post in discussion). Regression stage12 12/12, stage13 9/9, stage14 12/12, stage15 9/9, stage16 11/11, stage17 10/10, stage18 13/13; stage10 23/24 (single <video>-presence check is feed-order dependent; stage12 confirms video rendering on same build).
+- Release: v1.3.9 (main daeb934, gh-pages 3c21d7b), APK on Desktop SHA256 3A6C71F1EEAFF59BD506995943A5A103928E43D2FCD4D587F629D5D54EC66269.
+- Still blocked (unchanged): MSG91 secrets + India DLT, Google consent publish, release keystore for AAB, rotate leaked Cloudinary/Google API keys, Klipy production tier.
