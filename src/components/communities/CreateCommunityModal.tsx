@@ -67,8 +67,8 @@ export const CreateCommunityModal: React.FC<{ onClose: () => void }> = ({ onClos
           </label>
           <label className="mt-3 flex flex-col gap-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#9A9A9A]">Category</span>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ colorScheme: isDarkMode ? 'dark' : 'light' }} className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}>
+              {CATEGORIES.map((c) => <option key={c} value={c} className={isDarkMode ? 'bg-[#1A1A1A] text-white' : 'bg-white text-black'}>{c}</option>)}
             </select>
           </label>
           <p className={`mt-3 text-[11px] leading-relaxed ${soft}`}>You become the owner and first member. Members can post in the group discussion and host events inside it.</p>

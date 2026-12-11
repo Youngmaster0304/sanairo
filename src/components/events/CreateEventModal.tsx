@@ -155,6 +155,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               <input
                 type="datetime-local"
                 value={startsAt}
+                style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
                 onChange={(e) => setStartsAt(e.target.value)}
                 className={`w-full rounded-xl border-none px-3 py-3 text-xs outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
               />
@@ -164,6 +165,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               <input
                 type="datetime-local"
                 value={endsAt}
+                style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
                 onChange={(e) => setEndsAt(e.target.value)}
                 className={`w-full rounded-xl border-none px-3 py-3 text-xs outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
               />
@@ -228,11 +230,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               <select
                 value={communityId}
                 onChange={(e) => setCommunityId(e.target.value)}
+                style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
                 className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
               >
-                <option value="">Public event</option>
+                <option value="" className={isDarkMode ? 'bg-[#1A1A1A] text-white' : 'bg-white text-black'}>Public event</option>
                 {myCommunities.map((c) => (
-                  <option key={c.id} value={c.id}>
+                  <option key={c.id} value={c.id} className={isDarkMode ? 'bg-[#1A1A1A] text-white' : 'bg-white text-black'}>
                     {c.name}
                   </option>
                 ))}
