@@ -8,29 +8,10 @@ import { create } from 'zustand';
 
 interface FeedStore {
   activeTagFilter: string | null;
-  scrollMinutes: number;
-  showSoftBreakCard: boolean;
-
   setTagFilter: (tag: string | null) => void;
-  incrementScrollTime: () => void;
-  dismissSoftBreakCard: () => void;
 }
 
-export const useFeedStore = create<FeedStore>((set, get) => ({
+export const useFeedStore = create<FeedStore>((set) => ({
   activeTagFilter: null,
-  scrollMinutes: 12,
-  showSoftBreakCard: true,
-
   setTagFilter: (tag) => set({ activeTagFilter: tag }),
-
-  incrementScrollTime: () => {
-    const { scrollMinutes } = get();
-    const newMinutes = scrollMinutes + 1;
-    set({
-      scrollMinutes: newMinutes,
-      showSoftBreakCard: newMinutes >= 15,
-    });
-  },
-
-  dismissSoftBreakCard: () => set({ showSoftBreakCard: false }),
 }));

@@ -6,7 +6,6 @@ import { DesktopRightRail } from './components/ui/DesktopRightRail';
 import { PublicProfileModal } from './components/profile/PublicProfileModal';
 import { StoryRow } from './components/stories/StoryRow';
 import { PostCard } from './components/feed/PostCard';
-import { SoftSectionBreakCard } from './components/feed/SoftSectionBreakCard';
 import { CommentModal } from './components/feed/CommentModal';
 import { Toast } from './components/ui/Toast';
 import { FeedSkeleton } from './components/ui/Skeletons';
@@ -43,7 +42,7 @@ import { useFeedPosts } from './hooks/useSupabase';
  * never runs (and caches an empty result) before the session is restored.
  */
 const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenComments }) => {
-  const { activeTagFilter, showSoftBreakCard } = useFeedStore();
+  const { activeTagFilter } = useFeedStore();
   const { data: posts = [], isLoading: isLoadingPosts } = useFeedPosts();
   const sharedPostId = useUIStore((s) => s.sharedPostId);
   const setSharedPostId = useUIStore((s) => s.setSharedPostId);
@@ -86,13 +85,8 @@ const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenCom
             Your feed is quiet. Follow people or share your first post to get started.
           </div>
         )}
-        {filteredPosts.map((post, idx) => (
-          <React.Fragment key={post.id}>
-            <PostCard post={post} onOpenComments={onOpenComments} />
-
-            {/* Inject Soft Section Break Card after 1st post if triggered */}
-            {idx === 0 && showSoftBreakCard && <SoftSectionBreakCard />}
-          </React.Fragment>
+        {filteredPosts.map((post) => (
+          <PostCard key={post.id} post={post} onOpenComments={onOpenComments} />
         ))}
       </div>
     </div>
