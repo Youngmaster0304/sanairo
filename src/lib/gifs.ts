@@ -2,9 +2,12 @@
  * GIF search.
  *
  * Tenor's public API was switched off on 30 June 2026, so this talks to Klipy,
- * the replacement built by the former Tenor team. Klipy keeps Tenor's response
- * shape (`results[]` with `media_formats`), which is why the parsing below still
- * looks Tenor-shaped.
+ * the replacement built by the former Tenor team.
+ *
+ * Klipy's real response envelope is { result, data: { data: [...], has_next } },
+ * and each item exposes `file.{xs,sm,md,hd}.{gif,webp,jpg,mp4,webm}.url`. The
+ * parser below also understands Tenor (`media_formats`) and Giphy (`images`)
+ * shapes, because that keeps the file honest if the provider swaps again.
  *
  * With no key configured the GIF tab is hidden entirely: shipping a dead tab, or
  * telling end users to add a build-time environment variable, is worse than not
@@ -36,16 +39,38 @@ function asArray(value: unknown): Loose[] {
   return [];
 }
 
-/** Finds the first url string on a media entry. */
-function urlOf(entry: unknown): string | null {
-  const obj = asObject(entry);
-  if (!obj) return null;
-  if (typeof obj.url === 'string') return obj.url;
+function urlOf(value: unknown): string | null {
+  const obj = asObject(value);
+  return obj && typeof obj.url === 'string' ? obj.url : null;
+}
+
+/** Klipy: file.<size>.<format>.url, where size is xs | sm | md | hd. */
+function klipyUrl(file: Loose | null, sizes: string[], formats: string[]): string | null {
+  if (!file) return null;
+  for (const size of sizes) {
+    const variant = asObject(file[size]);
+    if (!variant) continue;
+    for (const format of formats) {
+      const url = urlOf(variant[format]);
+      if (url) return url;
+    }
+  }
   return null;
 }
 
 function pickUrls(item: Loose): { preview: string; full: string } | null {
-  // Tenor / Klipy shape: media_formats.{tinygif,mediumgif,gif}.url
+  // Klipy shape.
+  const file = asObject(item.file);
+  if (file) {
+    // xs keeps the grid light (10–60 KB per tile).
+    const preview = klipyUrl(file, ['xs', 'sm', 'md'], ['webp', 'jpg', 'gif']);
+    // Animated webp is ~4x smaller than the equivalent gif at the same width,
+    // and every WebView Sanairo runs in supports it.
+    const full = klipyUrl(file, ['md', 'sm', 'hd'], ['webp', 'gif', 'jpg']);
+    if (preview && full) return { preview, full };
+  }
+
+  // Tenor / Klipy-legacy shape: media_formats.{tinygif,mediumgif,gif}.url
   const formats = asObject(item.media_formats) ?? asObject(item.mediaFormats);
   if (formats) {
     const preview =
@@ -58,7 +83,7 @@ function pickUrls(item: Loose): { preview: string; full: string } | null {
     if (preview && full) return { preview, full };
   }
 
-  // Giphy-ish shape: images.fixed_width / images.original
+  // Giphy shape: images.fixed_width / images.original
   const images = asObject(item.images);
   if (images) {
     const preview = urlOf(images.fixed_width) || urlOf(images.preview_gif) || urlOf(images.original);
@@ -66,15 +91,9 @@ function pickUrls(item: Loose): { preview: string; full: string } | null {
     if (preview && full) return { preview, full };
   }
 
-  // Already-flat entries: { url } or { gif_url } or { file: { url } }
-  const flat = urlOf(item.file) || urlOf(item);
-  const fallback = (item.gif_url as string) || (item.url as string);
-  if (flat || fallback) {
-    const url = flat || fallback;
-    return url ? { preview: url, full: url } : null;
-  }
-
-  return null;
+  // Flat entries: { url } or { gif_url }
+  const url = (item.gif_url as string) || (item.url as string) || null;
+  return url ? { preview: url, full: url } : null;
 }
 
 /** Pulls the result array out of whichever envelope the provider returns. */
@@ -82,13 +101,14 @@ function extractItems(body: unknown): Loose[] {
   const root = asObject(body);
   if (!root) return [];
 
+  const data = asObject(root.data);
   const candidates: unknown[] = [
-    root.results,
+    data?.data, // Klipy: { result, data: { data: [...] } }
+    root.results, // Tenor
     root.data,
     root.gifs,
     root.items,
-    asObject(root.data)?.data,
-    asObject(root.data)?.results,
+    data?.results,
   ];
 
   for (const candidate of candidates) {
@@ -113,20 +133,48 @@ function normalize(items: Loose[]): GifResult[] {
   return out;
 }
 
+/**
+ * Klipy's test tier is 100 requests/hour for the whole key, and the picker
+ * queries on typing. Caching per query keeps repeat taps and revisits free.
+ */
+const cache = new Map<string, GifResult[]>();
+const CACHE_LIMIT = 40;
+
+function remember(key: string, results: GifResult[]): void {
+  if (cache.size >= CACHE_LIMIT) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, results);
+}
+
 /** Trending GIFs, or search results when a query is given. */
 export async function searchGifs(query: string, signal?: AbortSignal): Promise<GifResult[]> {
   if (!KLIPY_KEY) return [];
 
   const trimmed = query.trim();
+  const cached = cache.get(trimmed.toLowerCase());
+  if (cached) return cached;
+
   const path = trimmed ? 'gifs/search' : 'gifs/trending';
   const params = new URLSearchParams({ page: '1', per_page: '24' });
   if (trimmed) params.set('q', trimmed);
 
-  const res = await fetch(`${KLIPY_BASE}/${encodeURIComponent(KLIPY_KEY)}/${path}?${params.toString()}`, {
-    signal,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${KLIPY_BASE}/${encodeURIComponent(KLIPY_KEY)}/${path}?${params.toString()}`, {
+      signal,
+    });
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    throw new Error('offline');
+  }
+
+  if (res.status === 429) throw new Error('rate-limited');
   if (!res.ok) throw new Error(`gif-search-${res.status}`);
 
   const body = await res.json();
-  return normalize(extractItems(body));
+  const results = normalize(extractItems(body));
+  remember(trimmed.toLowerCase(), results);
+  return results;
 }

@@ -62,14 +62,23 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onPickEmoji, onPickGif
         if (results.length === 0) setGifError('No GIFs found. Try another word.');
       } catch (e) {
         if (controller.signal.aborted) return;
-        setGifError('Could not load GIFs. Check your connection and try again.');
+        const reason = e instanceof Error ? e.message : '';
+        if (reason === 'rate-limited') {
+          setGifError('GIF search is busy right now. Try again in a minute.');
+        } else if (reason === 'offline') {
+          setGifError('Could not load GIFs. Check your connection and try again.');
+        } else {
+          setGifError('GIF search is unavailable right now. Try again later.');
+        }
         if (import.meta.env.DEV) console.error('gif search failed', e);
       } finally {
         if (!controller.signal.aborted) setIsSearching(false);
       }
     };
 
-    const timer = setTimeout(run, query ? 350 : 0);
+    // Every keystroke that pauses here is one API request, and the provider's
+    // free tier is 100 requests/hour per key, so wait a little longer.
+    const timer = setTimeout(run, query ? 450 : 0);
     return () => {
       controller.abort();
       clearTimeout(timer);
@@ -121,9 +130,11 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onPickEmoji, onPickGif
               </div>
             </div>
           ))}
-          <p className="text-[10px] text-[#6E6E6E] px-1 pt-1 pb-0.5 text-center leading-relaxed">
-            GIF search is off. Emoji work offline.
-          </p>
+          {!gifsAvailable && (
+            <p className="text-[10px] text-[#6E6E6E] px-1 pt-1 pb-0.5 text-center leading-relaxed">
+              GIF search is off. Emoji work offline.
+            </p>
+          )}
         </div>
       ) : (
         <div className="px-2 pb-2 pt-1">
@@ -157,6 +168,9 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onPickEmoji, onPickGif
               ))}
             </div>
           )}
+
+          {/* Required attribution for the GIF provider. */}
+          <p className="text-[9px] text-[#6E6E6E] text-right pt-1 pr-0.5">via KLIPY</p>
         </div>
       )}
     </div>
