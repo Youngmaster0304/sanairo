@@ -200,6 +200,35 @@ export const App: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setSharedPostId, setActiveTab]);
 
+  // Hardware back (Android): close the topmost overlay instead of leaving
+  // the app — story viewer, sheets, dashboard, then app-level modals, then
+  // fall back to the Feed tab before exiting.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let handle: { remove: () => unknown } | undefined;
+    let cancelled = false;
+    (async () => {
+      const { App: CapApp } = await import('@capacitor/app');
+      if (cancelled) return;
+      handle = await CapApp.addListener('backButton', () => {
+        const st = useUIStore.getState();
+        const top = st.overlayStack[st.overlayStack.length - 1];
+        if (top) { top.close(); return; }
+        if (st.publicProfileUsername) { st.setPublicProfileUsername(null); return; }
+        if (st.isMessagesOpen) { st.setMessagesOpen(false); return; }
+        if (st.isComposerOpen) { st.setComposerOpen(false); return; }
+        if (st.isNotificationsOpen) { st.setNotificationsOpen(false); return; }
+        if (st.isOnboardingOpen) { st.setOnboardingOpen(false); return; }
+        if (st.activeTab !== 'feed') { st.setActiveTab('feed'); return; }
+        void CapApp.exitApp();
+      });
+    })();
+    return () => {
+      cancelled = true;
+      handle?.remove();
+    };
+  }, []);
+
   // First-run personalization: open onboarding for any signed-in user who
   // hasn't saved interests yet (fresh signups + seeded accounts alike).
   // Completing it persists interests, which flips this condition off.

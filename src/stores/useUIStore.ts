@@ -42,6 +42,10 @@ interface UIStore {
   /** Reel to scroll to when the Reels tab opens (feed video tap) */
   reelFocusPostId: string | null;
   setReelFocusPostId: (id: string | null) => void;
+  /** Open overlays (sheets, story viewer, dashboard) for hardware-back handling, topmost last */
+  overlayStack: { id: string; close: () => void }[];
+  registerOverlay: (id: string, close: () => void) => void;
+  unregisterOverlay: (id: string) => void;
   /** Transient confirmation message ("Link copied") */
   toast: string | null;
   showToast: (message: string) => void;
@@ -100,6 +104,13 @@ export const useUIStore = create<UIStore>((set) => ({
   setPublicProfileUsername: (username) => set({ publicProfileUsername: username }),
   reelFocusPostId: null,
   setReelFocusPostId: (id) => set({ reelFocusPostId: id }),
+  overlayStack: [],
+  registerOverlay: (id, close) =>
+    set((state) => ({
+      overlayStack: [...state.overlayStack.filter((o) => o.id !== id), { id, close }],
+    })),
+  unregisterOverlay: (id) =>
+    set((state) => ({ overlayStack: state.overlayStack.filter((o) => o.id !== id) })),
   toast: null,
   showToast: (message) => {
     set({ toast: message });

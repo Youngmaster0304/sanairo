@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -95,6 +95,15 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) =>
   }, [stories[0]?.author_id]);
 
   useEffect(() => clearTimer, []);
+
+  const overlayId = useId();
+  const registerOverlay = useUIStore((s) => s.registerOverlay);
+  const unregisterOverlay = useUIStore((s) => s.unregisterOverlay);
+  useEffect(() => {
+    registerOverlay(overlayId, onClose);
+    return () => unregisterOverlay(overlayId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!current) return null;
 

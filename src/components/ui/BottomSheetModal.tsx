@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
+import { useUIStore } from '../../stores/useUIStore';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
@@ -15,6 +16,19 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   title,
   children,
 }) => {
+  const overlayId = useId();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const registerOverlay = useUIStore((s) => s.registerOverlay);
+  const unregisterOverlay = useUIStore((s) => s.unregisterOverlay);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    registerOverlay(overlayId, () => onCloseRef.current());
+    return () => unregisterOverlay(overlayId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, overlayId]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();

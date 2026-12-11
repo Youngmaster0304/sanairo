@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Share2, Lock, ChevronDown, Star, VolumeX, EyeOff, UserPlus } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -51,6 +51,17 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
   const panel = isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white';
 
   const isMe = !!me && profile?.id === me.id;
+
+  const overlayId = useId();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const registerOverlay = useUIStore((s) => s.registerOverlay);
+  const unregisterOverlay = useUIStore((s) => s.unregisterOverlay);
+  useEffect(() => {
+    registerOverlay(overlayId, () => onCloseRef.current());
+    return () => unregisterOverlay(overlayId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleMessage = () => {
     if (!me) { showToast('Sign in to send messages'); return; }

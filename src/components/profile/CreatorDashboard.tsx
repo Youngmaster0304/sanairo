@@ -85,6 +85,16 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({ open, onClos
     return list;
   }, [stats, sortMode]);
 
+  const overlayId = React.useId();
+  const registerOverlay = useUIStore((s) => s.registerOverlay);
+  const unregisterOverlay = useUIStore((s) => s.unregisterOverlay);
+  React.useEffect(() => {
+    if (!open) return;
+    registerOverlay(overlayId, onClose);
+    return () => unregisterOverlay(overlayId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, overlayId]);
+
   if (!open) return null;
 
   const accountHealthy = !!user && !user.is_banned && (user.warning_count || 0) === 0;

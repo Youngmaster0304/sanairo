@@ -14,6 +14,14 @@ export const NavigationTabBar: React.FC = () => {
   const activeClass = 'text-[#0095F6]';
 
   const handleTabClick = (tab: TabType) => {
+    // Story viewers and sheets cover the bar visually; a tap that reaches a
+    // tab button while one is open should dismiss the topmost overlay.
+    const stack = useUIStore.getState().overlayStack;
+    if (tab === activeTab && stack.length > 0) {
+      stack[stack.length - 1].close();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (tab === 'create') {
       setComposerOpen(true);
       return;

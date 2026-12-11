@@ -71,6 +71,9 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
     const el = videoRef.current;
     if (el) {
       el.muted = next;
+      el.defaultMuted = next;
+      if (next) el.setAttribute('muted', '');
+      else el.removeAttribute('muted');
       el.volume = 1;
       if (!next) el.play().catch(() => {});
     }
