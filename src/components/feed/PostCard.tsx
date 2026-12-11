@@ -18,7 +18,9 @@ interface PostCardProps {
 // Session-wide sound choice for feed videos: once the user unmutes one video
 // (a tap = user activation), later feed videos may start with sound. Autoplay
 // still falls back to muted when the browser rejects unmuted playback.
-let feedSoundOn = false;
+let feedSoundOn = (() => {
+  try { return localStorage.getItem('sanairo.reelsSound') === '1'; } catch { return false; }
+})();
 
 const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
   const toggleLike = useToggleLike();
@@ -231,6 +233,11 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                   </span>
                 )}
               </button>
+              {isMuted && (
+                <span className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                  <VolumeX className="h-3.5 w-3.5" /> Tap for sound
+                </span>
+              )}
               <button
                 type="button"
                 aria-label={isMuted ? 'Unmute video' : 'Mute video'}
