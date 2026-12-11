@@ -26,7 +26,8 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
   const { isDarkMode, showToast, sharedPostId, setPublicProfileUsername, setActiveTab, setReelFocusPostId } = useUIStore();
   const isHighlighted = sharedPostId === post.id;
   const [showHeartPop, setShowHeartPop] = useState(false);
-  const [lastTap, setLastTap] = useState(0);
+  const lastTapRef = useRef(0);
+  const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
   const [mediaFailed, setMediaFailed] = useState(false);
   const [isMuted, setIsMuted] = useState(() => !feedSoundOn);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -54,17 +55,33 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
     toggleLike.mutate({ postId: post.id, isLiked: !!post.is_liked_by_user });
   };
 
-  const handleDoubleTap = () => {
+  // Pointer-based taps: real finger taps drift a few px and become scrolls,
+  // which cancels click events entirely — that is why button clicks felt dead
+  // on phones while synthetic clicks worked in tests. A tap = pointerdown/up
+  // within 14px of movement.
+  const handleMediaPointerDown = (e: React.PointerEvent) => {
+    pointerDownRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleMediaPointerUp = (e: React.PointerEvent) => {
+    const start = pointerDownRef.current;
+    pointerDownRef.current = null;
+    if (!start) return;
+    const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+    if (moved > 14) return;
+    if ((e.target as HTMLElement).closest('button')) return;
     const now = Date.now();
-    const DOUBLE_TAP_DELAY = 350;
-    if (now - lastTap < DOUBLE_TAP_DELAY) {
-      if (!post.is_liked_by_user) {
-        handleLike();
-      }
+    if (now - lastTapRef.current < 350) {
+      // Double tap: like (and cancel any pending single-tap action)
+      window.clearTimeout(navTimerRef.current);
+      if (!post.is_liked_by_user) handleLike();
       setShowHeartPop(true);
-      setTimeout(() => setShowHeartPop(false), 800);
+      window.setTimeout(() => setShowHeartPop(false), 800);
+      lastTapRef.current = 0;
+      return;
     }
-    setLastTap(now);
+    lastTapRef.current = now;
+    handleVideoTap();
   };
 
   const applyMuted = (next: boolean) => {
@@ -141,7 +158,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
     setActiveTab('reels');
   };
 
-  /** First tap unmutes in place; a later tap opens the reel in Reels. */
+  /** First tap on a muted video unmutes in place; a later tap opens Reels. */
   const handleVideoTap = () => {
     if (isMuted && videoRef.current) {
       applyMuted(false);
@@ -151,12 +168,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
     navTimerRef.current = window.setTimeout(goToReel, 320);
   };
 
-  const handleVideoDoubleTap = () => {
-    window.clearTimeout(navTimerRef.current);
-    if (!post.is_liked_by_user) handleLike();
-    setShowHeartPop(true);
-    window.setTimeout(() => setShowHeartPop(false), 800);
-  };
+
 
   /** Tap the video to play/pause; a big play badge shows while paused. */
   const togglePlayback = async () => {
@@ -235,8 +247,9 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
       {mediaItems.length > 0 && (
         <div
           ref={mediaWrapRef}
-          onClick={handleDoubleTap}
-          className="relative -mx-4 aspect-[4/5] cursor-pointer select-none overflow-hidden bg-black lg:mx-0"
+          onPointerDown={handleMediaPointerDown}
+          onPointerUp={handleMediaPointerUp}
+          className="relative left-1/2 aspect-[4/5] w-[100dvw] max-w-[100dvw] -translate-x-1/2 cursor-pointer touch-pan-y select-none overflow-hidden bg-black lg:left-auto lg:w-full lg:translate-x-0"
           style={!isCarousel && imgAspect ? { aspectRatio: String(imgAspect) } : undefined}
         >
           {mediaFailed ? (
@@ -275,13 +288,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                           preload="metadata"
                           onError={() => setMediaFailed(true)}
                         />
-                        <button
-                          type="button"
-                          aria-label="Watch in Reels"
-                          onClick={(e) => { e.stopPropagation(); handleVideoTap(); }}
-                          onDoubleClick={(e) => { e.stopPropagation(); handleVideoDoubleTap(); }}
-                          className="absolute inset-0 flex h-full w-full items-center justify-center"
-                        />
+                        <span className="pointer-events-none absolute inset-0" />
                       </>
                     ) : (
                       <img
@@ -335,14 +342,15 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                 }}
               />
               <BufferingOverlay show={isBuffering} />
-              {/* Tap to open in Reels (delayed so double-tap-to-like can win) */}
-              <button
-                type="button"
-                aria-label="Watch in Reels"
-                onClick={(e) => { e.stopPropagation(); handleVideoTap(); }}
-                onDoubleClick={(e) => { e.stopPropagation(); handleVideoDoubleTap(); }}
-                className="absolute inset-0 flex h-full w-full items-center justify-center"
-              />
+              {/* Play badge while paused; taps go through the wrapper's
+                  pointer logic (movement-tolerant, unlike click on phones) */}
+              {!isPlaying && (
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm">
+                    <Play className="h-7 w-7 translate-x-[1px] fill-white text-white" />
+                  </span>
+                </span>
+              )}
               <button
                 type="button"
                 onClick={handleMuteToggle}

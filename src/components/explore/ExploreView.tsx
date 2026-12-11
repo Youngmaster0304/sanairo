@@ -33,7 +33,6 @@ export const ExploreView: React.FC = () => {
 
   const tabs: { id: SubTab; label: string; icon: React.ReactNode }[] = [
     { id: 'communities', label: 'Communities', icon: <Users className="w-4 h-4" /> },
-    { id: 'events', label: 'Events', icon: <Calendar className="w-4 h-4" /> },
   ];
 
   const bg = isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white';
@@ -69,7 +68,7 @@ export const ExploreView: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search communities and events..."
+            placeholder="Search communities..."
             className={`w-full border-none rounded-lg py-2 pl-10 pr-4 placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#0095F6] ${
               isDarkMode ? 'bg-[#1A1A1A] text-[#F5F5F5]' : 'bg-gray-100 text-black'
             }`}
