@@ -38,7 +38,8 @@ import { useTimerStore } from './stores/useTimerStore';
 import { useFeedStore } from './stores/useFeedStore';
 import { useDiscoverStore } from './stores/useDiscoverStore';
 import { Sparkles, Compass, Flame, Users, Calendar, BookOpen } from 'lucide-react';
-import { useFeedPosts } from './hooks/useSupabase';
+import { useFeedPosts, useStories } from './hooks/useSupabase';
+import { StoryViewer } from './components/stories/StoryViewer';
 
 /**
  * Feed tab. Mounted only when the user is authenticated, so the feed query
@@ -98,7 +99,9 @@ const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenCom
 
 export const App: React.FC = () => {
   const { user, isAuthenticated, initialized, init } = useAuthStore();
-  const { activeTab, isDarkMode, setOnboardingOpen, setActiveTab, sharedPostId, setSharedPostId, publicProfileUsername, setPublicProfileUsername } = useUIStore();
+  const { activeTab, isDarkMode, setOnboardingOpen, setActiveTab, sharedPostId, setSharedPostId, publicProfileUsername, setPublicProfileUsername, storyAuthorId, setStoryAuthorId } = useUIStore();
+  const { data: allStories = [] } = useStories();
+  const authorStories = storyAuthorId ? allStories.filter((s) => s.author_id === storyAuthorId) : [];
   const { activeSubTab, setActiveSubTab } = useDiscoverStore();
 
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null);
@@ -406,6 +409,9 @@ export const App: React.FC = () => {
       )}
       {publicProfileUsername && (
         <PublicProfileModal username={publicProfileUsername} onClose={() => setPublicProfileUsername(null)} />
+      )}
+      {storyAuthorId && authorStories.length > 0 && (
+        <StoryViewer stories={authorStories} onClose={() => setStoryAuthorId(null)} />
       )}
     </div>
   );

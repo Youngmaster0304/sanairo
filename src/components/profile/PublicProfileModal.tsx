@@ -11,6 +11,7 @@ import {
   useSetFollowFlag,
   useToggleFollow,
   useToggleMute,
+  useStories,
   useToggleRestrict,
 } from '../../hooks/useSupabase';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
@@ -32,7 +33,8 @@ interface PublicProfileModalProps {
 }
 
 export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username, onClose }) => {
-  const { isDarkMode, showToast } = useUIStore();
+  const { isDarkMode, showToast, setStoryAuthorId } = useUIStore();
+  const { data: allStories = [] } = useStories();
   const me = useAuthStore((s) => s.user);
   const { data: profile, isLoading } = useProfileByUsername(username);
   const { data: posts = [] } = usePublicPosts(profile?.id);
@@ -119,7 +121,19 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
           ) : (
             <>
               <div className="flex items-center gap-4 px-4 py-4">
-                <div className={`h-[76px] w-[76px] shrink-0 overflow-hidden rounded-full ${isDarkMode ? 'bg-[#1A1A1A]' : 'bg-gray-200'}`}>
+                <button
+                  type="button"
+                  aria-label={`View ${profile.username}'s story`}
+                  onClick={() => {
+                    if (allStories.some((s) => s.author_id === profile.id)) {
+                      setStoryAuthorId(profile.id);
+                      onClose();
+                    } else {
+                      showToast('No active story');
+                    }
+                  }}
+                  className={`ripple-host h-[76px] w-[76px] shrink-0 overflow-hidden rounded-full ${isDarkMode ? 'bg-[#1A1A1A]' : 'bg-gray-200'}`}
+                >
                   {profile.avatar_url ? (
                     <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
                   ) : (
@@ -127,7 +141,7 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
                       {(profile.username || 'S').slice(0, 1).toUpperCase()}
                     </span>
                   )}
-                </div>
+                </button>
                 <div className="min-w-0 flex-1">
                   <p className={`truncate text-base font-bold ${ink}`}>{profile.username}</p>
                   <p className={`truncate text-xs ${soft}`}>{profile.display_name || 'Sanairo Member'}</p>

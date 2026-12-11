@@ -74,7 +74,7 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
   }
 
   return (
-    <div className="no-scrollbar h-[calc(100dvh-4rem)] snap-y snap-mandatory overflow-y-auto bg-black lg:mx-auto lg:my-6 lg:h-[calc(100dvh-3rem)] lg:max-w-[430px] lg:rounded-2xl lg:ring-1 lg:ring-white/10">
+    <div className="no-scrollbar h-[calc(100vh-4rem)] snap-y snap-mandatory overflow-y-auto bg-black lg:mx-auto lg:my-6 lg:h-[calc(100vh-3rem)] lg:max-w-[430px] lg:rounded-2xl lg:ring-1 lg:ring-white/10">
       {reels.map((post) => (
         <ReelItem key={post.id} post={post} onOpenComments={onOpenComments} muted={!soundOn} onToggleMute={toggleSound} />
       ))}

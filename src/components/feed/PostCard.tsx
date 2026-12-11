@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Play, Volume2, VolumeX, Repeat2 as RepeatIcon } from 'lucide-react';
 import { PostWithAuthor } from '../../types';
-import { useToggleLike, useToggleSave } from '../../hooks/useSupabase';
+import { useStories, useToggleLike, useToggleSave } from '../../hooks/useSupabase';
 import { useUIStore } from '../../stores/useUIStore';
 import { timeAgo } from '../../lib/time';
 import { sharePost } from '../../lib/share';
@@ -23,7 +23,9 @@ let feedSoundOn = false;
 const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
   const toggleLike = useToggleLike();
   const toggleSave = useToggleSave();
-  const { isDarkMode, showToast, sharedPostId, setPublicProfileUsername, setActiveTab, setReelFocusPostId } = useUIStore();
+  const { isDarkMode, showToast, sharedPostId, setPublicProfileUsername, setActiveTab, setReelFocusPostId, setStoryAuthorId } = useUIStore();
+  const { data: allStories = [] } = useStories();
+  const authorHasStory = allStories.some((s) => s.author_id === post.author_id);
   const isHighlighted = sharedPostId === post.id;
   const [showHeartPop, setShowHeartPop] = useState(false);
   const lastTapRef = useRef(0);
@@ -208,7 +210,10 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
       <div className="flex items-center justify-between px-3 py-2.5">
         <button
           type="button"
-          onClick={() => setPublicProfileUsername(post.author.username)}
+          onClick={() => {
+            if (authorHasStory) setStoryAuthorId(post.author_id);
+            else setPublicProfileUsername(post.author.username);
+          }}
           aria-label={`View ${post.author.username}'s profile`}
           className="ripple-host flex items-center gap-2.5 rounded-lg p-0.5 text-left"
         >
@@ -249,7 +254,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
           ref={mediaWrapRef}
           onPointerDown={handleMediaPointerDown}
           onPointerUp={handleMediaPointerUp}
-          className="relative left-1/2 aspect-[4/5] w-[100dvw] max-w-[100dvw] -translate-x-1/2 cursor-pointer touch-pan-y select-none overflow-hidden bg-black lg:left-auto lg:w-full lg:translate-x-0"
+          className="relative left-1/2 aspect-[4/5] w-screen max-w-[100vw] -translate-x-1/2 cursor-pointer touch-pan-y select-none overflow-hidden bg-black lg:left-auto lg:w-full lg:translate-x-0"
           style={!isCarousel && imgAspect ? { aspectRatio: String(imgAspect) } : undefined}
         >
           {mediaFailed ? (

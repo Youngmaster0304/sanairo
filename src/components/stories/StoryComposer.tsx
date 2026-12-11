@@ -94,13 +94,7 @@ export const StoryComposer: React.FC<StoryComposerProps> = ({ open, onClose }) =
           <X className="w-6 h-6" />
         </button>
         <h2 className="text-base font-bold text-[#F5F5F5]">New Story</h2>
-        <button
-          onClick={handleShare}
-          disabled={!file || isBusy}
-          className="text-[#0095F6] font-bold text-sm disabled:opacity-40"
-        >
-          {isBusy ? 'Sharing…' : 'Share'}
-        </button>
+        <div className="w-10" />
       </div>
 
       {!file ? (
@@ -130,44 +124,46 @@ export const StoryComposer: React.FC<StoryComposerProps> = ({ open, onClose }) =
           </p>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col overflow-y-auto">
+        <div className="flex min-h-0 flex-1 flex-col">
           {error && (
-            <div className="mx-4 mt-3 bg-red-500/10 border border-red-500/30 text-red-300 text-xs rounded-xl px-4 py-3">
+            <div className="mx-4 mt-3 shrink-0 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
               {error}
             </div>
           )}
-          <div className="relative w-full flex-1 min-h-[300px] bg-black overflow-hidden">
+          <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
             {file.type.startsWith('video/') ? (
-              <video src={previewUrl || undefined} className="absolute inset-0 w-full h-full object-contain" controls playsInline />
+              <video src={previewUrl || undefined} className="absolute inset-0 h-full w-full object-contain" controls playsInline />
             ) : (
-              <img src={previewUrl || undefined} alt="Story preview" className="absolute inset-0 w-full h-full object-contain" />
+              <img src={previewUrl || undefined} alt="Story preview" className="absolute inset-0 h-full w-full object-contain" />
             )}
             <button
               onClick={() => { setFile(null); setPreviewUrl(null); }}
-              className="absolute top-3 right-3 bg-black/60 text-white p-1.5 rounded-full"
+              className="absolute right-3 top-3 rounded-full bg-black/60 p-1.5 text-white"
               aria-label="Remove media"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="px-4 py-3">
+          <div className="flex shrink-0 items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
             <input
               type="text"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               placeholder="Add a caption…"
               maxLength={140}
-              className="w-full bg-transparent text-sm text-[#F5F5F5] placeholder-[#9A9A9A] outline-none"
+              aria-label="Story caption"
+              className="min-w-0 flex-1 rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-sm text-[#F5F5F5] placeholder-[#9A9A9A] outline-none focus:border-[#0095F6]"
             />
-            <div className="text-right text-[10px] text-[#6E6E6E]">{caption.length}/140</div>
-          </div>
-
-          <div className="px-4 py-4 mt-auto">
-            <Button variant="gold" size="lg" fullWidth onClick={handleShare} disabled={isBusy}>
-              <Send className="w-4 h-4" />
-              <span>{isBusy ? 'Publishing…' : 'Share to Story'}</span>
-            </Button>
+            <button
+              type="button"
+              onClick={handleShare}
+              disabled={!file || isBusy}
+              aria-label="Share to Story"
+              className="ripple-host shrink-0 rounded-full bg-[#0095F6] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+            >
+              {isBusy ? 'Sharing…' : 'Share'}
+            </button>
           </div>
         </div>
       )}

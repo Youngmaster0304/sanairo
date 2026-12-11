@@ -4,7 +4,6 @@ import { useStories } from '../../hooks/useSupabase';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { Story } from '../../../lib/types';
-import { StoryViewer } from './StoryViewer';
 import { StoryComposer } from './StoryComposer';
 
 interface AuthorBucket {
@@ -27,7 +26,7 @@ export const StoryRow: React.FC = () => {
   const { data: stories = [] } = useStories();
   const currentUser = useAuthStore((s) => s.user);
   const isDarkMode = useUIStore((s) => s.isDarkMode);
-  const [viewing, setViewing] = useState<Story[] | null>(null);
+  const setStoryAuthorId = useUIStore((s) => s.setStoryAuthorId);
   const [isComposerOpen, setComposerOpen] = useState(false);
 
   const buckets = useMemo<AuthorBucket[]>(() => {
@@ -73,11 +72,11 @@ export const StoryRow: React.FC = () => {
   }, [stories, currentUser?.id, currentUser?.avatar_url]);
 
   const openStory = (bucket: AuthorBucket) => {
-    if (bucket.stories.length === 0) {
+    if (bucket.stories.length === 0 || !bucket.authorId) {
       setComposerOpen(true);
       return;
     }
-    setViewing(bucket.stories);
+    setStoryAuthorId(bucket.authorId);
   };
 
   return (
@@ -134,7 +133,6 @@ export const StoryRow: React.FC = () => {
         })}
       </div>
 
-      {viewing && <StoryViewer stories={viewing} onClose={() => setViewing(null)} />}
       <StoryComposer open={isComposerOpen} onClose={() => setComposerOpen(false)} />
     </div>
   );

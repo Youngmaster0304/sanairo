@@ -43,6 +43,8 @@ interface UIStore {
   reelFocusPostId: string | null;
   setReelFocusPostId: (id: string | null) => void;
   /** Open overlays (sheets, story viewer, dashboard) for hardware-back handling, topmost last */
+  storyAuthorId: string | null;
+  setStoryAuthorId: (id: string | null) => void;
   overlayStack: { id: string; close: () => void }[];
   registerOverlay: (id: string, close: () => void) => void;
   unregisterOverlay: (id: string) => void;
@@ -104,6 +106,8 @@ export const useUIStore = create<UIStore>((set) => ({
   setPublicProfileUsername: (username) => set({ publicProfileUsername: username }),
   reelFocusPostId: null,
   setReelFocusPostId: (id) => set({ reelFocusPostId: id }),
+  storyAuthorId: null,
+  setStoryAuthorId: (id) => set({ storyAuthorId: id }),
   overlayStack: [],
   registerOverlay: (id, close) =>
     set((state) => ({
