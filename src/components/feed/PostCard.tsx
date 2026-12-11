@@ -67,16 +67,21 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
     setLastTap(now);
   };
 
-  const handleMuteToggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const applyMuted = (next: boolean) => {
     const el = videoRef.current;
-    if (!el) return;
-    const next = !isMuted;
-    el.muted = next;
+    if (el) {
+      el.muted = next;
+      el.volume = 1;
+      if (!next) el.play().catch(() => {});
+    }
     setIsMuted(next);
     feedSoundOn = !next;
     try { localStorage.setItem('sanairo.reelsSound', next ? '0' : '1'); } catch { /* private mode */ }
-    if (!next) el.play().catch(() => {});
+  };
+
+  const handleMuteToggle = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    applyMuted(!isMuted);
   };
 
   const handleShare = async () => {
@@ -133,8 +138,12 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
     setActiveTab('reels');
   };
 
-  /** Single tap opens the reel in the Reels tab; double tap likes (handled by cancelling this timer). */
+  /** First tap unmutes in place; a later tap opens the reel in Reels. */
   const handleVideoTap = () => {
+    if (isMuted && videoRef.current) {
+      applyMuted(false);
+      return;
+    }
     window.clearTimeout(navTimerRef.current);
     navTimerRef.current = window.setTimeout(goToReel, 320);
   };
@@ -331,23 +340,15 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                 onDoubleClick={(e) => { e.stopPropagation(); handleVideoDoubleTap(); }}
                 className="absolute inset-0 flex h-full w-full items-center justify-center"
               />
-              {isMuted && (
-                <button
-                  type="button"
-                  onClick={handleMuteToggle}
-                  aria-label="Unmute video"
-                  className="ripple-host absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3.5 py-2 text-[11px] font-semibold text-white backdrop-blur-sm"
-                >
-                  <VolumeX className="h-4 w-4" /> Tap for sound
-                </button>
-              )}
               <button
                 type="button"
-                aria-label={isMuted ? 'Unmute video' : 'Mute video'}
                 onClick={handleMuteToggle}
-                className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm"
+                aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+                aria-pressed={!isMuted}
+                className="ripple-host absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-2 text-[11px] font-semibold text-white backdrop-blur-sm"
               >
-                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                {isMuted ? 'Sound off' : 'Sound on'}
               </button>
             </>
           ) : (
