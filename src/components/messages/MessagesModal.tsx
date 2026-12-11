@@ -5,6 +5,9 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { Avatar } from '../ui/Avatar';
 import { ListSkeleton } from '../ui/Skeletons';
 import { timeAgo } from '../../lib/time';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '../../lib/supabase';
+import { Profile } from '../../../lib/types';
 import {
   useConversations,
   useMarkConversationRead,
@@ -16,11 +19,33 @@ import {
 
 /** Full-screen direct-message surface: thread list, people picker, chat. */
 export const MessagesModal: React.FC = () => {
-  const { isMessagesOpen, setMessagesOpen } = useUIStore();
+  const { isMessagesOpen, setMessagesOpen, showToast } = useUIStore();
   const me = useAuthStore((s) => s.user);
   const [activeConversation, setActiveConversation] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [search, setSearch] = useState('');
+  const startConversation = useStartConversation();
+
+  // Anywhere in the app can ask to message a person (profile Message button):
+  // dispatch window event 'sanairo:open-dm' with { userId } in detail.
+  useEffect(() => {
+    const handler = async (e: Event) => {
+      const userId = (e as CustomEvent<{ userId?: string }>).detail?.userId;
+      if (!userId) return;
+      try {
+        const conversationId = await startConversation.mutateAsync(userId);
+        setMessagesOpen(true);
+        setPicking(false);
+        setSearch('');
+        setActiveConversation(conversationId);
+      } catch {
+        showToast('Could not open the conversation');
+      }
+    };
+    window.addEventListener('sanairo:open-dm', handler);
+    return () => window.removeEventListener('sanairo:open-dm', handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!isMessagesOpen) return null;
 
@@ -57,7 +82,7 @@ export const MessagesModal: React.FC = () => {
                 <button
                   onClick={() => setPicking(true)}
                   aria-label="New message"
-                  className="rounded-full bg-[#F5B700] p-1.5 text-black"
+                  className="rounded-full bg-[#0095F6] p-1.5 text-white"
                 >
                   <Plus className="h-5 w-5" />
                 </button>
@@ -150,7 +175,7 @@ const ConversationList: React.FC<{ search: string; onOpen: (id: string) => void;
               </p>
             </div>
             {c.unread > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F5B700] px-1.5 text-[10px] font-bold text-black">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0095F6] px-1.5 text-[10px] font-bold text-white">
                 {c.unread > 9 ? '9+' : c.unread}
               </span>
             )}
@@ -223,7 +248,25 @@ const ChatThread: React.FC<{
   const endRef = useRef<HTMLDivElement>(null);
 
   const thread = conversations.find((c) => c.id === conversationId);
-  const otherName = thread?.other?.username || 'Conversation';
+
+  // The conversation list hides restricted users, so the header falls back to
+  // asking the participants table who the other person is.
+  const { data: fallbackOther } = useQuery({
+    queryKey: ['dm-other', conversationId],
+    enabled: !!conversationId && !thread?.other,
+    queryFn: async (): Promise<Profile | null> => {
+      const { data: parts } = await supabase
+        .from('conversation_participants')
+        .select('user_id')
+        .eq('conversation_id', conversationId);
+      const otherId = (parts || []).map((pt) => pt.user_id as string).find((id) => id !== me?.id);
+      if (!otherId) return null;
+      const { data } = await supabase.from('profiles').select('*').eq('id', otherId).maybeSingle();
+      return (data as Profile) || null;
+    },
+  });
+
+  const otherName = thread?.other?.username || fallbackOther?.username || 'Conversation';
 
   useEffect(() => {
     markRead.mutate(conversationId);
@@ -253,7 +296,7 @@ const ChatThread: React.FC<{
         <button onClick={onBack} aria-label="Back" className="p-1">
           <ArrowLeft className="h-6 w-6 text-black" />
         </button>
-        <Avatar src={thread?.other?.avatar_url} alt={otherName} size="sm" />
+        <Avatar src={thread?.other?.avatar_url || fallbackOther?.avatar_url} alt={otherName} size="sm" />
         <h2 className="flex-1 truncate text-base font-bold text-black">{otherName}</h2>
         <button onClick={onClose} aria-label="Close messages" className="p-1">
           <X className="h-6 w-6 text-black" />
@@ -280,7 +323,7 @@ const ChatThread: React.FC<{
               <div
                 className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
                   mine
-                    ? 'rounded-br-md bg-[#F5B700] text-black'
+                    ? 'rounded-br-md bg-[#0095F6] text-white'
                     : 'rounded-bl-md bg-white text-black shadow-sm'
                 }`}
               >
@@ -313,7 +356,7 @@ const ChatThread: React.FC<{
           onClick={handleSend}
           disabled={!draft.trim() || send.isPending}
           aria-label="Send message"
-          className="rounded-full bg-[#F5B700] p-2.5 text-black disabled:opacity-40"
+          className="rounded-full bg-[#0095F6] p-2.5 text-white disabled:opacity-40"
         >
           <Send className="h-5 w-5" />
         </button>

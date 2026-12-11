@@ -36,6 +36,9 @@ interface UIStore {
   /** Post opened from a shared link (?post=<id>) */
   sharedPostId: string | null;
   setSharedPostId: (id: string | null) => void;
+  /** Profile opened by tapping an author/avatar anywhere in the app */
+  publicProfileUsername: string | null;
+  setPublicProfileUsername: (username: string | null) => void;
   /** Transient confirmation message ("Link copied") */
   toast: string | null;
   showToast: (message: string) => void;
@@ -90,6 +93,8 @@ export const useUIStore = create<UIStore>((set) => ({
     }),
   sharedPostId: null,
   setSharedPostId: (id) => set({ sharedPostId: id }),
+  publicProfileUsername: null,
+  setPublicProfileUsername: (username) => set({ publicProfileUsername: username }),
   toast: null,
   showToast: (message) => {
     set({ toast: message });

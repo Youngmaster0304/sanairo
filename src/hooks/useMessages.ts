@@ -72,7 +72,14 @@ export function useConversations() {
         }
       });
 
+      const { data: restricts } = await supabase
+        .from('user_restricts')
+        .select('restricted_id')
+        .eq('restricter_id', userId);
+      const restrictedSet = new Set((restricts || []).map((r) => r.restricted_id));
+
       return ids
+        .filter((id) => !restrictedSet.has(otherByConv.get(id) || ''))
         .map((id) => {
           const last = lastByConv.get(id) || null;
           return {
@@ -128,7 +135,19 @@ export function useThreadMessages(conversationId: string | null) {
         .order('created_at', { ascending: true })
         .limit(300);
       if (error) throw error;
-      return (data || []) as Message[];
+      const { data: { user: me } } = await supabase.auth.getUser();
+      let visible = (data || []) as Message[];
+      if (me) {
+        const { data: restricts } = await supabase
+          .from('user_restricts')
+          .select('restricted_id')
+          .eq('restricter_id', me.id);
+        if (restricts && restricts.length > 0) {
+          const restrictedSet = new Set(restricts.map((r) => r.restricted_id));
+          visible = visible.filter((m) => m.sender_id === me.id || !restrictedSet.has(m.sender_id));
+        }
+      }
+      return visible;
     },
     // Realtime handles live inserts; a light poll covers projects without it.
     refetchInterval: 8000,

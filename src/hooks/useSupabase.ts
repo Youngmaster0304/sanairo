@@ -49,7 +49,7 @@ export function useFeedPosts() {
 
       // Per-user lists that shape the feed: posts I hid, posts I saved, and
       // reposts made by people I follow.
-      const [hiddenRes, savesRes, repostsRes, blocksRes] = await Promise.all([
+      const [hiddenRes, savesRes, repostsRes, blocksRes, mutesRes] = await Promise.all([
         supabase.from('post_hidden').select('post_id').eq('user_id', user.id),
         supabase.from('post_saves').select('post_id').eq('user_id', user.id),
         supabase
@@ -59,10 +59,12 @@ export function useFeedPosts() {
           .order('created_at', { ascending: false })
           .limit(40),
         supabase.from('user_blocks').select('blocked_id').eq('blocker_id', user.id),
+        supabase.from('user_mutes').select('muted_id').eq('muter_id', user.id),
       ]);
 
       const hiddenIds = new Set((hiddenRes.data || []).map((r) => r.post_id));
       const blockedIds = new Set((blocksRes.data || []).map((r) => r.blocked_id));
+      const mutedIds = new Set((mutesRes.data || []).map((r) => r.muted_id));
       const savedIds = new Set((savesRes.data || []).map((r) => r.post_id));
       const reposts = repostsRes.data || [];
 
@@ -73,7 +75,7 @@ export function useFeedPosts() {
       }
       const myRepostIds = new Set(reposts.filter((r) => r.user_id === user.id).map((r) => r.post_id));
 
-      let visiblePosts = posts.filter((p) => !hiddenIds.has(p.id) && !blockedIds.has(p.author_id));
+      let visiblePosts = posts.filter((p) => !hiddenIds.has(p.id) && !blockedIds.has(p.author_id) && !mutedIds.has(p.author_id));
 
       // A repost can bring in a post from an author I do not follow.
       const missingRepostIds = [...repostByPost.keys()].filter(
@@ -578,6 +580,20 @@ export function usePostComments(postId: string | null) {
 
       const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
 
+      // On my own posts, comments from people I restricted stay hidden from
+      // everyone except their author (Instagram-style restrict).
+      let visibleData = data;
+      if (user) {
+        const [{ data: postRow }, { data: restricts }] = await Promise.all([
+          supabase.from('posts').select('author_id').eq('id', postId).maybeSingle(),
+          supabase.from('user_restricts').select('restricted_id').eq('restricter_id', user.id),
+        ]);
+        if (postRow?.author_id === user.id && restricts && restricts.length > 0) {
+          const restricted = new Set(restricts.map((r) => r.restricted_id));
+          visibleData = data.filter((c) => c.author_id === user.id || !restricted.has(c.author_id));
+        }
+      }
+
       // Likes per comment.
       const commentIds = data.map((c) => c.id);
       const { data: likes } = await supabase
@@ -592,7 +608,7 @@ export function usePostComments(postId: string | null) {
         if (user && like.user_id === user.id) likedByMe.add(like.comment_id);
       }
 
-      return data.map((c) => ({
+      return visibleData.map((c) => ({
         ...c,
         parent_id: c.parent_id ?? null,
         author: profileMap.get(c.author_id) ?? null,
@@ -845,6 +861,169 @@ export function useFollowState(authorId: string | null | undefined) {
   });
 }
 
+export interface FollowListEntry {
+  profile: Profile;
+  /** True when the signed-in user follows this person. */
+  isFollowing: boolean;
+  followedAt: string | null;
+}
+
+export function useFollowCounts(userId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['follow-counts', userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<{ followers: number; following: number }> => {
+      if (!userId) return { followers: 0, following: 0 };
+      const [{ count: followers }, { count: following }] = await Promise.all([
+        supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', userId),
+        supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', userId),
+      ]);
+      return { followers: followers || 0, following: following || 0 };
+    },
+    staleTime: 30_000,
+  });
+}
+
+export function useFollowList(userId: string | null | undefined, kind: 'followers' | 'following') {
+  return useQuery({
+    queryKey: ['follow-list', userId, kind],
+    enabled: !!userId,
+    queryFn: async (): Promise<FollowListEntry[]> => {
+      if (!userId) return [];
+      const { data: { user: me } } = await supabase.auth.getUser();
+
+      const column = kind === 'followers' ? 'following_id' : 'follower_id';
+      const otherColumn = kind === 'followers' ? 'follower_id' : 'following_id';
+      const { data: rows } = await supabase
+        .from('follows')
+        .select(otherColumn + ', created_at')
+        .eq(column, userId)
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (!rows || rows.length === 0) return [];
+
+      const ids = rows.map((r: any) => r[otherColumn]);
+      const [{ data: profiles }, { data: myFollows }] = await Promise.all([
+        supabase.from('profiles').select('*').in('id', ids),
+        me
+          ? supabase.from('follows').select('following_id').eq('follower_id', me.id).in('following_id', ids)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+      const profileMap = new Map((profiles || []).map((pr: any) => [pr.id, pr]));
+      const followingSet = new Set((myFollows || []).map((f: any) => f.following_id));
+
+      return rows
+        .map((r: any) => {
+          const profile = profileMap.get(r[otherColumn]);
+          if (!profile) return null;
+          return {
+            profile: profile as Profile,
+            isFollowing: followingSet.has(profile.id),
+            followedAt: r.created_at,
+          } as FollowListEntry;
+        })
+        .filter(Boolean) as FollowListEntry[];
+    },
+    staleTime: 30_000,
+  });
+}
+
+export interface CreatorStats {
+  followers: number;
+  following: number;
+  newFollowers30: number;
+  posts: number;
+  reels: number;
+  stories: number;
+  totalLikes: number;
+  totalComments: number;
+  likes30: number;
+  comments30: number;
+  /** Likes per day, oldest first, 30 entries. */
+  dailyLikes: number[];
+  postLikes: number;
+  reelLikes: number;
+  blockedCount: number;
+  topPosts: { id: string; caption: string | null; media_url: string | null; media_type: string | null; like_count: number; comment_count: number; created_at: string }[];
+}
+
+export function useCreatorStats(userId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['creator-stats', userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<CreatorStats> => {
+      const empty: CreatorStats = {
+        followers: 0, following: 0, newFollowers30: 0, posts: 0, reels: 0, stories: 0,
+        totalLikes: 0, totalComments: 0, likes30: 0, comments30: 0,
+        dailyLikes: Array(30).fill(0), postLikes: 0, reelLikes: 0, blockedCount: 0, topPosts: [],
+      };
+      if (!userId) return empty;
+
+      const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const [{ data: myPosts }, { count: followers }, { count: following }, { count: newFollowers30 }, { count: stories }, { count: blockedCount }] =
+        await Promise.all([
+          supabase
+            .from('posts')
+            .select('id, caption, media_url, media_type, like_count, comment_count, created_at')
+            .eq('author_id', userId)
+            .order('created_at', { ascending: false })
+            .limit(500),
+          supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', userId),
+          supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', userId),
+          supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', userId).gte('created_at', since30),
+          supabase.from('stories').select('*', { count: 'exact', head: true }).eq('author_id', userId),
+          supabase.from('user_blocks').select('*', { count: 'exact', head: true }).eq('blocker_id', userId),
+        ]);
+
+      const posts = myPosts || [];
+      const postIds = posts.map((pt) => pt.id);
+      let likeRows: any[] = [];
+      let commentRows: any[] = [];
+      if (postIds.length > 0) {
+        const [{ data: likes }, { data: comments }] = await Promise.all([
+          supabase.from('likes').select('post_id, created_at').in('post_id', postIds).limit(5000),
+          supabase.from('comments').select('created_at').in('post_id', postIds).gte('created_at', since30).limit(5000),
+        ]);
+        likeRows = likes || [];
+        commentRows = comments || [];
+      }
+
+      const typeByPost = new Map(posts.map((pt) => [pt.id, pt.media_type]));
+      let postLikes = 0;
+      let reelLikes = 0;
+      const dailyLikes = Array(30).fill(0);
+      const now = Date.now();
+      for (const l of likeRows) {
+        if (typeByPost.get(l.post_id) === 'video') reelLikes++;
+        else postLikes++;
+        const dayIndex = Math.floor((now - new Date(l.created_at).getTime()) / (24 * 60 * 60 * 1000));
+        if (dayIndex >= 0 && dayIndex < 30) dailyLikes[29 - dayIndex]++;
+      }
+
+      return {
+        followers: followers || 0,
+        following: following || 0,
+        newFollowers30: newFollowers30 || 0,
+        posts: posts.length,
+        reels: posts.filter((pt) => pt.media_type === 'video').length,
+        stories: stories || 0,
+        totalLikes: posts.reduce((sum, pt) => sum + (pt.like_count || 0), 0),
+        totalComments: posts.reduce((sum, pt) => sum + (pt.comment_count || 0), 0),
+        likes30: likeRows.filter((l) => new Date(l.created_at).getTime() >= new Date(since30).getTime()).length,
+        comments30: commentRows.length,
+        dailyLikes,
+        postLikes,
+        reelLikes,
+        blockedCount: blockedCount || 0,
+        topPosts: [...posts]
+          .sort((a, b) => (b.like_count || 0) + (b.comment_count || 0) - ((a.like_count || 0) + (a.comment_count || 0)))
+          .slice(0, 12),
+      };
+    },
+    staleTime: 30_000,
+  });
+}
+
 export function useToggleFollow() {
   const queryClient = useQueryClient();
 
@@ -871,11 +1050,110 @@ export function useToggleFollow() {
     onSettled: (_r, _e, vars) => {
       queryClient.invalidateQueries({ queryKey: ['follow-state', vars.authorId] });
       queryClient.invalidateQueries({ queryKey: ['posts'] });
+      queryClient.invalidateQueries({ queryKey: ['follow-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['follow-list'] });
+      queryClient.invalidateQueries({ queryKey: ['creator-stats'] });
     },
   });
 }
 
 /** People to follow on the desktop right rail: newest members I do not follow. */
+export interface FollowFlags {
+  closeFriend: boolean;
+  favorite: boolean;
+  muted: boolean;
+  restricted: boolean;
+}
+
+/** Close-friends / favorite / mute / restrict state for one author. */
+export function useFollowFlags(authorId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['follow-flags', authorId],
+    enabled: !!authorId,
+    queryFn: async (): Promise<FollowFlags> => {
+      const empty: FollowFlags = { closeFriend: false, favorite: false, muted: false, restricted: false };
+      if (!authorId) return empty;
+      const { data: { user: me } } = await supabase.auth.getUser();
+      if (!me || me.id === authorId) return empty;
+      const [{ data: followRow }, { data: muteRow }, { data: restrictRow }] = await Promise.all([
+        supabase.from('follows').select('is_close_friend, is_favorite').eq('follower_id', me.id).eq('following_id', authorId).maybeSingle(),
+        supabase.from('user_mutes').select('muted_id').eq('muter_id', me.id).eq('muted_id', authorId).maybeSingle(),
+        supabase.from('user_restricts').select('restricted_id').eq('restricter_id', me.id).eq('restricted_id', authorId).maybeSingle(),
+      ]);
+      return {
+        closeFriend: !!followRow?.is_close_friend,
+        favorite: !!followRow?.is_favorite,
+        muted: !!muteRow,
+        restricted: !!restrictRow,
+      };
+    },
+    staleTime: 15_000,
+  });
+}
+
+export function useSetFollowFlag() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ authorId, field, value }: { authorId: string; field: 'is_close_friend' | 'is_favorite'; value: boolean }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const { error } = await supabase
+        .from('follows')
+        .update({ [field]: value })
+        .eq('follower_id', user.id)
+        .eq('following_id', authorId);
+      if (error) throw error;
+    },
+    onSettled: (_r, _e, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['follow-flags', vars.authorId] });
+    },
+  });
+}
+
+export function useToggleMute() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ authorId, muted }: { authorId: string; muted: boolean }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      if (muted) {
+        const { error } = await supabase.from('user_mutes').delete().eq('muter_id', user.id).eq('muted_id', authorId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('user_mutes').insert({ muter_id: user.id, muted_id: authorId });
+        if (error && !/duplicate key/i.test(error.message)) throw error;
+      }
+    },
+    onSettled: (_r, _e, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['follow-flags', vars.authorId] });
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+    },
+  });
+}
+
+export function useToggleRestrict() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ authorId, restricted }: { authorId: string; restricted: boolean }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      if (restricted) {
+        const { error } = await supabase.from('user_restricts').delete().eq('restricter_id', user.id).eq('restricted_id', authorId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('user_restricts').insert({ restricter_id: user.id, restricted_id: authorId });
+        if (error && !/duplicate key/i.test(error.message)) throw error;
+      }
+    },
+    onSettled: (_r, _e, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['follow-flags', vars.authorId] });
+      queryClient.invalidateQueries({ queryKey: ['comments'] });
+      queryClient.invalidateQueries({ queryKey: ['dm-conversations'] });
+      queryClient.invalidateQueries({ queryKey: ['dm-messages'] });
+    },
+  });
+}
+
 export function useSuggestedProfiles(limit = 5) {
   return useQuery({
     queryKey: ['suggested-profiles', limit],

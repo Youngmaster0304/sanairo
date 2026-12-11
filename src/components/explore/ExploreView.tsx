@@ -85,7 +85,7 @@ export const ExploreView: React.FC = () => {
             onClick={() => setActiveSubTab(tab.id)}
             className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-semibold transition-all ${
               activeSubTab === tab.id
-                ? 'text-[#F5B700] border-b-2 border-[#F5B700]'
+                ? 'text-[#0095F6] border-b-2 border-[#0095F6]'
                 : `${textSec} hover:${text}`
             }`}
           >
@@ -103,7 +103,7 @@ export const ExploreView: React.FC = () => {
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5">
                 {categories.map((cat) => (
-                  <button key={cat} type="button" onClick={() => setCategoryFilter(cat)} className={`rounded-full px-3 py-1 text-[11px] font-bold ${categoryFilter === cat ? 'bg-[#F5B700] text-[#0D0D0D]' : isDarkMode ? 'bg-white/10 text-[#B9B9B9]' : 'bg-gray-100 text-gray-600'}`}>{cat}</button>
+                  <button key={cat} type="button" onClick={() => setCategoryFilter(cat)} className={`rounded-full px-3 py-1 text-[11px] font-bold ${categoryFilter === cat ? 'bg-[#0095F6] text-white' : isDarkMode ? 'bg-white/10 text-[#B9B9B9]' : 'bg-gray-100 text-gray-600'}`}>{cat}</button>
                 ))}
               </div>
               <button type="button" onClick={() => setCreateCommunityOpen(true)} className="flex shrink-0 items-center gap-1 rounded-full bg-[#F5B700] px-3 py-1.5 text-xs font-bold text-[#0D0D0D]"><Plus className="h-3.5 w-3.5" /> New group</button>

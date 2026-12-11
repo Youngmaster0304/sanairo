@@ -211,3 +211,21 @@
     animation: none;
   }
 }
+
+/* Touch feedback: Material ripple ink injected on press (see App.tsx). */
+.ripple-host { position: relative; overflow: hidden; }
+.ripple-ink {
+  position: absolute;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.16;
+  transform: translate(-50%, -50%) scale(0);
+  animation: ripple-ink 0.55s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes ripple-ink {
+  to { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ripple-ink { animation: none; opacity: 0; }
+}

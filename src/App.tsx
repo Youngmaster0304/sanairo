@@ -95,7 +95,7 @@ const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenCom
 
 export const App: React.FC = () => {
   const { user, isAuthenticated, initialized, init } = useAuthStore();
-  const { activeTab, isDarkMode, setOnboardingOpen, setActiveTab, setSharedPostId } = useUIStore();
+  const { activeTab, isDarkMode, setOnboardingOpen, setActiveTab, setSharedPostId, publicProfileUsername, setPublicProfileUsername } = useUIStore();
   const { activeSubTab, setActiveSubTab } = useDiscoverStore();
 
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null);
@@ -118,6 +118,30 @@ export const App: React.FC = () => {
   useEffect(() => {
     init();
   }, [init]);
+
+  // Material-style ripple on every pressable element (Android touch feedback).
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      const el = target?.closest?.('button, a, [role="button"]') as HTMLElement | null;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 8 || rect.height < 8) return;
+      const size = Math.max(rect.width, rect.height) * 1.1;
+      const ink = document.createElement('span');
+      ink.className = 'ripple-ink';
+      ink.style.width = size + 'px';
+      ink.style.height = size + 'px';
+      ink.style.left = e.clientX - rect.left + 'px';
+      ink.style.top = e.clientY - rect.top + 'px';
+      el.classList.add('ripple-host');
+      el.appendChild(ink);
+      window.setTimeout(() => ink.remove(), 650);
+    };
+    document.addEventListener('pointerdown', onPointerDown, { passive: true });
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, []);
 
   // Shared links: `?post=<id>` opens the feed focused on that post. Reading it
   // here (not in the feed) means it survives the login screen for a new visitor.
@@ -278,6 +302,9 @@ export const App: React.FC = () => {
       <OnboardingModal />
       {sharedUsername && (
         <PublicProfileModal username={sharedUsername} onClose={() => setSharedUsername(null)} />
+      )}
+      {publicProfileUsername && (
+        <PublicProfileModal username={publicProfileUsername} onClose={() => setPublicProfileUsername(null)} />
       )}
     </div>
   );

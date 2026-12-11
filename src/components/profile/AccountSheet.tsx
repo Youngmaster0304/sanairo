@@ -72,7 +72,7 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({ open, onClose }) => 
       {!confirmingDelete ? (
         <div className="flex flex-col">
           <button type="button" onClick={openPrivacy} className={`${rowCls} ${ink}`}>
-            <ShieldCheck className="h-5 w-5 shrink-0 text-[#F5B700]" />
+            <ShieldCheck className="h-5 w-5 shrink-0" />
             <span className="flex-1">Privacy Policy</span>
             <ExternalLink className={`h-4 w-4 ${soft}`} />
           </button>

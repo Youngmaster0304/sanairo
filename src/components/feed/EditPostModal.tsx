@@ -147,7 +147,7 @@ export const EditPostModal: React.FC<EditPostModalProps> = ({ post, open, onClos
             type="button"
             onClick={save}
             disabled={updatePost.isPending}
-            className="flex-1 rounded-xl bg-[#F5B700] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50"
+            className="ripple-host flex-1 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-white disabled:opacity-50"
           >
             {updatePost.isPending ? 'Saving…' : 'Save changes'}
           </button>

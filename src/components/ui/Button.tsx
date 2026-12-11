@@ -20,7 +20,7 @@ export const Button: React.FC<ButtonProps> = ({
   const baseStyles = 'inline-flex items-center justify-center font-medium rounded-full transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none select-none';
 
   const variants = {
-    gold: 'bg-[#F5B700] text-[#0D0D0D] hover:bg-[#ffc61a] font-semibold gold-glow',
+    gold: 'bg-[#0095F6] text-white hover:bg-[#1877F2] font-semibold',
     pink: 'bg-[#FF2E88] text-white hover:bg-[#ff4999] font-semibold pink-glow',
     outline: 'border border-[#F5B700] text-[#F5B700] hover:bg-[#F5B700]/10',
     ghost: 'text-[#F5F5F5] hover:bg-[#1A1A1A]',

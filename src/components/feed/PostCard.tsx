@@ -18,7 +18,7 @@ interface PostCardProps {
 const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
   const toggleLike = useToggleLike();
   const toggleSave = useToggleSave();
-  const { isDarkMode, showToast, sharedPostId } = useUIStore();
+  const { isDarkMode, showToast, sharedPostId, setPublicProfileUsername } = useUIStore();
   const isHighlighted = sharedPostId === post.id;
   const [showHeartPop, setShowHeartPop] = useState(false);
   const [lastTap, setLastTap] = useState(0);
@@ -76,7 +76,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
   return (
     <article
       data-post-id={post.id}
-      className={`pb-4 mb-2 scroll-mt-20 transition-colors duration-500 ${isHighlighted ? 'ring-2 ring-[#F5B700] ring-offset-2 ring-offset-transparent rounded-lg' : ''} ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}
+      className={`pb-4 mb-2 scroll-mt-20 transition-colors duration-500 ${isHighlighted ? 'ring-2 ring-[#0095F6] ring-offset-2 ring-offset-transparent rounded-lg' : ''} ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}
       // Skip layout/paint for cards far outside the viewport: this is what
       // keeps the feed smooth when a user has scrolled through dozens of posts.
       style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 640px' }}
@@ -90,7 +90,12 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
 
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2.5">
-        <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => setPublicProfileUsername(post.author.username)}
+          aria-label={`View ${post.author.username}'s profile`}
+          className="ripple-host flex items-center gap-2.5 rounded-lg p-0.5 text-left"
+        >
           <div className={`w-[34px] h-[34px] rounded-full overflow-hidden ${isDarkMode ? 'bg-[#1A1A1A]' : 'bg-gray-200'}`}>
             {post.author.avatar_url ? (
               <img src={post.author.avatar_url} alt={post.author.username} className="w-full h-full object-cover" />
@@ -111,7 +116,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
               </span>
             )}
           </div>
-        </div>
+        </button>
 
         <button
           onClick={() => setActionsOpen(true)}

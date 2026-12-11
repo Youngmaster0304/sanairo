@@ -1,11 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { ArrowLeft, PlusSquare, Menu, Grid, Bookmark, Zap, Target, BookOpen } from 'lucide-react';
+import { PlusSquare, Menu, Grid, Bookmark, Film, Repeat2, Plus } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useFeedPosts, useFocusStats, useSavedPosts } from '../../hooks/useSupabase';
+import { useCreatorStats, useFeedPosts, useFollowCounts, useSavedPosts } from '../../hooks/useSupabase';
 import { uploadAvatar } from '../../lib/storage';
 import { useUIStore } from '../../stores/useUIStore';
 import { EditProfileModal } from './EditProfileModal';
 import { AccountSheet } from './AccountSheet';
+import { CreatorDashboard } from './CreatorDashboard';
+import { FollowListModal } from './FollowListModal';
 import { shareProfile } from '../../lib/share';
 import { videoPosterUrl } from '../../lib/feedMedia';
 
@@ -19,10 +21,11 @@ export const ProfileView: React.FC = () => {
   const hairline = isDarkMode ? 'border-white/10' : 'border-gray-200';
   const { data: posts = [] } = useFeedPosts();
   const { data: savedPosts = [] } = useSavedPosts();
-  const { data: stats } = useFocusStats();
-  const completedSessionsToday = stats?.sessionsToday ?? 0;
-  const streakDays = stats?.streakDays ?? 0;
-  const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
+  const { data: followCounts } = useFollowCounts(user?.id);
+  const { data: creatorStats } = useCreatorStats(user?.id);
+  const [activeTab, setActiveTab] = useState<'posts' | 'reels' | 'reposts' | 'saved'>('posts');
+  const [dashboardOpen, setDashboardOpen] = useState(false);
+  const [followListKind, setFollowListKind] = useState<'followers' | 'following' | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -30,7 +33,22 @@ export const ProfileView: React.FC = () => {
   const [avatarError, setAvatarError] = useState<string | null>(null);
 
   const myPosts = posts.filter((p) => p.author_id === user?.id);
-  const visiblePosts = activeTab === 'posts' ? myPosts : savedPosts;
+  const visiblePosts =
+    activeTab === 'posts'
+      ? myPosts
+      : activeTab === 'reels'
+        ? myPosts.filter((p) => p.media_type === 'video')
+        : activeTab === 'reposts'
+          ? posts.filter((p) => p.is_reposted_by_user)
+          : savedPosts;
+  const emptyText =
+    activeTab === 'posts'
+      ? 'No posts yet'
+      : activeTab === 'reels'
+        ? 'No reels yet — your videos appear here'
+        : activeTab === 'reposts'
+          ? 'Posts you repost appear here'
+          : 'Saved posts you bookmark appear here';
 
   const handleShareProfile = async () => {
     if (!user) return;
@@ -112,6 +130,9 @@ export const ProfileView: React.FC = () => {
               </div>
             )}
           </div>
+          <span className="absolute bottom-0.5 right-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-black/10 bg-white text-black shadow">
+            <Plus className="h-4 w-4" strokeWidth={2.5} />
+          </span>
           <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity">
             {avatarUploading ? '…' : 'Edit'}
           </span>
@@ -124,47 +145,29 @@ export const ProfileView: React.FC = () => {
           onChange={handleAvatarChange}
         />
 
-        <div className="flex-1 flex items-center justify-evenly ml-4">
-          <div className="flex flex-col items-center">
-            <span className={`text-lg font-bold leading-tight ${ink}`}>{myPosts.length}</span>
-            <span className={`text-sm leading-tight ${inkSoft}`}>Posts</span>
-          </div>
-          <div className="flex flex-col items-center">
-            <span className={`text-lg font-bold leading-tight ${ink}`}>{streakDays}</span>
-            <span className={`text-sm leading-tight ${inkSoft}`}>Streak</span>
-          </div>
-          <div className="flex flex-col items-center">
-            <span className={`text-lg font-bold leading-tight ${ink}`}>{completedSessionsToday}</span>
-            <span className={`text-sm leading-tight ${inkSoft}`}>Sessions</span>
+        <div className="flex-1 ml-5 min-w-0">
+          <h3 className={`font-bold text-[15px] leading-tight truncate ${ink}`}>{user.display_name || user.username}</h3>
+          <div className="mt-2 flex items-center gap-6">
+            <div className="flex flex-col items-center">
+              <span className={`text-[17px] font-bold leading-tight ${ink}`}>{myPosts.length}</span>
+              <span className={`text-[13px] leading-tight ${inkSoft}`}>posts</span>
+            </div>
+            <button type="button" onClick={() => setFollowListKind('followers')} aria-label="See followers" className="ripple-host flex flex-col items-center rounded-lg px-1 py-0.5">
+              <span className={`text-[17px] font-bold leading-tight ${ink}`}>{followCounts?.followers ?? 0}</span>
+              <span className={`text-[13px] leading-tight ${inkSoft}`}>followers</span>
+            </button>
+            <button type="button" onClick={() => setFollowListKind('following')} aria-label="See following" className="ripple-host flex flex-col items-center rounded-lg px-1 py-0.5">
+              <span className={`text-[17px] font-bold leading-tight ${ink}`}>{followCounts?.following ?? 0}</span>
+              <span className={`text-[13px] leading-tight ${inkSoft}`}>following</span>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Bio Section */}
-      <div className="px-4 py-2">
-        <h3 className={`font-bold text-sm ${ink}`}>{user.display_name || user.username}</h3>
-        {user.bio && (
-          <p className={`text-sm mt-0.5 ${ink}`}>{user.bio}</p>
-        )}
-        {user.productivity_goal && (
-          <p className={`text-sm mt-0.5 flex items-center gap-1 ${inkSoft}`}>
-            <Target className="w-3.5 h-3.5 text-[#F5B700]" />
-            {user.productivity_goal}
-          </p>
-        )}
-      </div>
-
-      {/* Interests */}
-      {user.interests && user.interests.length > 0 && (
-        <div className="px-4 py-2 flex flex-wrap gap-1.5">
-          {user.interests.map((interest) => (
-            <span
-              key={interest}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${chip}`}
-            >
-              {interest}
-            </span>
-          ))}
+      {/* Bio */}
+      {user.bio && (
+        <div className="px-4 pt-1">
+          <p className={`text-sm leading-snug ${ink}`}>{user.bio}</p>
         </div>
       )}
 
@@ -184,25 +187,42 @@ export const ProfileView: React.FC = () => {
         </button>
       </div>
 
+      {/* Creator dashboard entry */}
+      <div className="px-4 pt-3">
+        <button
+          type="button"
+          onClick={() => setDashboardOpen(true)}
+          aria-label="Open your dashboard"
+          className={`ripple-host w-full rounded-xl p-3.5 text-left transition-opacity active:opacity-80 ${isDarkMode ? 'bg-[#262626]' : 'bg-[#F0F0F0]'}`}
+        >
+          <span className={`block text-[15px] font-semibold ${ink}`}>Your dashboard</span>
+          <span className={`block text-sm ${inkSoft}`}>{creatorStats?.likes30 ?? 0} likes in the last 30 days</span>
+        </button>
+      </div>
+
       {/* Tabs */}
       <div className={`flex border-t mt-4 ${hairline}`}>
-        <button
-          onClick={() => setActiveTab('posts')}
-          className={`flex-1 flex items-center justify-center py-3 border-b-2 ${
-            activeTab === 'posts' ? (isDarkMode ? 'border-[#F5B700] text-[#F5B700]' : 'border-black text-black') : 'border-transparent text-gray-400'
-          }`}
-        >
-          <Grid className="w-[22px] h-[22px] stroke-[1.5]" />
-        </button>
-        <button
-          onClick={() => setActiveTab('saved')}
-          aria-label="Saved posts"
-          className={`flex-1 flex items-center justify-center py-3 border-b-2 ${
-            activeTab === 'saved' ? (isDarkMode ? 'border-[#F5B700] text-[#F5B700]' : 'border-black text-black') : 'border-transparent text-gray-400'
-          }`}
-        >
-          <Bookmark className="w-[22px] h-[22px] stroke-[1.5]" />
-        </button>
+        {([
+          { id: 'posts', label: 'Posts', icon: <Grid className="w-[24px] h-[24px] stroke-[1.5]" /> },
+          { id: 'reels', label: 'Reels', icon: <Film className="w-[24px] h-[24px] stroke-[1.5]" /> },
+          { id: 'reposts', label: 'Reposts', icon: <Repeat2 className="w-[24px] h-[24px] stroke-[1.8]" /> },
+          { id: 'saved', label: 'Saved posts', icon: <Bookmark className="w-[24px] h-[24px] stroke-[1.5]" /> },
+        ] as const).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setActiveTab(t.id)}
+            aria-label={t.label}
+            aria-pressed={activeTab === t.id}
+            className={`ripple-host flex flex-1 items-center justify-center py-3 border-b-2 ${
+              activeTab === t.id
+                ? 'border-[#0095F6] text-[#0095F6]'
+                : 'border-transparent text-gray-400'
+            }`}
+          >
+            {t.icon}
+          </button>
+        ))}
       </div>
 
       {/* Grid */}
@@ -234,14 +254,19 @@ export const ProfileView: React.FC = () => {
         ))}
         {visiblePosts.length === 0 && (
           <div className="col-span-3 py-16 text-center">
-            <p className="text-gray-400 text-sm">
-              {activeTab === 'posts' ? 'No posts yet' : 'Saved posts you bookmark appear here'}
-            </p>
+            <p className="text-gray-400 text-sm">{emptyText}</p>
           </div>
         )}
       </div>
       <EditProfileModal open={editOpen} onClose={() => setEditOpen(false)} />
       <AccountSheet open={accountOpen} onClose={() => setAccountOpen(false)} />
+      <CreatorDashboard open={dashboardOpen} onClose={() => setDashboardOpen(false)} onOpenAccount={() => setAccountOpen(true)} />
+      <FollowListModal
+        userId={user.id}
+        kind={followListKind ?? 'followers'}
+        open={followListKind !== null}
+        onClose={() => setFollowListKind(null)}
+      />
     </div>
   );
 };

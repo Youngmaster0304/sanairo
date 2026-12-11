@@ -11,7 +11,7 @@ export const NavigationTabBar: React.FC = () => {
   const inactiveClass = isDarkMode
     ? 'text-[#9A9A9A]'
     : 'text-gray-500';
-  const activeClass = isDarkMode ? 'text-[#F5B700]' : 'text-black';
+  const activeClass = 'text-[#0095F6]';
 
   const handleTabClick = (tab: TabType) => {
     if (tab === 'create') {
@@ -101,8 +101,8 @@ export const NavigationTabBar: React.FC = () => {
             className={`w-[28px] h-[28px] rounded-full overflow-hidden border-2 ${
               activeTab === 'profile'
                 ? isDarkMode
-                  ? 'border-[#F5B700]'
-                  : 'border-black'
+                  ? 'border-[#0095F6]'
+                  : 'border-[#0095F6]'
                 : 'border-transparent'
             }`}
           >

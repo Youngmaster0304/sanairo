@@ -97,7 +97,7 @@ export const StoryComposer: React.FC<StoryComposerProps> = ({ open, onClose }) =
         <button
           onClick={handleShare}
           disabled={!file || isBusy}
-          className="text-[#F5B700] font-bold text-sm disabled:opacity-40"
+          className="text-[#0095F6] font-bold text-sm disabled:opacity-40"
         >
           {isBusy ? 'Sharing…' : 'Share'}
         </button>

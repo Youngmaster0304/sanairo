@@ -1,13 +1,19 @@
-import React from 'react';
-import { ArrowLeft, Share2, Lock } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, Share2, Lock, ChevronDown, Star, VolumeX, EyeOff, UserPlus } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import {
+  useFollowCounts,
+  useFollowFlags,
   useFollowState,
   useProfileByUsername,
   usePublicPosts,
+  useSetFollowFlag,
   useToggleFollow,
+  useToggleMute,
+  useToggleRestrict,
 } from '../../hooks/useSupabase';
+import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { shareProfile } from '../../lib/share';
 import { videoPosterUrl } from '../../lib/feedMedia';
 import { Spinner } from '../ui/Spinner';
@@ -32,6 +38,12 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
   const { data: posts = [] } = usePublicPosts(profile?.id);
   const { data: followState } = useFollowState(profile?.id);
   const toggleFollow = useToggleFollow();
+  const { data: counts } = useFollowCounts(profile?.id);
+  const { data: flags } = useFollowFlags(profile?.id);
+  const setFollowFlag = useSetFollowFlag();
+  const toggleMute = useToggleMute();
+  const toggleRestrict = useToggleRestrict();
+  const [optionsOpen, setOptionsOpen] = useState(false);
 
   const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-black';
   const soft = isDarkMode ? 'text-[#9A9A9A]' : 'text-gray-500';
@@ -39,6 +51,24 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
   const panel = isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white';
 
   const isMe = !!me && profile?.id === me.id;
+
+  const handleMessage = () => {
+    if (!me) { showToast('Sign in to send messages'); return; }
+    if (!profile) return;
+    window.dispatchEvent(new CustomEvent('sanairo:open-dm', { detail: { userId: profile.id } }));
+    onClose();
+  };
+
+  const handleUnfollow = () => {
+    if (!profile) return;
+    toggleFollow.mutate(
+      { authorId: profile.id, isFollowing: true },
+      {
+        onSuccess: () => { showToast(`Unfollowed @${profile.username}`); setOptionsOpen(false); },
+        onError: () => showToast('Could not unfollow. Try again.'),
+      }
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-[70] flex flex-col bg-black/70 md:items-center md:justify-center md:p-6">
@@ -95,7 +125,10 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
                       <span className={`font-semibold ${ink}`}>{posts.length}</span> posts
                     </span>
                     <span>
-                      <span className={`font-semibold ${ink}`}>{followState?.followers ?? 0}</span> followers
+                      <span className={`font-semibold ${ink}`}>{counts?.followers ?? followState?.followers ?? 0}</span> followers
+                    </span>
+                    <span>
+                      <span className={`font-semibold ${ink}`}>{counts?.following ?? 0}</span> following
                     </span>
                   </div>
                 </div>
@@ -103,29 +136,53 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
 
               {profile.bio && <p className={`px-4 pb-3 text-sm leading-relaxed ${ink}`}>{profile.bio}</p>}
 
-              {!isMe && (
-                <div className="px-4 pb-4">
+              {!isMe && profile && (
+                <div className="flex gap-2 px-4 pb-4">
+                  {followState?.isFollowing ? (
+                    <button
+                      type="button"
+                      onClick={() => setOptionsOpen(true)}
+                      aria-label="Following options"
+                      className={`ripple-host flex flex-1 items-center justify-center gap-1 rounded-lg py-2 text-sm font-semibold ${isDarkMode ? 'bg-white/10 text-white' : 'bg-gray-100 text-black'}`}
+                    >
+                      Following <ChevronDown className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleFollow.mutate(
+                          { authorId: profile.id, isFollowing: false },
+                          {
+                            onSuccess: () => showToast(`Following @${profile.username}`),
+                            onError: () => showToast('Could not follow. Try again.'),
+                          }
+                        )
+                      }
+                      className="ripple-host flex flex-1 items-center justify-center rounded-lg bg-[#0095F6] py-2 text-sm font-bold text-white"
+                    >
+                      Follow
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() =>
-                      toggleFollow.mutate(
-                        { authorId: profile.id, isFollowing: !!followState?.isFollowing },
-                        {
-                          onSuccess: () =>
-                            showToast(followState?.isFollowing ? 'Unfollowed' : `Following @${profile.username}`),
-                          onError: () => showToast('Could not update follow. Try again.'),
-                        }
-                      )
-                    }
-                    className={`w-full rounded-xl py-2.5 text-sm font-bold transition-colors ${
-                      followState?.isFollowing
-                        ? isDarkMode
-                          ? 'bg-white/10 text-[#F5F5F5]'
-                          : 'bg-gray-100 text-black'
-                        : 'bg-[#F5B700] text-[#0D0D0D]'
-                    }`}
+                    onClick={handleMessage}
+                    aria-label={`Message ${profile.username}`}
+                    className={`ripple-host flex flex-1 items-center justify-center rounded-lg py-2 text-sm font-semibold ${isDarkMode ? 'bg-white/10 text-white' : 'bg-gray-100 text-black'}`}
                   >
-                    {followState?.isFollowing ? 'Following' : 'Follow'}
+                    Message
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Share this profile"
+                    onClick={async () => {
+                      const outcome = await shareProfile(profile.username);
+                      if (outcome === 'copied') showToast('Profile link copied');
+                      else if (outcome === 'failed') showToast('Could not share this profile');
+                    }}
+                    className={`ripple-host rounded-lg px-3 ${isDarkMode ? 'bg-white/10 text-white' : 'bg-gray-100 text-black'}`}
+                  >
+                    <UserPlus className="h-5 w-5" />
                   </button>
                 </div>
               )}
@@ -155,6 +212,79 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
             </>
           )}
         </div>
+        {profile && (
+          <div className="relative z-[80]">
+            <BottomSheetModal isOpen={optionsOpen} onClose={() => setOptionsOpen(false)} title={`@${profile.username}`}>
+              <div className="flex flex-col">
+                <button
+                  type="button"
+                  aria-pressed={!!flags?.closeFriend}
+                  onClick={() =>
+                    setFollowFlag.mutate(
+                      { authorId: profile.id, field: 'is_close_friend', value: !flags?.closeFriend },
+                      { onSuccess: () => showToast(flags?.closeFriend ? 'Removed from Close Friends' : 'Added to Close Friends') }
+                    )
+                  }
+                  className={`ripple-host flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-left text-[15px] ${ink}`}
+                >
+                  <span className="flex-1">Add to Close Friends list</span>
+                  <Star className="h-6 w-6 shrink-0" fill={flags?.closeFriend ? 'currentColor' : 'none'} />
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!!flags?.favorite}
+                  onClick={() =>
+                    setFollowFlag.mutate(
+                      { authorId: profile.id, field: 'is_favorite', value: !flags?.favorite },
+                      { onSuccess: () => showToast(flags?.favorite ? 'Removed from favorites' : 'Added to favorites') }
+                    )
+                  }
+                  className={`ripple-host flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-left text-[15px] ${ink}`}
+                >
+                  <span className="flex-1">Add to favorites</span>
+                  <Star className="h-6 w-6 shrink-0" fill={flags?.favorite ? 'currentColor' : 'none'} />
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!!flags?.muted}
+                  onClick={() =>
+                    toggleMute.mutate(
+                      { authorId: profile.id, muted: !!flags?.muted },
+                      { onSuccess: () => showToast(flags?.muted ? 'Unmuted' : `Muted @${profile.username}`) }
+                    )
+                  }
+                  className={`ripple-host flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-left text-[15px] ${ink}`}
+                >
+                  <VolumeX className="h-6 w-6 shrink-0" />
+                  <span className="flex-1">Mute</span>
+                  <span className={`text-xs font-semibold ${soft}`}>{flags?.muted ? 'Muted' : 'Off'}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!!flags?.restricted}
+                  onClick={() =>
+                    toggleRestrict.mutate(
+                      { authorId: profile.id, restricted: !!flags?.restricted },
+                      { onSuccess: () => showToast(flags?.restricted ? 'Restriction removed' : `Restricted @${profile.username}`) }
+                    )
+                  }
+                  className={`ripple-host flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-left text-[15px] ${ink}`}
+                >
+                  <EyeOff className="h-6 w-6 shrink-0" />
+                  <span className="flex-1">Restrict</span>
+                  <span className={`text-xs font-semibold ${soft}`}>{flags?.restricted ? 'Restricted' : 'Off'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUnfollow}
+                  className={`ripple-host flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-left text-[15px] ${ink}`}
+                >
+                  Unfollow
+                </button>
+              </div>
+            </BottomSheetModal>
+          </div>
+        )}
       </div>
     </div>
   );

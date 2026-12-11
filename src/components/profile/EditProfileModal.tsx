@@ -115,7 +115,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ open, onClos
             onChange={(e) => setDisplayName(e.target.value)}
             maxLength={40}
             placeholder="Your name"
-            className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+            className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-gray-400 ${field}`}
           />
         </label>
 
@@ -127,7 +127,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ open, onClos
             maxLength={160}
             rows={3}
             placeholder="A line about what you're working on"
-            className={`w-full resize-none rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+            className={`w-full resize-none rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-gray-400 ${field}`}
           />
           <span className="self-end text-[10px] text-[#9A9A9A]">{bio.length}/160</span>
         </label>
@@ -139,7 +139,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ open, onClos
             onChange={(e) => setGoal(e.target.value)}
             maxLength={40}
             placeholder="2 hours deep work daily"
-            className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+            className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-gray-400 ${field}`}
           />
         </label>
 
@@ -157,7 +157,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ open, onClos
             type="button"
             onClick={save}
             disabled={saving || uploading}
-            className="flex-1 rounded-xl bg-[#F5B700] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50"
+            className={`ripple-host flex-1 rounded-xl py-3 text-sm font-bold disabled:opacity-50 ${isDarkMode ? 'bg-white text-black' : 'bg-black text-white'}`}
           >
             {saving ? 'Saving…' : 'Save'}
           </button>
