@@ -1,22 +1,40 @@
 import React from 'react';
-import { Home, Search, PlusSquare, Film, Timer, LogOut, Sun, Moon, User } from 'lucide-react';
+import {
+  Home,
+  Search,
+  PlusSquare,
+  Film,
+  Timer,
+  LogOut,
+  Sun,
+  Moon,
+  Heart,
+  MessageCircle,
+  User,
+} from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { TabType } from '../../types';
 import logoUrl from '../../assets/logo.png';
 
 /**
- * Wide-screen navigation.
+ * Wide-screen navigation, Instagram-style: a narrow icon rail that reveals its
+ * labels on hover. The previous version was a permanently expanded 248px
+ * sidebar, which pushed the feed off-centre and ate a fifth of the window.
  *
- * The app was built phone-first: a single max-w-md column with a bottom tab
- * bar. On a desktop that reads as a stretched phone — the bar sits far from the
- * content and every screen is one narrow strip with empty space either side.
- *
- * At >=1024px this fixed sidebar replaces the bottom bar, and the content column
- * keeps its comfortable reading width but is anchored next to the navigation.
+ * Hovering widens the rail over the content (it is fixed), so the feed column
+ * never moves.
  */
 export const DesktopSidebar: React.FC = () => {
-  const { activeTab, setActiveTab, setComposerOpen, isDarkMode, toggleDarkMode } = useUIStore();
+  const {
+    activeTab,
+    setActiveTab,
+    setComposerOpen,
+    setNotificationsOpen,
+    setMessagesOpen,
+    isDarkMode,
+    toggleDarkMode,
+  } = useUIStore();
   const { user, signOut } = useAuthStore();
 
   const go = (tab: TabType) => {
@@ -24,107 +42,105 @@ export const DesktopSidebar: React.FC = () => {
     window.scrollTo({ top: 0 });
   };
 
-  const item = (tab: TabType, label: string, Icon: typeof Home) => {
-    const active = activeTab === tab;
-    return (
-      <button
-        key={tab}
-        type="button"
-        onClick={() => go(tab)}
-        aria-label={label}
-        aria-current={active ? 'page' : undefined}
-        className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
-          active
-            ? isDarkMode
-              ? 'bg-white/10 text-[#F5B700]'
-              : 'bg-gray-100 text-black'
-            : isDarkMode
-              ? 'text-[#9A9A9A] hover:bg-white/5 hover:text-[#F5F5F5]'
-              : 'text-gray-600 hover:bg-gray-50 hover:text-black'
+  const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-black';
+  const idle = isDarkMode ? 'text-[#B9B9B9] hover:text-[#F5F5F5]' : 'text-[#3C3C3C] hover:text-black';
+
+  const item = (
+    label: string,
+    Icon: typeof Home,
+    onClick: () => void,
+    options?: { active?: boolean; boldOnActive?: boolean }
+  ) => (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-current={options?.active ? 'page' : undefined}
+      title={label}
+      className={`group/item flex w-full items-center rounded-lg px-3 py-2.5 text-[15px] transition-colors ${
+        options?.active ? ink : idle
+      } ${isDarkMode ? 'hover:bg-white/10' : 'hover:bg-gray-100'}`}
+    >
+      <Icon
+        className={`h-[26px] w-[26px] shrink-0 ${
+          options?.active && options?.boldOnActive ? 'stroke-[2.6px]' : 'stroke-[1.8px]'
         }`}
-      >
-        <Icon className={`h-[22px] w-[22px] ${active ? 'stroke-[2.2px]' : 'stroke-[1.7px]'}`} />
-        <span>{label}</span>
-      </button>
-    );
-  };
+      />
+      <span className="ml-4 hidden whitespace-nowrap group-hover:inline">
+        {options?.active && options?.boldOnActive ? <span className="font-bold">{label}</span> : label}
+      </span>
+    </button>
+  );
 
   return (
     <aside
-      className={`fixed left-0 top-0 z-40 hidden h-screen w-[248px] flex-col border-r px-3 py-5 lg:flex ${
+      className={`group fixed left-0 top-0 z-40 hidden h-screen w-[76px] flex-col border-r px-2 py-5 transition-[width] duration-200 hover:w-[248px] lg:flex ${
         isDarkMode ? 'border-white/10 bg-[#0D0D0D]' : 'border-gray-200 bg-white'
       }`}
     >
-      <div className="flex items-center gap-2 px-3 pb-6">
-        <img src={logoUrl} alt="" className="h-8 w-8 rounded-lg" />
-        <span className={`text-xl font-serif font-bold ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
-          Sanairo
-        </span>
-      </div>
+      <button
+        type="button"
+        onClick={() => go('feed')}
+        aria-label="Sanairo home"
+        className="mb-5 flex items-center rounded-lg px-2 py-2"
+      >
+        <img src={logoUrl} alt="" className="h-9 w-9 rounded-lg" />
+        <span className={`ml-3 hidden text-2xl font-serif font-bold group-hover:inline ${ink}`}>Sanairo</span>
+      </button>
 
       <nav className="flex flex-col gap-1">
-        {item('feed', 'Feed', Home)}
-        {item('discover', 'Explore', Search)}
-
-        <button
-          type="button"
-          onClick={() => setComposerOpen(true)}
-          className={`mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors ${
-            isDarkMode
-              ? 'bg-[#F5B700] text-[#0D0D0D] hover:brightness-110'
-              : 'bg-black text-white hover:opacity-90'
-          }`}
-        >
-          <PlusSquare className="h-[22px] w-[22px] stroke-[1.9px]" />
-          Create
-        </button>
-
-        {item('reels', 'Reels', Film)}
-        {item('focus', 'Focus', Timer)}
-        {item('profile', 'Profile', User)}
+        {item('Home', Home, () => go('feed'), { active: activeTab === 'feed', boldOnActive: true })}
+        {item('Reels', Film, () => go('reels'), { active: activeTab === 'reels', boldOnActive: true })}
+        {item(
+          'Messages',
+          MessageCircle,
+          () => setMessagesOpen(true)
+        )}
+        {item('Search', Search, () => go('discover'), { active: activeTab === 'discover' })}
+        {item('Notifications', Heart, () => setNotificationsOpen(true))}
+        {item('Create', PlusSquare, () => setComposerOpen(true))}
+        {item('Focus', Timer, () => go('focus'), { active: activeTab === 'focus' })}
+        {item('Profile', User, () => go('profile'), { active: activeTab === 'profile' })}
       </nav>
 
-      <div className="mt-auto flex flex-col gap-2">
+      <div className="mt-auto flex flex-col gap-1">
         <button
           type="button"
           onClick={toggleDarkMode}
-          className={`flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
-            isDarkMode ? 'text-[#9A9A9A] hover:bg-white/5' : 'text-gray-500 hover:bg-gray-50'
+          aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={isDarkMode ? 'Light mode' : 'Dark mode'}
+          className={`flex w-full items-center rounded-lg px-3 py-2.5 text-[15px] transition-colors ${idle} ${
+            isDarkMode ? 'hover:bg-white/10' : 'hover:bg-gray-100'
           }`}
         >
-          {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          {isDarkMode ? 'Light mode' : 'Dark mode'}
+          {isDarkMode ? <Sun className="h-[24px] w-[24px] stroke-[1.8px]" /> : <Moon className="h-[24px] w-[24px] stroke-[1.8px]" />}
+          <span className="ml-4 hidden whitespace-nowrap group-hover:inline">
+            {isDarkMode ? 'Light mode' : 'Dark mode'}
+          </span>
         </button>
 
-        <div
-          className={`flex items-center gap-2.5 rounded-xl px-3 py-2 ${
-            isDarkMode ? 'bg-white/5' : 'bg-gray-50'
-          }`}
-        >
-          <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full">
+        <div className="flex items-center gap-2 rounded-lg px-2 py-2">
+          <div className={`h-8 w-8 shrink-0 overflow-hidden rounded-full ${isDarkMode ? 'bg-[#1A1A1A]' : 'bg-gray-200'}`}>
             {user?.avatar_url ? (
               <img src={user.avatar_url} alt="" className="h-full w-full object-cover" />
             ) : (
-              <div
-                className={`flex h-full w-full items-center justify-center text-xs font-bold ${
-                  isDarkMode ? 'bg-[#1A1A1A] text-[#F5F5F5]' : 'bg-gray-200 text-black'
-                }`}
-              >
+              <span className={`flex h-full w-full items-center justify-center text-xs font-bold ${ink}`}>
                 {(user?.username || 'S').slice(0, 1).toUpperCase()}
-              </div>
+              </span>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className={`truncate text-xs font-semibold ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
-              {user?.username || 'Sanairo'}
-            </p>
-            <p className="truncate text-[10px] text-[#9A9A9A]">{user?.display_name || 'Member'}</p>
+            <p className={`truncate text-xs font-semibold group-hover:block hidden ${ink}`}>{user?.username || 'Sanairo'}</p>
+            <p className="hidden truncate text-[10px] text-[#9A9A9A] group-hover:block">{user?.display_name || 'Member'}</p>
           </div>
           <button
             type="button"
             onClick={() => void signOut()}
             aria-label="Log out"
-            className={`shrink-0 rounded-lg p-1.5 ${isDarkMode ? 'text-[#9A9A9A] hover:bg-white/10' : 'text-gray-500 hover:bg-gray-200'}`}
+            title="Log out"
+            className={`hidden shrink-0 rounded-lg p-1.5 group-hover:block ${
+              isDarkMode ? 'text-[#9A9A9A] hover:bg-white/10' : 'text-gray-500 hover:bg-gray-200'
+            }`}
           >
             <LogOut className="h-4 w-4" />
           </button>

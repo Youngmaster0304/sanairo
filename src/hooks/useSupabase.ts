@@ -1,7 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase, supabaseUrl, supabaseAnonKey } from '../lib/supabase';
-import { Profile, Comment, Story } from '../../lib/types';
-import { PostWithAuthor } from '../types';
+import { Profile, Comment, Story, Event, EventTicket, Community, CommunityPost } from '../../lib/types';
+import {
+  PostWithAuthor,
+  EventWithRSVP,
+  EventAttendee,
+  CommunityPostWithAuthor,
+} from '../types';
 import { moderatePost } from '../lib/moderation';
 import { useUIStore } from '../stores/useUIStore';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -42,8 +47,52 @@ export function useFeedPosts() {
 
       if (error || !posts) return [];
 
-      // Fetch author profiles
-      const authorIds = [...new Set(posts.map(p => p.author_id))];
+      // Per-user lists that shape the feed: posts I hid, posts I saved, and
+      // reposts made by people I follow.
+      const [hiddenRes, savesRes, repostsRes] = await Promise.all([
+        supabase.from('post_hidden').select('post_id').eq('user_id', user.id),
+        supabase.from('post_saves').select('post_id').eq('user_id', user.id),
+        supabase
+          .from('post_reposts')
+          .select('post_id, user_id, created_at')
+          .in('user_id', followingIds)
+          .order('created_at', { ascending: false })
+          .limit(40),
+      ]);
+
+      const hiddenIds = new Set((hiddenRes.data || []).map((r) => r.post_id));
+      const savedIds = new Set((savesRes.data || []).map((r) => r.post_id));
+      const reposts = repostsRes.data || [];
+
+      // First (most recent) reposter per post wins the credit line.
+      const repostByPost = new Map<string, { id: string; created_at: string }>();
+      for (const r of reposts) {
+        if (!repostByPost.has(r.post_id)) repostByPost.set(r.post_id, { id: r.user_id, created_at: r.created_at });
+      }
+      const myRepostIds = new Set(reposts.filter((r) => r.user_id === user.id).map((r) => r.post_id));
+
+      let visiblePosts = posts.filter((p) => !hiddenIds.has(p.id));
+
+      // A repost can bring in a post from an author I do not follow.
+      const missingRepostIds = [...repostByPost.keys()].filter(
+        (id) => !visiblePosts.some((p) => p.id === id) && !hiddenIds.has(id)
+      );
+      if (missingRepostIds.length > 0) {
+        const { data: repostedPosts } = await supabase
+          .from('posts')
+          .select('*')
+          .eq('visibility', 'visible')
+          .in('id', missingRepostIds);
+        visiblePosts = visiblePosts.concat(repostedPosts || []);
+      }
+
+      // Fetch author profiles (plus reposters, so the credit line resolves)
+      const authorIds = [
+        ...new Set([
+          ...visiblePosts.map((p) => p.author_id),
+          ...reposts.map((r) => r.user_id),
+        ]),
+      ];
       const { data: profiles } = await supabase
         .from('profiles')
         .select('*')
@@ -56,11 +105,12 @@ export function useFeedPosts() {
         .from('likes')
         .select('post_id')
         .eq('user_id', user.id)
-        .in('post_id', posts.map(p => p.id));
+        .in('post_id', visiblePosts.map(p => p.id));
 
       const likedPostIds = new Set(likes?.map(l => l.post_id) || []);
 
-      return posts.map(post => ({
+      return visiblePosts
+        .map(post => ({
         ...post,
         // Profile row always exists (handle_new_user trigger); this is a
         // transient fallback while the profiles query is catching up.
@@ -71,7 +121,192 @@ export function useFeedPosts() {
           avatar_url: null,
         } as Profile),
         is_liked_by_user: likedPostIds.has(post.id),
-      }));
+        is_saved_by_user: savedIds.has(post.id),
+        is_reposted_by_user: myRepostIds.has(post.id),
+        reposted_by: (() => {
+          const r = repostByPost.get(post.id);
+          if (!r || r.id === post.author_id) return null;
+          const profile = profileMap.get(r.id);
+          return profile ? { id: profile.id, username: profile.username } : null;
+        })(),
+      }))
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    },
+    staleTime: 30_000,
+  });
+}
+
+// ============================================================================
+// Saves, reposts, "not interested", reports
+// ============================================================================
+
+/** Update every cached copy of a post without a network round trip. */
+function patchPostInCaches(
+  queryClient: ReturnType<typeof useQueryClient>,
+  postId: string,
+  patch: (post: PostWithAuthor) => PostWithAuthor
+) {
+  for (const key of [['posts', 'feed'], ['posts', 'saved']]) {
+    queryClient.setQueryData(key, (old: PostWithAuthor[] | undefined) =>
+      old?.map((p) => (p.id === postId ? patch(p) : p))
+    );
+  }
+}
+
+export function useToggleSave() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ postId, isSaved }: { postId: string; isSaved: boolean }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      if (isSaved) {
+        const { error } = await supabase
+          .from('post_saves')
+          .delete()
+          .eq('post_id', postId)
+          .eq('user_id', user.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('post_saves')
+          .insert({ post_id: postId, user_id: user.id });
+        if (error) throw error;
+      }
+    },
+    onMutate: async ({ postId, isSaved }) => {
+      await queryClient.cancelQueries({ queryKey: ['posts'] });
+      patchPostInCaches(queryClient, postId, (p) => ({ ...p, is_saved_by_user: !isSaved }));
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+      queryClient.invalidateQueries({ queryKey: ['saved-posts'] });
+    },
+  });
+}
+
+export function useToggleRepost() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ postId, isReposted }: { postId: string; isReposted: boolean }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      if (isReposted) {
+        const { error } = await supabase
+          .from('post_reposts')
+          .delete()
+          .eq('post_id', postId)
+          .eq('user_id', user.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('post_reposts')
+          .insert({ post_id: postId, user_id: user.id });
+        if (error) throw error;
+      }
+    },
+    onMutate: async ({ postId, isReposted }) => {
+      await queryClient.cancelQueries({ queryKey: ['posts'] });
+      patchPostInCaches(queryClient, postId, (p) => ({ ...p, is_reposted_by_user: !isReposted }));
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+    },
+  });
+}
+
+export function useHidePost() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (postId: string) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const { error } = await supabase
+        .from('post_hidden')
+        .upsert({ post_id: postId, user_id: user.id }, { onConflict: 'user_id,post_id' });
+      if (error) throw error;
+    },
+    onMutate: async (postId) => {
+      await queryClient.cancelQueries({ queryKey: ['posts'] });
+      queryClient.setQueryData(['posts', 'feed'], (old: PostWithAuthor[] | undefined) =>
+        old?.filter((p) => p.id !== postId)
+      );
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+    },
+  });
+}
+
+export function useReportPost() {
+  return useMutation({
+    mutationFn: async ({ postId, reason }: { postId: string; reason: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const { error } = await supabase
+        .from('post_reports')
+        .insert({ post_id: postId, reporter_id: user.id, reason });
+      // A duplicate report is not an error for the person reporting it.
+      if (error && !/duplicate key/i.test(error.message)) throw error;
+    },
+  });
+}
+
+export function useSavedPosts() {
+  return useQuery({
+    queryKey: ['saved-posts'],
+    queryFn: async (): Promise<PostWithAuthor[]> => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return [];
+
+      const { data: saves } = await supabase
+        .from('post_saves')
+        .select('post_id, created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      const ids = (saves || []).map((s) => s.post_id);
+      if (ids.length === 0) return [];
+
+      const { data: posts } = await supabase
+        .from('posts')
+        .select('*')
+        .eq('visibility', 'visible')
+        .in('id', ids);
+      if (!posts || posts.length === 0) return [];
+
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('*')
+        .in('id', [...new Set(posts.map((p) => p.author_id))]);
+      const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
+
+      const { data: likes } = await supabase
+        .from('likes')
+        .select('post_id')
+        .eq('user_id', user.id)
+        .in('post_id', posts.map((p) => p.id));
+      const likedIds = new Set((likes || []).map((l) => l.post_id));
+
+      // Keep the order the user saved them in.
+      const order = new Map(ids.map((id, index) => [id, index]));
+      return posts
+        .map((post) => ({
+          ...post,
+          author: (profileMap.get(post.author_id) || {
+            id: post.author_id,
+            username: 'member',
+            display_name: 'Sanairo Member',
+            avatar_url: null,
+          }) as Profile,
+          is_liked_by_user: likedIds.has(post.id),
+          is_saved_by_user: true,
+        }))
+        .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
     },
     staleTime: 30_000,
   });
@@ -387,6 +622,163 @@ export function useProfile(userId?: string) {
 }
 
 // ============================================================================
+// Public profile (opened from a shared link)
+// ============================================================================
+
+export function useProfileByUsername(username: string | null) {
+  return useQuery({
+    queryKey: ['profile-username', username],
+    enabled: !!username,
+    queryFn: async (): Promise<Profile | null> => {
+      if (!username) return null;
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .ilike('username', username)
+        .maybeSingle();
+      if (error || !data) return null;
+      return data as Profile;
+    },
+    staleTime: 60_000,
+  });
+}
+
+export function usePublicPosts(authorId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['posts', 'author', authorId],
+    enabled: !!authorId,
+    queryFn: async (): Promise<PostWithAuthor[]> => {
+      if (!authorId) return [];
+      const { data: { user } } = await supabase.auth.getUser();
+
+      const { data: posts } = await supabase
+        .from('posts')
+        .select('*')
+        .eq('author_id', authorId)
+        .eq('visibility', 'visible')
+        .order('created_at', { ascending: false })
+        .limit(30);
+
+      if (!posts || posts.length === 0) return [];
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', authorId)
+        .single();
+
+      let likedIds = new Set<string>();
+      let savedIds = new Set<string>();
+      if (user) {
+        const [{ data: likes }, { data: saves }] = await Promise.all([
+          supabase.from('likes').select('post_id').eq('user_id', user.id).in('post_id', posts.map((p) => p.id)),
+          supabase.from('post_saves').select('post_id').eq('user_id', user.id).in('post_id', posts.map((p) => p.id)),
+        ]);
+        likedIds = new Set((likes || []).map((l) => l.post_id));
+        savedIds = new Set((saves || []).map((s2) => s2.post_id));
+      }
+
+      return posts.map((post) => ({
+        ...post,
+        author: (profile || {
+          id: post.author_id,
+          username: 'member',
+          display_name: 'Sanairo Member',
+          avatar_url: null,
+        }) as Profile,
+        is_liked_by_user: likedIds.has(post.id),
+        is_saved_by_user: savedIds.has(post.id),
+      }));
+    },
+    staleTime: 30_000,
+  });
+}
+
+export function useFollowState(authorId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['follow-state', authorId],
+    enabled: !!authorId,
+    queryFn: async (): Promise<{ isFollowing: boolean; followers: number }> => {
+      if (!authorId) return { isFollowing: false, followers: 0 };
+      const { data: { user } } = await supabase.auth.getUser();
+
+      const [{ count }, { data: mine }] = await Promise.all([
+        supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', authorId),
+        user
+          ? supabase
+              .from('follows')
+              .select('follower_id')
+              .eq('follower_id', user.id)
+              .eq('following_id', authorId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+
+      return { isFollowing: !!mine, followers: count || 0 };
+    },
+    staleTime: 30_000,
+  });
+}
+
+export function useToggleFollow() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ authorId, isFollowing }: { authorId: string; isFollowing: boolean }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      if (user.id === authorId) throw new Error('You cannot follow yourself');
+
+      if (isFollowing) {
+        const { error } = await supabase
+          .from('follows')
+          .delete()
+          .eq('follower_id', user.id)
+          .eq('following_id', authorId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('follows')
+          .insert({ follower_id: user.id, following_id: authorId });
+        if (error) throw error;
+      }
+    },
+    onSettled: (_r, _e, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['follow-state', vars.authorId] });
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+    },
+  });
+}
+
+/** People to follow on the desktop right rail: newest members I do not follow. */
+export function useSuggestedProfiles(limit = 5) {
+  return useQuery({
+    queryKey: ['suggested-profiles', limit],
+    queryFn: async (): Promise<{ profile: Profile; isFollowing: boolean }[]> => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return [];
+
+      const [{ data: profiles }, { data: follows }] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('*')
+          .neq('id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(20),
+        supabase.from('follows').select('following_id').eq('follower_id', user.id),
+      ]);
+
+      const following = new Set((follows || []).map((f) => f.following_id));
+      return (profiles || [])
+        .filter((p) => !following.has(p.id) && !p.is_internal)
+        .slice(0, limit)
+        .map((profile) => ({ profile: profile as Profile, isFollowing: false }));
+    },
+    staleTime: 60_000,
+  });
+}
+
+// ============================================================================
 // Communities Query
 // ============================================================================
 
@@ -488,7 +880,7 @@ export function useToggleJoinCommunity() {
 export function useEvents() {
   return useQuery({
     queryKey: ['events'],
-    queryFn: async () => {
+    queryFn: async (): Promise<EventWithRSVP[]> => {
       const { data, error } = await supabase
         .from('events')
         .select('*')
@@ -496,38 +888,303 @@ export function useEvents() {
 
       if (error || !data) return [];
 
-      // Get RSVP counts
-      const eventIds = data.map(e => e.id);
-      const { data: rsvps } = await supabase
-        .from('event_rsvps')
-        .select('event_id, status')
+      const eventIds = data.map((e) => e.id);
+      const { data: tickets } = await supabase
+        .from('event_tickets')
+        .select('*')
         .in('event_id', eventIds);
 
-      const rsvpCounts = new Map<string, number>();
-      rsvps?.forEach(r => {
-        if (r.status === 'going') {
-          rsvpCounts.set(r.event_id, (rsvpCounts.get(r.event_id) || 0) + 1);
-        }
-      });
-
-      // Check user RSVP
+      const counts = new Map<string, number>();
+      const mine = new Map<string, EventTicket>();
       const { data: { user } } = await supabase.auth.getUser();
-      let userRsvps: Map<string, string> = new Map();
-      if (user) {
-        const { data: ur } = await supabase
-          .from('event_rsvps')
-          .select('event_id, status')
-          .eq('user_id', user.id);
-        ur?.forEach(r => userRsvps.set(r.event_id, r.status));
+      for (const t of tickets || []) {
+        counts.set(t.event_id, (counts.get(t.event_id) || 0) + 1);
+        if (user && t.user_id === user.id) mine.set(t.event_id, t as EventTicket);
       }
 
-      return data.map(e => ({
+      const hostIds = [...new Set(data.map((e) => e.created_by).filter(Boolean))] as string[];
+      const communityIds = [...new Set(data.map((e) => e.community_id).filter(Boolean))] as string[];
+
+      const [{ data: hosts }, { data: communities }] = await Promise.all([
+        hostIds.length
+          ? supabase.from('profiles').select('id, username, display_name, avatar_url').in('id', hostIds)
+          : Promise.resolve({ data: [] as any[] }),
+        communityIds.length
+          ? supabase.from('communities').select('id, name').in('id', communityIds)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+
+      const hostMap = new Map((hosts || []).map((h: any) => [h.id, h]));
+      const communityMap = new Map((communities || []).map((c: any) => [c.id, c]));
+
+      return data.map((e) => ({
         ...e,
-        rsvp_count: rsvpCounts.get(e.id) || 0,
-        user_rsvp: userRsvps.get(e.id) as 'going' | 'interested' | 'cancelled' | undefined,
+        rsvp_count: counts.get(e.id) || 0,
+        my_ticket: mine.get(e.id) || null,
+        host: e.created_by ? hostMap.get(e.created_by) || null : null,
+        community: e.community_id ? communityMap.get(e.community_id) || null : null,
+        user_rsvp: mine.has(e.id) ? 'going' : undefined,
       }));
     },
     staleTime: 30_000,
+  });
+}
+
+export function useCreateEvent() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: {
+      title: string;
+      description: string;
+      startsAt: string;
+      endsAt: string | null;
+      location: string;
+      address: string;
+      isOnline: boolean;
+      coverUrl: string | null;
+      capacity: number | null;
+      communityId: string | null;
+    }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data, error } = await supabase
+        .from('events')
+        .insert({
+          title: input.title,
+          description: input.description,
+          starts_at: input.startsAt,
+          ends_at: input.endsAt,
+          location: input.isOnline ? 'Online' : input.location,
+          address: input.address || null,
+          is_online: input.isOnline,
+          cover_url: input.coverUrl,
+          capacity: input.capacity,
+          community_id: input.communityId,
+          created_by: user.id,
+        })
+        .select('*')
+        .single();
+
+      if (error) throw error;
+      return data as Event;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+    },
+  });
+}
+
+/** RSVP: creates the ticket that is also the QR entry pass. */
+export function useRsvpEvent() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ eventId, capacity, sold }: { eventId: string; capacity?: number | null; sold?: number }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      if (capacity && sold !== undefined && sold >= capacity) {
+        throw new Error('This event is full');
+      }
+
+      const { data, error } = await supabase
+        .from('event_tickets')
+        .insert({ event_id: eventId, user_id: user.id })
+        .select('*')
+        .single();
+      if (error) throw error;
+
+      // Keep the older RSVP table in step so existing counts stay truthful.
+      await supabase
+        .from('event_rsvps')
+        .upsert({ event_id: eventId, user_id: user.id, status: 'going' }, { onConflict: 'event_id,user_id' });
+
+      return data as EventTicket;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['event-tickets'] });
+    },
+  });
+}
+
+export function useCancelTicket() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ eventId }: { eventId: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const { error } = await supabase
+        .from('event_tickets')
+        .delete()
+        .eq('event_id', eventId)
+        .eq('user_id', user.id);
+      if (error) throw error;
+      await supabase.from('event_rsvps').delete().eq('event_id', eventId).eq('user_id', user.id);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['event-tickets'] });
+    },
+  });
+}
+
+export function useEventTickets(eventId: string | null) {
+  return useQuery({
+    queryKey: ['event-tickets', eventId],
+    enabled: !!eventId,
+    queryFn: async (): Promise<EventAttendee[]> => {
+      if (!eventId) return [];
+      const { data, error } = await supabase
+        .from('event_tickets')
+        .select('*')
+        .eq('event_id', eventId)
+        .order('created_at', { ascending: true });
+      if (error || !data) return [];
+
+      const ids = [...new Set(data.map((t) => t.user_id))];
+      const { data: profiles } = ids.length
+        ? await supabase.from('profiles').select('id, username, display_name, avatar_url').in('id', ids)
+        : { data: [] as any[] };
+      const map = new Map((profiles || []).map((p: any) => [p.id, p]));
+
+      return data.map((t) => ({ ...(t as EventTicket), profile: map.get(t.user_id) || null }));
+    },
+    staleTime: 15_000,
+  });
+}
+
+/** Host check-in: accepts the short code (typed or from a scanned QR). */
+export function useCheckInTicket() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ eventId, code }: { eventId: string; code: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const clean = code.trim().toUpperCase();
+      const { data: ticket, error } = await supabase
+        .from('event_tickets')
+        .select('*')
+        .eq('event_id', eventId)
+        .eq('code', clean)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!ticket) throw new Error('No ticket matches that code');
+      if (ticket.status === 'checked_in') throw new Error('That ticket was already checked in');
+
+      const { error: updErr } = await supabase
+        .from('event_tickets')
+        .update({ status: 'checked_in', checked_in_at: new Date().toISOString(), checked_in_by: user.id })
+        .eq('id', ticket.id);
+      if (updErr) throw updErr;
+      return ticket.id as string;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['event-tickets'] });
+    },
+  });
+}
+
+export function useRemoveAttendee() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ ticketId }: { ticketId: string }) => {
+      const { error } = await supabase.from('event_tickets').delete().eq('id', ticketId);
+      if (error) throw error;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['event-tickets'] });
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+    },
+  });
+}
+
+// ============================================================================
+// Community groups
+// ============================================================================
+
+export function useCreateCommunity() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: { name: string; description: string; category: string; coverUrl: string | null }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data, error } = await supabase
+        .from('communities')
+        .insert({
+          name: input.name,
+          description: input.description,
+          category: input.category || null,
+          cover_url: input.coverUrl,
+          created_by: user.id,
+        })
+        .select('*')
+        .single();
+      if (error) throw error;
+
+      // The creator is the first member, otherwise they cannot post in their own group.
+      await supabase
+        .from('community_members')
+        .insert({ community_id: data.id, user_id: user.id, role: 'owner' })
+        .select('community_id');
+
+      return data as Community;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['communities'] });
+    },
+  });
+}
+
+export function useCommunityPosts(communityId: string | null) {
+  return useQuery({
+    queryKey: ['community-posts', communityId],
+    enabled: !!communityId,
+    queryFn: async (): Promise<CommunityPostWithAuthor[]> => {
+      if (!communityId) return [];
+      const { data, error } = await supabase
+        .from('community_posts')
+        .select('*')
+        .eq('community_id', communityId)
+        .order('created_at', { ascending: true })
+        .limit(100);
+      if (error || !data) return [];
+
+      const ids = [...new Set(data.map((p) => p.author_id))];
+      const { data: profiles } = ids.length
+        ? await supabase.from('profiles').select('id, username, display_name, avatar_url').in('id', ids)
+        : { data: [] as any[] };
+      const map = new Map((profiles || []).map((p: any) => [p.id, p]));
+
+      return data.map((p) => ({ ...(p as CommunityPost), author: map.get(p.author_id) || null }));
+    },
+    staleTime: 15_000,
+  });
+}
+
+export function usePostCommunityMessage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ communityId, body }: { communityId: string; body: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const { error } = await supabase
+        .from('community_posts')
+        .insert({ community_id: communityId, author_id: user.id, body: body.trim() });
+      if (error) throw error;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['community-posts'] });
+    },
   });
 }
 

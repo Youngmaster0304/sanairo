@@ -184,10 +184,35 @@ export interface Event {
   title: string;
   description: string | null;
   location: string | null;
+  address: string | null;
+  cover_url: string | null;
+  capacity: number | null;
+  visibility: string;
   is_online: boolean;
   starts_at: string | null;
   ends_at: string | null;
   created_by: string | null;
+  created_at: string | null;
+}
+
+export interface EventTicket {
+  id: string;
+  event_id: string;
+  user_id: string;
+  /** Short code, also the QR payload. Shown to the attendee and scanned by the host. */
+  code: string;
+  status: 'valid' | 'checked_in' | 'cancelled';
+  checked_in_at: string | null;
+  checked_in_by: string | null;
+  created_at: string;
+}
+
+export interface CommunityPost {
+  id: string;
+  community_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
 }
 
 export interface EventRSVP {

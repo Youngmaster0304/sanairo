@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Header } from './components/ui/Header';
 import { NavigationTabBar } from './components/ui/NavigationTabBar';
 import { DesktopSidebar } from './components/ui/DesktopSidebar';
+import { DesktopRightRail } from './components/ui/DesktopRightRail';
+import { PublicProfileModal } from './components/profile/PublicProfileModal';
 import { StoryRow } from './components/stories/StoryRow';
 import { PostCard } from './components/feed/PostCard';
 import { SoftSectionBreakCard } from './components/feed/SoftSectionBreakCard';
@@ -103,6 +105,7 @@ export const App: React.FC = () => {
   const { activeSubTab, setActiveSubTab } = useDiscoverStore();
 
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null);
+  const [sharedUsername, setSharedUsername] = useState<string | null>(null);
 
   // Stable identity keeps PostCard's React.memo effective while scrolling.
   const openComments = useCallback((id: string) => setActiveCommentPostId(id), []);
@@ -125,10 +128,15 @@ export const App: React.FC = () => {
   // Shared links: `?post=<id>` opens the feed focused on that post. Reading it
   // here (not in the feed) means it survives the login screen for a new visitor.
   useEffect(() => {
-    const postId = new URLSearchParams(window.location.search).get('post');
-    if (!postId) return;
-    setSharedPostId(postId);
-    setActiveTab('feed');
+    const params = new URLSearchParams(window.location.search);
+    const postId = params.get('post');
+    if (postId) {
+      setSharedPostId(postId);
+      setActiveTab('feed');
+    }
+    // `?u=<username>` opens that person's profile (from "Share profile").
+    const username = params.get('u') || (window.location.pathname.match(/^\/u\/([A-Za-z0-9_.]+)/)?.[1] ?? null);
+    if (username) setSharedUsername(username.replace(/^@+/, ''));
   }, [setSharedPostId, setActiveTab]);
 
   // First-run personalization: open onboarding for any signed-in user who
@@ -200,21 +208,26 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className={`min-h-screen pb-24 lg:pb-0 lg:pl-[248px] font-body ${isDarkMode ? 'bg-[#0D0D0D] text-[#F5F5F5]' : 'bg-white text-black'}`}>
-      {/* Wide screens get a persistent sidebar instead of the bottom bar */}
+    <div className={`min-h-screen pb-24 lg:pb-0 lg:pl-[76px] xl:pl-[76px] font-body ${isDarkMode ? 'bg-[#0D0D0D] text-[#F5F5F5]' : 'bg-white text-black'}`}>
+      {/* Wide screens get a persistent rail instead of the bottom bar */}
       <DesktopSidebar />
 
-      {/* App Header */}
-      {activeTab === 'feed' && <Header />}
+      {/* App Header — always on desktop, feed-only on phones */}
+      <Header />
 
       {/* Reels: full-bleed vertical stream */}
       {activeTab === 'reels' && (
         <ReelsView onOpenComments={openComments} />
       )}
 
-      {/* Main Content View Container */}
+      {/* Main Content View Container. On wide screens the feed sits in the
+          middle of the window with a right rail, the way desktop social apps do. */}
       {activeTab !== 'reels' && (
-      <main className="mx-auto max-w-md px-4 animate-fade-in lg:max-w-[640px] lg:px-6" key={activeTab}>
+      <div className="mx-auto flex w-full justify-center gap-16 lg:px-6">
+      <main
+        className={`w-full max-w-md px-4 animate-fade-in lg:pt-6 lg:px-0 ${activeTab === 'feed' || activeTab === 'profile' ? 'lg:max-w-[470px]' : 'lg:max-w-[600px] xl:max-w-[630px]'}`}
+        key={activeTab}
+      >
         {/* ========================================================================= */}
         {/* TAB 1: FEED SURFACE */}
         {/* ========================================================================= */}
@@ -236,7 +249,7 @@ export const App: React.FC = () => {
         {/* ========================================================================= */}
         {activeTab === 'focus' && (
           <div className="space-y-6 py-4">
-            <h2 className="text-2xl font-bold text-black font-display">Focus</h2>
+            <h2 className={`text-2xl font-bold font-display ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>Focus</h2>
             <TimerRing />
             <WeeklyHabitChart />
           </div>
@@ -247,6 +260,9 @@ export const App: React.FC = () => {
         {/* ========================================================================= */}
         {activeTab === 'profile' && <ProfileView />}
       </main>
+        {/* Who you are, who to follow, Messages — the other half of a desktop feed */}
+        <DesktopRightRail />
+      </div>
       )}
 
       {/* Floating Bottom Tab Bar */}
@@ -266,6 +282,9 @@ export const App: React.FC = () => {
       <UnderReviewModal />
       <HabitNudgeModal />
       <OnboardingModal />
+      {sharedUsername && (
+        <PublicProfileModal username={sharedUsername} onClose={() => setSharedUsername(null)} />
+      )}
     </div>
   );
 };

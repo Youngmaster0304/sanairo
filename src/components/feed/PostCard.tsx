@@ -1,12 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Play, Volume2, VolumeX } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Play, Volume2, VolumeX, Repeat2 as RepeatIcon } from 'lucide-react';
 import { PostWithAuthor } from '../../types';
-import { useToggleLike } from '../../hooks/useSupabase';
+import { useToggleLike, useToggleSave } from '../../hooks/useSupabase';
 import { useUIStore } from '../../stores/useUIStore';
 import { timeAgo } from '../../lib/time';
 import { sharePost } from '../../lib/share';
 import { videoPosterUrl } from '../../lib/feedMedia';
 import { BufferingOverlay } from '../ui/Spinner';
+import { PostActionsSheet } from './PostActionsSheet';
 import { Skeleton } from '../ui/Skeletons';
 
 interface PostCardProps {
@@ -16,6 +17,7 @@ interface PostCardProps {
 
 const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
   const toggleLike = useToggleLike();
+  const toggleSave = useToggleSave();
   const { isDarkMode, showToast, sharedPostId } = useUIStore();
   const isHighlighted = sharedPostId === post.id;
   const [showHeartPop, setShowHeartPop] = useState(false);
@@ -25,6 +27,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
   const [imageReady, setImageReady] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const isVideo = post.media_type === 'video';
@@ -78,6 +81,13 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
       // keeps the feed smooth when a user has scrolled through dozens of posts.
       style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 640px' }}
     >
+      {post.reposted_by && (
+        <div className={`flex items-center gap-1.5 px-3 pt-2.5 text-[11px] font-semibold ${isDarkMode ? 'text-[#9A9A9A]' : 'text-gray-500'}`}>
+          <RepeatIcon className="h-3.5 w-3.5" />
+          Reposted by {post.reposted_by.username}
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2.5">
         <div className="flex items-center gap-2.5">
@@ -103,7 +113,11 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
           </div>
         </div>
 
-        <button className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} p-1`}>
+        <button
+          onClick={() => setActionsOpen(true)}
+          aria-label="More options"
+          className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} p-1`}
+        >
           <MoreHorizontal className="w-[20px] h-[20px]" />
         </button>
       </div>
@@ -234,8 +248,18 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
           </button>
         </div>
 
-        <button aria-label="Save post" className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} hover:opacity-70 transition-opacity`}>
-          <Bookmark className="w-[26px] h-[26px] stroke-[1.5]" />
+        <button
+          onClick={() => {
+            toggleSave.mutate({ postId: post.id, isSaved: !!post.is_saved_by_user });
+            showToast(post.is_saved_by_user ? 'Removed from saved' : 'Saved');
+          }}
+          aria-label={post.is_saved_by_user ? 'Remove from saved' : 'Save post'}
+          aria-pressed={!!post.is_saved_by_user}
+          className={`transition-opacity hover:opacity-70 ${
+            post.is_saved_by_user ? 'text-[#F5B700]' : isDarkMode ? 'text-[#F5F5F5]' : 'text-black'
+          }`}
+        >
+          <Bookmark className={`w-[26px] h-[26px] stroke-[1.5] ${post.is_saved_by_user ? 'fill-[#F5B700]' : ''}`} />
         </button>
       </div>
 
@@ -265,6 +289,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
           {timeAgo(post.created_at)}
         </p>
       </div>
+      <PostActionsSheet post={post} open={actionsOpen} onClose={() => setActionsOpen(false)} />
     </article>
   );
 };

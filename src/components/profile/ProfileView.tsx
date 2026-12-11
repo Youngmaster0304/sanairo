@@ -1,28 +1,41 @@
 import React, { useRef, useState } from 'react';
-import { ArrowLeft, PlusSquare, Menu, Grid, UserSquare2, Zap, Target, BookOpen } from 'lucide-react';
+import { ArrowLeft, PlusSquare, Menu, Grid, Bookmark, Zap, Target, BookOpen } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useFeedPosts, useFocusStats } from '../../hooks/useSupabase';
+import { useFeedPosts, useFocusStats, useSavedPosts } from '../../hooks/useSupabase';
 import { uploadAvatar } from '../../lib/storage';
 import { useUIStore } from '../../stores/useUIStore';
+import { EditProfileModal } from './EditProfileModal';
+import { shareProfile } from '../../lib/share';
+import { videoPosterUrl } from '../../lib/feedMedia';
 
 export const ProfileView: React.FC = () => {
   const { user, signOut, updateProfile } = useAuthStore();
-  const { setComposerOpen, isDarkMode } = useUIStore();
+  const { setComposerOpen, isDarkMode, showToast } = useUIStore();
   const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-black';
   const inkSoft = isDarkMode ? 'text-[#9A9A9A]' : 'text-gray-500';
   const chip = isDarkMode ? 'bg-white/10 text-[#E5E5E5]' : 'bg-gray-100 text-gray-700';
   const buttonBg = isDarkMode ? 'bg-white/10 text-[#F5F5F5] hover:bg-white/15' : 'bg-gray-100 text-black hover:bg-gray-200';
   const hairline = isDarkMode ? 'border-white/10' : 'border-gray-200';
   const { data: posts = [] } = useFeedPosts();
+  const { data: savedPosts = [] } = useSavedPosts();
   const { data: stats } = useFocusStats();
   const completedSessionsToday = stats?.sessionsToday ?? 0;
   const streakDays = stats?.streakDays ?? 0;
-  const [activeTab, setActiveTab] = useState<'posts' | 'tagged'>('posts');
+  const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
+  const [editOpen, setEditOpen] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
 
   const myPosts = posts.filter((p) => p.author_id === user?.id);
+  const visiblePosts = activeTab === 'posts' ? myPosts : savedPosts;
+
+  const handleShareProfile = async () => {
+    if (!user) return;
+    const outcome = await shareProfile(user.username);
+    if (outcome === 'copied') showToast('Profile link copied');
+    else if (outcome === 'failed') showToast('Could not share your profile');
+  };
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -43,9 +56,9 @@ export const ProfileView: React.FC = () => {
   if (!user) return null;
 
   return (
-    <div className="bg-white min-h-screen pb-4">
+    <div className={`min-h-screen pb-4 ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}>
       {/* Profile Header */}
-      <div className="flex items-center justify-between px-4 py-3 bg-white">
+      <div className={`flex items-center justify-between px-4 py-3 ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}>
         <div className="flex items-center gap-3">
           <h2 className={`text-xl font-bold tracking-tight ${ink}`}>{user.username}</h2>
         </div>
@@ -155,10 +168,16 @@ export const ProfileView: React.FC = () => {
 
       {/* Action Buttons */}
       <div className="px-4 py-2 flex items-center gap-2">
-        <button className={`flex-1 font-semibold text-sm py-1.5 rounded-lg transition-colors ${buttonBg}`}>
+        <button
+          onClick={() => setEditOpen(true)}
+          className={`flex-1 font-semibold text-sm py-1.5 rounded-lg transition-colors ${buttonBg}`}
+        >
           Edit profile
         </button>
-        <button className={`flex-1 font-semibold text-sm py-1.5 rounded-lg transition-colors ${buttonBg}`}>
+        <button
+          onClick={handleShareProfile}
+          className={`flex-1 font-semibold text-sm py-1.5 rounded-lg transition-colors ${buttonBg}`}
+        >
           Share profile
         </button>
       </div>
@@ -208,26 +227,36 @@ export const ProfileView: React.FC = () => {
           <Grid className="w-[22px] h-[22px] stroke-[1.5]" />
         </button>
         <button
-          onClick={() => setActiveTab('tagged')}
+          onClick={() => setActiveTab('saved')}
+          aria-label="Saved posts"
           className={`flex-1 flex items-center justify-center py-3 border-b-2 ${
-            activeTab === 'tagged' ? (isDarkMode ? 'border-[#F5B700] text-[#F5B700]' : 'border-black text-black') : 'border-transparent text-gray-400'
+            activeTab === 'saved' ? (isDarkMode ? 'border-[#F5B700] text-[#F5B700]' : 'border-black text-black') : 'border-transparent text-gray-400'
           }`}
         >
-          <UserSquare2 className="w-[26px] h-[26px] stroke-[1.5]" />
+          <Bookmark className="w-[22px] h-[22px] stroke-[1.5]" />
         </button>
       </div>
 
       {/* Grid */}
       <div className="grid grid-cols-3 gap-0.5">
-        {myPosts.map((post) => (
+        {visiblePosts.map((post) => (
           <div key={post.id} className={`aspect-square overflow-hidden ${isDarkMode ? 'bg-white/5' : 'bg-gray-100'}`}>
             {post.media_url ? (
-              <img
-                src={post.media_url}
-                alt={post.caption || 'User post'}
-                loading="lazy"
-                className="w-full h-full object-cover"
-              />
+              post.media_type === 'video' ? (
+                <img
+                  src={videoPosterUrl(post.media_url || '') || post.media_url}
+                  alt={post.caption || 'User post'}
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <img
+                  src={post.media_url}
+                  alt={post.caption || 'User post'}
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+              )
             ) : (
               <div className={`w-full h-full flex items-center justify-center text-[11px] ${isDarkMode ? 'text-[#6E6E6E]' : 'text-gray-400'}`}>
                 {(post.caption || 'Post').slice(0, 40)}
@@ -235,12 +264,15 @@ export const ProfileView: React.FC = () => {
             )}
           </div>
         ))}
-        {myPosts.length === 0 && (
+        {visiblePosts.length === 0 && (
           <div className="col-span-3 py-16 text-center">
-            <p className="text-gray-400 text-sm">No posts yet</p>
+            <p className="text-gray-400 text-sm">
+              {activeTab === 'posts' ? 'No posts yet' : 'Saved posts you bookmark appear here'}
+            </p>
           </div>
         )}
       </div>
+      <EditProfileModal open={editOpen} onClose={() => setEditOpen(false)} />
     </div>
   );
 };

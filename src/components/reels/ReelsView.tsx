@@ -1,8 +1,11 @@
 ﻿import React, { useRef, useState } from 'react';
-import { Heart, MessageCircle, Volume2, VolumeX, Film } from 'lucide-react';
-import { useFeedPosts, useToggleLike } from '../../hooks/useSupabase';
+import { Heart, MessageCircle, Volume2, VolumeX, Film, Share2, Bookmark, MoreHorizontal } from 'lucide-react';
+import { useFeedPosts, useToggleLike, useToggleSave } from '../../hooks/useSupabase';
 import { Avatar } from '../ui/Avatar';
 import { BufferingOverlay, Spinner } from '../ui/Spinner';
+import { PostActionsSheet } from '../feed/PostActionsSheet';
+import { sharePost } from '../../lib/share';
+import { useUIStore } from '../../stores/useUIStore';
 import { PostWithAuthor } from '../../types';
 import { timeAgo } from '../../lib/time';
 
@@ -55,8 +58,11 @@ const ReelItem: React.FC<{
   onOpenComments: (postId: string) => void;
 }> = ({ post, onOpenComments }) => {
   const like = useToggleLike();
+  const toggleSave = useToggleSave();
+  const { showToast } = useUIStore();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const isVideo = post.media_type === 'video';
 
@@ -144,7 +150,44 @@ const ReelItem: React.FC<{
           <MessageCircle className="h-8 w-8" />
           <span className="text-[11px] font-semibold">{post.comment_count || 0}</span>
         </button>
+
+        <button
+          onClick={async () => {
+            const outcome = await sharePost(post);
+            if (outcome === 'copied') showToast('Link copied to clipboard');
+            else if (outcome === 'failed') showToast('Could not share this reel');
+          }}
+          aria-label="Share reel"
+          className="flex flex-col items-center gap-1"
+        >
+          <Share2 className="h-7 w-7" />
+          <span className="text-[11px] font-semibold">Share</span>
+        </button>
+
+        <button
+          onClick={() => {
+            toggleSave.mutate({ postId: post.id, isSaved: !!post.is_saved_by_user });
+            showToast(post.is_saved_by_user ? 'Removed from saved' : 'Saved');
+          }}
+          aria-label={post.is_saved_by_user ? 'Remove from saved' : 'Save reel'}
+          aria-pressed={!!post.is_saved_by_user}
+          className="flex flex-col items-center gap-1"
+        >
+          <Bookmark className={`h-7 w-7 ${post.is_saved_by_user ? 'fill-[#F5B700] text-[#F5B700]' : ''}`} />
+          <span className="text-[11px] font-semibold">Save</span>
+        </button>
+
+        <button
+          onClick={() => setActionsOpen(true)}
+          aria-label="More reel options"
+          className="flex flex-col items-center gap-1"
+        >
+          <MoreHorizontal className="h-7 w-7" />
+          <span className="text-[11px] font-semibold">More</span>
+        </button>
       </div>
+
+      <PostActionsSheet post={post} open={actionsOpen} onClose={() => setActionsOpen(false)} />
     </section>
   );
 };

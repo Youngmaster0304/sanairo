@@ -26,7 +26,7 @@ export const Avatar: React.FC<AvatarProps> = ({
     xl: 'w-20 h-20 text-lg',
   };
 
-  const defaultAvatar = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
+  const initial = (alt && alt !== 'Avatar' ? alt : 'S').slice(0, 1).toUpperCase();
 
   return (
     <div
@@ -47,14 +47,18 @@ export const Avatar: React.FC<AvatarProps> = ({
       <div
         className={`${sizes[size]} relative rounded-full overflow-hidden bg-[#1A1A1A] border border-white/10 flex items-center justify-center font-semibold text-[#F5B700]`}
       >
-        <img
-          src={src || defaultAvatar}
-          alt={alt}
-          className="w-full h-full object-cover"
-          onError={(e) => {
-            (e.target as HTMLImageElement).src = defaultAvatar;
-          }}
-        />
+        {src ? (
+          <img
+            src={src}
+            alt={alt}
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display = 'none';
+            }}
+          />
+        ) : (
+          <span className="text-[#F5B700]">{initial}</span>
+        )}
       </div>
 
       {/* Streak Badge */}

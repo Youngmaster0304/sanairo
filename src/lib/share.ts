@@ -104,6 +104,32 @@ export async function sharePost(post: ShareablePost): Promise<ShareOutcome> {
   return copied ? 'copied' : 'failed';
 }
 
+/** Share a profile: the link opens the app, the text names the account. */
+export async function shareProfile(username: string): Promise<ShareOutcome> {
+  const url = `${publicAppUrl()}/?u=${encodeURIComponent(username)}`;
+  const text = `Follow @${username} on Sanairo`;
+
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const { Share } = await import('@capacitor/share');
+      await Share.share({ title: 'Sanairo', text, url, dialogTitle: 'Share profile' });
+      return 'shared';
+    } catch (err) {
+      if (/cancel/i.test(String((err as Error)?.message || err))) return 'shared';
+    }
+  } else if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: 'Sanairo', text, url });
+      return 'shared';
+    } catch (err) {
+      if (/abort|cancel/i.test(String((err as Error)?.name || err))) return 'shared';
+    }
+  }
+
+  const copied = await copyToClipboard(`${text}\n${url}`);
+  return copied ? 'copied' : 'failed';
+}
+
 /** Explicit "copy link" action, used where a share sheet is not appropriate. */
 export async function copyPostLink(postId: string): Promise<boolean> {
   return copyToClipboard(postWebLink(postId));

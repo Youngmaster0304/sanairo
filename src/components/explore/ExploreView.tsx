@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
-import { Search, Users, Calendar, BookOpen, Check, MapPin, Clock, Play, CheckCircle2 } from 'lucide-react';
+import { Search, Users, Calendar, BookOpen, Check, CheckCircle2, Plus, Ticket } from 'lucide-react';
 import {
   useCommunities,
   useEvents,
   useCourses,
   useToggleJoinCommunity,
-  useToggleRSVP,
   useLessons,
   useCompleteLesson,
 } from '../../hooks/useSupabase';
 import { useUIStore } from '../../stores/useUIStore';
-import { CourseWithLessons } from '../../types';
-import { formatEventTime } from '../../lib/time';
+import { CourseWithLessons, CommunityWithMemberCount, EventWithRSVP } from '../../types';
+import { EventCard } from '../events/EventCard';
+import { EventDetailModal } from '../events/EventDetailModal';
+import { CreateEventModal } from '../events/CreateEventModal';
+import { CreateCommunityModal } from '../communities/CreateCommunityModal';
+import { CommunityDetailModal } from '../communities/CommunityDetailModal';
 import { Button } from '../ui/Button';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { GridSkeleton, ListSkeleton } from '../ui/Skeletons';
@@ -23,12 +26,16 @@ export const ExploreView: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<SubTab>('communities');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCourse, setSelectedCourse] = useState<CourseWithLessons | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<EventWithRSVP | null>(null);
+  const [selectedCommunity, setSelectedCommunity] = useState<CommunityWithMemberCount | null>(null);
+  const [createEventOpen, setCreateEventOpen] = useState(false);
+  const [createCommunityOpen, setCreateCommunityOpen] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<string>('All');
 
   const { data: communities = [], isLoading: loadingCommunities } = useCommunities();
   const { data: events = [], isLoading: loadingEvents } = useEvents();
   const { data: courses = [], isLoading: loadingCourses } = useCourses();
   const toggleJoin = useToggleJoinCommunity();
-  const toggleRSVP = useToggleRSVP();
   const { data: lessons = [] } = useLessons(selectedCourse?.id ?? null);
   const completeLesson = useCompleteLesson();
 
@@ -44,14 +51,19 @@ export const ExploreView: React.FC = () => {
   const cardBg = isDarkMode ? 'bg-[#1A1A1A]' : 'bg-gray-50';
   const border = isDarkMode ? 'border-white/10' : 'border-gray-200';
 
+  const categories = ['All', ...Array.from(new Set(communities.map((c) => c.category).filter(Boolean) as string[]))];
   const filteredCommunities = communities.filter(c =>
-    c.name.toLowerCase().includes(searchQuery.toLowerCase())
+    c.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+    (categoryFilter === 'All' || c.category === categoryFilter)
   );
+  const myCommunities = filteredCommunities.filter((c) => c.is_joined);
 
   const filteredEvents = events.filter(e =>
     e.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const upcomingEvents = filteredEvents.filter((e) => !e.starts_at || new Date(e.starts_at).getTime() >= Date.now() - 24 * 60 * 60 * 1000);
+  const myTickets = filteredEvents.filter((e) => !!e.my_ticket);
   const filteredCourses = courses.filter(c =>
     c.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -99,127 +111,101 @@ export const ExploreView: React.FC = () => {
       <div className="px-4">
         {/* Communities */}
         {activeSubTab === 'communities' && (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <div>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {categories.map((cat) => (
+                  <button key={cat} type="button" onClick={() => setCategoryFilter(cat)} className={`rounded-full px-3 py-1 text-[11px] font-bold ${categoryFilter === cat ? 'bg-[#F5B700] text-[#0D0D0D]' : isDarkMode ? 'bg-white/10 text-[#B9B9B9]' : 'bg-gray-100 text-gray-600'}`}>{cat}</button>
+                ))}
+              </div>
+              <button type="button" onClick={() => setCreateCommunityOpen(true)} className="flex shrink-0 items-center gap-1 rounded-full bg-[#F5B700] px-3 py-1.5 text-xs font-bold text-[#0D0D0D]"><Plus className="h-3.5 w-3.5" /> New group</button>
+            </div>
+
+            {myCommunities.length > 0 && (
+              <p className={`mb-2 text-[11px] font-bold uppercase tracking-wider ${textSec}`}>Your groups · {myCommunities.length}</p>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {loadingCommunities ? (
               <div className="col-span-2 lg:col-span-3">
                 <GridSkeleton cols="grid-cols-2 lg:grid-cols-3" count={4} />
               </div>
             ) : filteredCommunities.length === 0 ? (
-              <div className="col-span-2 py-12 text-center">
+              <div className="col-span-2 py-12 text-center lg:col-span-3">
+                <Users className={`mx-auto mb-2 h-8 w-8 ${textSec}`} />
                 <p className={textSec}>No communities found</p>
+                <button type="button" onClick={() => setCreateCommunityOpen(true)} className="mt-3 rounded-full bg-[#F5B700] px-4 py-2 text-xs font-bold text-[#0D0D0D]">Create the first group</button>
               </div>
             ) : (
               filteredCommunities.map((c) => (
                 <div
                   key={c.id}
-                  className={`${cardBg} border ${border} rounded-card overflow-hidden flex flex-col justify-between group hover:border-[#F5B700]/30 transition-all shadow-md`}
+                  onClick={() => setSelectedCommunity(c)}
+                  className={`${cardBg} border ${border} rounded-card overflow-hidden flex flex-col justify-between group hover:border-[#F5B700]/30 transition-all shadow-md cursor-pointer`}
                 >
                   <div className="relative h-28 w-full overflow-hidden">
-                    <img
-                      src={c.cover_url || 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=600&q=80'}
-                      alt={c.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
+                    {c.cover_url ? (
+                      <img src={c.cover_url} alt={c.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#F5B700]/60 via-[#FF2E88]/40 to-[#7A5CFF]/50"><Users className="h-8 w-8 text-white/80" /></div>
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                    <span className="absolute top-2 right-2 text-[10px] uppercase font-bold tracking-wider bg-black/60 backdrop-blur-sm text-[#F5B700] px-2 py-0.5 rounded-full border border-white/10">
-                      {c.category}
-                    </span>
+                    {c.category && <span className="absolute top-2 right-2 text-[10px] uppercase font-bold tracking-wider bg-black/60 backdrop-blur-sm text-[#F5B700] px-2 py-0.5 rounded-full border border-white/10">{c.category}</span>}
+                    {c.is_joined && <span className="absolute bottom-2 left-2 rounded-full bg-[#F5B700] px-2 py-0.5 text-[10px] font-bold text-[#0D0D0D]">Member</span>}
                   </div>
-
                   <div className="p-3 flex-1 flex flex-col justify-between">
                     <div>
-                      <h4 className={`text-sm font-bold font-display line-clamp-1 group-hover:text-[#F5B700] transition-colors ${text}`}>
-                        {c.name}
-                      </h4>
-                      <p className={`text-[11px] mt-1 line-clamp-2 leading-relaxed ${textSec}`}>
-                        {c.description}
-                      </p>
+                      <h4 className={`text-sm font-bold font-display line-clamp-1 group-hover:text-[#F5B700] transition-colors ${text}`}>{c.name}</h4>
+                      <p className={`text-[11px] mt-1 line-clamp-2 leading-relaxed ${textSec}`}>{c.description || 'A Sanairo community group.'}</p>
                     </div>
-
                     <div className={`mt-3 pt-2 border-t ${border} flex items-center justify-between`}>
-                      <div className={`flex items-center gap-1 text-[11px] ${textSec}`}>
-                        <Users className="w-3.5 h-3.5 text-[#F5B700]" />
-                        <span>{c.member_count} members</span>
-                      </div>
-
-                      <Button
-                        variant={c.is_joined ? 'surface' : 'gold'}
-                        size="sm"
-                        onClick={() => toggleJoin.mutate({ communityId: c.id, isJoined: !!c.is_joined })}
-                        className="py-1 px-2.5 text-xs"
-                      >
-                        {c.is_joined ? (
-                          <>
-                            <Check className="w-3 h-3 text-[#3DDC84]" />
-                            <span>Joined</span>
-                          </>
-                        ) : (
-                          <span>Join</span>
-                        )}
+                      <div className={`flex items-center gap-1 text-[11px] ${textSec}`}><Users className="w-3.5 h-3.5 text-[#F5B700]" /><span className="whitespace-nowrap">{c.member_count} members</span></div>
+                      <Button variant={c.is_joined ? 'surface' : 'gold'} size="sm" onClick={(e) => { e.stopPropagation(); toggleJoin.mutate({ communityId: c.id, isJoined: !!c.is_joined }); }} className="py-1 px-2.5 text-xs">
+                        {c.is_joined ? (<><Check className="w-3 h-3 text-[#3DDC84]" /><span>Joined</span></>) : (<span>Join</span>)}
                       </Button>
                     </div>
                   </div>
                 </div>
               ))
             )}
+            </div>
           </div>
         )}
 
-        {/* Events */}
         {activeSubTab === 'events' && (
-          <div className="space-y-3">
+          <div>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className={`text-xs ${textSec}`}>Free tickets with a QR pass at the door.</p>
+              <button type="button" onClick={() => setCreateEventOpen(true)} className="flex shrink-0 items-center gap-1 rounded-full bg-[#F5B700] px-3 py-1.5 text-xs font-bold text-[#0D0D0D]"><Plus className="h-3.5 w-3.5" /> Host event</button>
+            </div>
+
             {loadingEvents ? (
               <ListSkeleton rows={3} />
             ) : filteredEvents.length === 0 ? (
               <div className="py-12 text-center">
+                <Calendar className={`mx-auto mb-2 h-8 w-8 ${textSec}`} />
                 <p className={textSec}>No events found</p>
+                <button type="button" onClick={() => setCreateEventOpen(true)} className="mt-3 rounded-full bg-[#F5B700] px-4 py-2 text-xs font-bold text-[#0D0D0D]">Host the first event</button>
               </div>
             ) : (
-              filteredEvents.map((e) => (
-                <div
-                  key={e.id}
-                  className={`${cardBg} border ${border} rounded-card p-4 hover:border-[#F5B700]/30 transition-all`}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <h4 className={`text-sm font-bold font-display ${text}`}>{e.title}</h4>
-                      <p className={`text-[11px] mt-1 line-clamp-2 ${textSec}`}>{e.description}</p>
-
-                      <div className="flex items-center gap-3 mt-2">
-                        <div className={`flex items-center gap-1 text-[11px] ${textSec}`}>
-                          <Clock className="w-3 h-3 text-[#F5B700]" />
-                          <span>{formatEventTime(e.starts_at)}</span>
-                        </div>
-                        <div className={`flex items-center gap-1 text-[11px] ${textSec}`}>
-                          <MapPin className="w-3 h-3 text-[#FF2E88]" />
-                          <span>{e.is_online ? 'Online' : e.location}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col items-end gap-2 ml-3">
-                      <span className={`text-[10px] font-bold ${textSec}`}>
-                        {e.rsvp_count} going
-                      </span>
-                      <Button
-                        variant={e.user_rsvp === 'going' ? 'gold' : 'outline'}
-                        size="sm"
-                        className="py-1 px-2.5 text-xs"
-                        onClick={() =>
-                          toggleRSVP.mutate({ eventId: e.id, isGoing: e.user_rsvp === 'going' })
-                        }
-                      >
-                        {e.user_rsvp === 'going' ? 'Going' : 'RSVP'}
-                      </Button>
-                    </div>
+              <div className="space-y-4">
+                {myTickets.length > 0 && (
+                  <section>
+                    <p className={`mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${textSec}`}><Ticket className="h-3.5 w-3.5 text-[#F5B700]" /> Your tickets · {myTickets.length}</p>
+                    <div className="space-y-2">{myTickets.map((e) => <EventCard key={e.id} event={e} onOpen={() => setSelectedEvent(e)} />)}</div>
+                  </section>
+                )}
+                <section>
+                  <p className={`mb-2 text-[11px] font-bold uppercase tracking-wider ${textSec}`}>Upcoming</p>
+                  <div className="space-y-2">
+                    {(upcomingEvents.length ? upcomingEvents : filteredEvents).map((e) => <EventCard key={e.id} event={e} onOpen={() => setSelectedEvent(e)} />)}
                   </div>
-                </div>
-              ))
+                </section>
+              </div>
             )}
           </div>
         )}
 
-        {/* Courses */}
         {activeSubTab === 'courses' && (
           <div className="space-y-3">
             {loadingCourses ? (
@@ -350,6 +336,22 @@ export const ExploreView: React.FC = () => {
           </div>
         )}
       </BottomSheetModal>
+
+      {selectedEvent && (
+        <EventDetailModal
+          event={events.find((e) => e.id === selectedEvent.id) || selectedEvent}
+          onClose={() => setSelectedEvent(null)}
+        />
+      )}
+      {selectedCommunity && (
+        <CommunityDetailModal
+          community={communities.find((c) => c.id === selectedCommunity.id) || selectedCommunity}
+          onClose={() => setSelectedCommunity(null)}
+          onOpenEvent={(e) => setSelectedEvent(e)}
+        />
+      )}
+      {createEventOpen && <CreateEventModal onClose={() => setCreateEventOpen(false)} />}
+      {createCommunityOpen && <CreateCommunityModal onClose={() => setCreateCommunityOpen(false)} />}
     </div>
   );
 };

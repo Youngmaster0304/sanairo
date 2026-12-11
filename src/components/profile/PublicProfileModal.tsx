@@ -1,0 +1,166 @@
+import React from 'react';
+import { ArrowLeft, Share2, Lock } from 'lucide-react';
+import { useUIStore } from '../../stores/useUIStore';
+import { useAuthStore } from '../../stores/useAuthStore';
+import {
+  useFollowState,
+  useProfileByUsername,
+  usePublicPosts,
+  useToggleFollow,
+} from '../../hooks/useSupabase';
+import { shareProfile } from '../../lib/share';
+import { videoPosterUrl } from '../../lib/feedMedia';
+import { Spinner } from '../ui/Spinner';
+import { GridSkeleton } from '../ui/Skeletons';
+
+/**
+ * A profile opened from a shared link (`?u=<username>`).
+ *
+ * "Share profile" used to copy a link whose `?u=` was ignored, so the recipient
+ * landed on their own feed. This is the read-only counterpart: who the person
+ * is, what they post, and a Follow button.
+ */
+interface PublicProfileModalProps {
+  username: string;
+  onClose: () => void;
+}
+
+export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username, onClose }) => {
+  const { isDarkMode, showToast } = useUIStore();
+  const me = useAuthStore((s) => s.user);
+  const { data: profile, isLoading } = useProfileByUsername(username);
+  const { data: posts = [] } = usePublicPosts(profile?.id);
+  const { data: followState } = useFollowState(profile?.id);
+  const toggleFollow = useToggleFollow();
+
+  const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-black';
+  const soft = isDarkMode ? 'text-[#9A9A9A]' : 'text-gray-500';
+  const hairline = isDarkMode ? 'border-white/10' : 'border-gray-200';
+  const panel = isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white';
+
+  const isMe = !!me && profile?.id === me.id;
+
+  return (
+    <div className="fixed inset-0 z-[70] flex flex-col bg-black/70 md:items-center md:justify-center md:p-6">
+      <div
+        className={`flex h-full w-full flex-col overflow-hidden md:h-auto md:max-h-[90vh] md:w-[460px] md:rounded-2xl md:border md:shadow-2xl ${panel} ${hairline}`}
+      >
+        <div className={`flex items-center justify-between border-b px-3 py-3 ${hairline}`}>
+          <button type="button" onClick={onClose} aria-label="Close profile" className={`rounded-full p-1 ${ink}`}>
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <p className={`text-sm font-semibold ${ink}`}>@{proxyUsername(username)}</p>
+          <button
+            type="button"
+            aria-label="Share this profile"
+            onClick={async () => {
+              const outcome = await shareProfile(username);
+              if (outcome === 'copied') showToast('Profile link copied');
+              else if (outcome === 'failed') showToast('Could not share this profile');
+            }}
+            className={`rounded-full p-1 ${ink}`}
+          >
+            <Share2 className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto no-scrollbar">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-16">
+              <Spinner size={30} className={ink} label="Loading profile" />
+            </div>
+          ) : !profile ? (
+            <div className="flex flex-col items-center gap-3 px-8 py-20 text-center">
+              <Lock className={`h-8 w-8 ${soft}`} />
+              <p className={`text-sm font-semibold ${ink}`}>This account is not available</p>
+              <p className={`text-xs ${soft}`}>The username in this link no longer exists.</p>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-4 px-4 py-4">
+                <div className={`h-[76px] w-[76px] shrink-0 overflow-hidden rounded-full ${isDarkMode ? 'bg-[#1A1A1A]' : 'bg-gray-200'}`}>
+                  {profile.avatar_url ? (
+                    <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className={`flex h-full w-full items-center justify-center text-2xl font-bold ${ink}`}>
+                      {(profile.username || 'S').slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className={`truncate text-base font-bold ${ink}`}>{profile.username}</p>
+                  <p className={`truncate text-xs ${soft}`}>{profile.display_name || 'Sanairo Member'}</p>
+                  <div className={`mt-1.5 flex gap-4 text-xs ${soft}`}>
+                    <span>
+                      <span className={`font-semibold ${ink}`}>{posts.length}</span> posts
+                    </span>
+                    <span>
+                      <span className={`font-semibold ${ink}`}>{followState?.followers ?? 0}</span> followers
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {profile.bio && <p className={`px-4 pb-3 text-sm leading-relaxed ${ink}`}>{profile.bio}</p>}
+
+              {!isMe && (
+                <div className="px-4 pb-4">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      toggleFollow.mutate(
+                        { authorId: profile.id, isFollowing: !!followState?.isFollowing },
+                        {
+                          onSuccess: () =>
+                            showToast(followState?.isFollowing ? 'Unfollowed' : `Following @${profile.username}`),
+                          onError: () => showToast('Could not update follow. Try again.'),
+                        }
+                      )
+                    }
+                    className={`w-full rounded-xl py-2.5 text-sm font-bold transition-colors ${
+                      followState?.isFollowing
+                        ? isDarkMode
+                          ? 'bg-white/10 text-[#F5F5F5]'
+                          : 'bg-gray-100 text-black'
+                        : 'bg-[#F5B700] text-[#0D0D0D]'
+                    }`}
+                  >
+                    {followState?.isFollowing ? 'Following' : 'Follow'}
+                  </button>
+                </div>
+              )}
+
+              {posts.length === 0 ? (
+                <p className={`px-4 py-12 text-center text-sm ${soft}`}>No posts yet</p>
+              ) : (
+                <div className="grid grid-cols-3 gap-0.5">
+                  {posts.map((post) => (
+                    <div key={post.id} className={`aspect-square overflow-hidden ${isDarkMode ? 'bg-white/5' : 'bg-gray-100'}`}>
+                      {post.media_url ? (
+                        <img
+                          src={post.media_type === 'video' ? videoPosterUrl(post.media_url) || post.media_url : post.media_url}
+                          alt={post.caption || 'Post'}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className={`flex h-full w-full items-center justify-center px-1 text-center text-[10px] ${soft}`}>
+                          {(post.caption || 'Post').slice(0, 40)}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/** Strip a leading @ so either form works in a shared link. */
+function proxyUsername(raw: string): string {
+  return raw.replace(/^@+/, '');
+}
