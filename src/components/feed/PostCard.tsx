@@ -18,9 +18,7 @@ interface PostCardProps {
 // Session-wide sound choice for feed videos: once the user unmutes one video
 // (a tap = user activation), later feed videos may start with sound. Autoplay
 // still falls back to muted when the browser rejects unmuted playback.
-let feedSoundOn = (() => {
-  try { return localStorage.getItem('sanairo.reelsSound') === '1'; } catch { return false; }
-})();
+let feedSoundOn = false;
 
 const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
   const toggleLike = useToggleLike();
@@ -67,6 +65,18 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
       setTimeout(() => setShowHeartPop(false), 800);
     }
     setLastTap(now);
+  };
+
+  const handleMuteToggle = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const el = videoRef.current;
+    if (!el) return;
+    const next = !isMuted;
+    el.muted = next;
+    setIsMuted(next);
+    feedSoundOn = !next;
+    try { localStorage.setItem('sanairo.reelsSound', next ? '0' : '1'); } catch { /* private mode */ }
+    if (!next) el.play().catch(() => {});
   };
 
   const handleShare = async () => {
@@ -215,7 +225,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
           ref={mediaWrapRef}
           onClick={handleDoubleTap}
           className="relative -mx-4 aspect-[4/5] cursor-pointer select-none overflow-hidden bg-black lg:mx-0"
-          style={!isCarousel && !isVideo && imgAspect ? { aspectRatio: String(imgAspect) } : undefined}
+          style={!isCarousel && imgAspect ? { aspectRatio: String(imgAspect) } : undefined}
         >
           {mediaFailed ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#111111] px-6 text-center">
@@ -304,6 +314,13 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                 onWaiting={() => setIsBuffering(true)}
                 onPlaying={() => setIsBuffering(false)}
                 onCanPlay={() => setIsBuffering(false)}
+                onLoadedMetadata={(e) => {
+                  const t = e.currentTarget;
+                  if (t.videoWidth > 0 && t.videoHeight > 0) {
+                    const ratio = t.videoWidth / t.videoHeight;
+                    setImgAspect(Math.min(1.91, Math.max(0.5, ratio)));
+                  }
+                }}
               />
               <BufferingOverlay show={isBuffering} />
               {/* Tap to open in Reels (delayed so double-tap-to-like can win) */}
@@ -315,25 +332,19 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                 className="absolute inset-0 flex h-full w-full items-center justify-center"
               />
               {isMuted && (
-                <span className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm">
-                  <VolumeX className="h-3.5 w-3.5" /> Tap for sound
-                </span>
+                <button
+                  type="button"
+                  onClick={handleMuteToggle}
+                  aria-label="Unmute video"
+                  className="ripple-host absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3.5 py-2 text-[11px] font-semibold text-white backdrop-blur-sm"
+                >
+                  <VolumeX className="h-4 w-4" /> Tap for sound
+                </button>
               )}
               <button
                 type="button"
                 aria-label={isMuted ? 'Unmute video' : 'Mute video'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const el = videoRef.current;
-                  if (el) {
-                    const next = !isMuted;
-                    el.muted = next;
-                    setIsMuted(next);
-                    feedSoundOn = !next;
-                    try { localStorage.setItem('sanairo.reelsSound', next ? '0' : '1'); } catch { /* private mode */ }
-                    if (!next) el.play().catch(() => {});
-                  }
-                }}
+                onClick={handleMuteToggle}
                 className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm"
               >
                 {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -353,7 +364,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                   const t = e.currentTarget;
                   if (t.naturalWidth > 0 && t.naturalHeight > 0) {
                     const ratio = t.naturalWidth / t.naturalHeight;
-                    setImgAspect(Math.min(1.91, Math.max(0.8, ratio)));
+                    setImgAspect(Math.min(1.91, Math.max(0.5, ratio)));
                   }
                 }}
                 onError={() => setMediaFailed(true)}

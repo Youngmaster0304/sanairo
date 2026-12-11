@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Trash2, LogOut, ChevronLeft, ExternalLink } from 'lucide-react';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { useUIStore } from '../../stores/useUIStore';
@@ -25,6 +25,15 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({ open, onClose }) => 
   const { isDarkMode, showToast } = useUIStore();
   const signOut = useAuthStore((s) => s.signOut);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [appVersion, setAppVersion] = useState('1.5.2');
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    import('@capacitor/app')
+      .then((m) => m.App.getInfo())
+      .then((info) => setAppVersion(info.version))
+      .catch(() => {});
+  }, []);
   const [deleting, setDeleting] = useState(false);
 
   const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-black';
@@ -88,6 +97,7 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({ open, onClose }) => 
             <Trash2 className="h-5 w-5 shrink-0" />
             <span className="flex-1">Delete account</span>
           </button>
+          <p className={`pt-3 text-center text-[11px] ${soft}`}>Sanairo v{appVersion}</p>
         </div>
       ) : (
         <div className="flex flex-col">

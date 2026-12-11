@@ -135,7 +135,7 @@ serve(async (req: Request): Promise<Response> => {
     // Incoming compression: applied by Cloudinary as the asset is stored, so
     // the kept copy is the small one (no separate original to pay storage for).
     if (purpose === "post" && contentType.startsWith("video/")) {
-      fields.transformation = "w_1080,q_auto:good";
+      fields.transformation = "w_1080,q_auto:good,a_auto";
       fields.format = "mp4";
     } else if (purpose === "post" && contentType.startsWith("image/") && contentType !== "image/gif") {
       fields.transformation = "w_2048,q_auto:good";

@@ -27,6 +27,6 @@ export function videoPlaybackUrl(mediaUrl: string): string {
   const match = mediaUrl.match(/^(https:\/\/res\.cloudinary\.com\/[^/]+)\/video\/upload\/(.+)$/);
   if (!match) return mediaUrl;
   const [, root, rest] = match;
-  if (/(^|\/)f_(mp4|auto|webm)(,|\/|$)/.test(rest)) return mediaUrl;
-  return `${root}/video/upload/f_mp4,q_auto/${rest}`;
+  if (/(^|\/|,)(a_auto|f_(mp4|auto|webm))/.test(rest)) return mediaUrl;
+  return `${root}/video/upload/a_auto,f_mp4,q_auto/${rest}`;
 }

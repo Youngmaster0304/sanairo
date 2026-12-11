@@ -176,7 +176,7 @@ async function uploadViaCloudinaryUnsigned(file: File, purpose: UploadPurpose): 
     // the plain upload instead of failing the whole post.
     const compressed: Record<string, string> =
       purpose === 'post' && resourceType === 'video'
-        ? { transformation: 'w_1080,q_auto:good', format: 'mp4' }
+        ? { transformation: 'w_1080,q_auto:good,a_auto', format: 'mp4' }
         : purpose === 'post' && type !== 'image/gif'
           ? { transformation: 'w_2048,q_auto:good' }
           : purpose === 'avatar'
