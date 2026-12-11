@@ -192,6 +192,34 @@ async function uploadViaCloudinaryUnsigned(file: File, purpose: UploadPurpose): 
 }
 
 /**
+ * Re-encode JPEGs with their EXIF orientation baked in. Phone cameras store
+ * rotated pixels + an orientation flag; some viewers (and the CDN) drop the
+ * flag, so photos arrived sideways. Decoding with from-image and drawing to
+ * canvas produces upright pixels (and strips location metadata). Any failure
+ * falls back to the original file.
+ */
+async function normalizeImageOrientation(file: File): Promise<File> {
+  const type = (file.type || '').toLowerCase();
+  if (type !== 'image/jpeg' && type !== 'image/jpg') return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions);
+    if (!bitmap || bitmap.width === 0) return file;
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close?.();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
+/**
  * Upload post media (image/video, ≤ 50MiB) and return its public URL.
  * Throws with a user-safe message on failure.
  */
@@ -199,6 +227,7 @@ export async function uploadPostMedia(file: File, userId: string): Promise<strin
   if (file.size > 50 * 1024 * 1024) {
     throw new Error('File is too large. Maximum size is 50MB.');
   }
+  file = await normalizeImageOrientation(file);
 
   if (STORAGE_BACKEND === 'cloudinary') {
     const url = (await uploadViaCloudinary(file, 'post')) || (await uploadViaCloudinaryUnsigned(file, 'post'));
@@ -223,6 +252,7 @@ export async function uploadAvatar(file: File, userId: string): Promise<string> 
   if (file.size > 5 * 1024 * 1024) {
     throw new Error('Avatar must be 5MB or smaller.');
   }
+  file = await normalizeImageOrientation(file);
 
   if (STORAGE_BACKEND === 'cloudinary') {
     // Cloudinary avatar public_id is stable (avatar, overwritten in place), so

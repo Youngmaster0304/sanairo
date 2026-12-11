@@ -54,7 +54,7 @@ export const HabitNudgeModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-lg bg-[#161616] border-t-2 border-[#F5B700] rounded-t-[24px] p-6 shadow-2xl animate-slideUp relative">
+      <div className="w-full max-w-lg bg-[#161616] border-t-2 border-[#0095F6] rounded-t-[24px] p-6 shadow-2xl animate-slideUp relative">
         <button
           onClick={() => respondAndClose('dismissed')}
           className="absolute top-4 right-4 text-[#9A9A9A] hover:text-white p-1 rounded-full"
@@ -62,7 +62,7 @@ export const HabitNudgeModal: React.FC = () => {
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-2 mb-2 text-[#F5B700]">
+        <div className="flex items-center gap-2 mb-2 text-[#0095F6]">
           <Wind className="w-5 h-5 animate-pulse" />
           <span className="text-xs font-bold uppercase tracking-wider font-display">
             Gentle Habit Nudge
@@ -80,11 +80,11 @@ export const HabitNudgeModal: React.FC = () => {
         {/* Interactive Breathing Ring */}
         <div className="my-6 p-6 rounded-2xl bg-[#1A1A1A] border border-white/5 flex flex-col items-center justify-center relative overflow-hidden">
           <div
-            className={`w-24 h-24 rounded-full bg-gradient-to-tr from-[#F5B700]/30 to-[#FF2E88]/30 flex items-center justify-center transition-all duration-1000 ${
+            className={`w-24 h-24 rounded-full bg-gradient-to-tr from-[#0095F6]/30 to-[#FF2E88]/30 flex items-center justify-center transition-all duration-1000 ${
               breathingPhase === 'Inhale' ? 'scale-125 gold-glow' : breathingPhase === 'Hold' ? 'scale-125 pink-glow' : 'scale-90'
             }`}
           >
-            <div className="w-16 h-16 rounded-full bg-[#161616] flex items-center justify-center text-sm font-bold text-[#F5B700] font-mono">
+            <div className="w-16 h-16 rounded-full bg-[#161616] flex items-center justify-center text-sm font-bold text-[#0095F6] font-mono">
               {breathingPhase}
             </div>
           </div>

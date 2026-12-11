@@ -47,7 +47,7 @@ export const CreateCommunityModal: React.FC<{ onClose: () => void }> = ({ onClos
     <div className="fixed inset-0 z-[78] flex items-end justify-center bg-black/70 md:items-center md:p-6">
       <div className={`flex max-h-[92vh] w-full max-w-[520px] flex-col overflow-hidden rounded-t-3xl md:rounded-3xl ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}>
         <div className={`flex shrink-0 items-center justify-between border-b px-4 py-3 ${hairline}`}>
-          <p className={`flex items-center gap-2 text-sm font-bold ${ink}`}><Users className="h-4 w-4 text-[#F5B700]" /> New community</p>
+          <p className={`flex items-center gap-2 text-sm font-bold ${ink}`}><Users className="h-4 w-4 text-[#0095F6]" /> New community</p>
           <button type="button" onClick={onClose} aria-label="Close" className={`rounded-full p-1 ${soft}`}><X className="h-5 w-5" /></button>
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-4">
@@ -59,15 +59,15 @@ export const CreateCommunityModal: React.FC<{ onClose: () => void }> = ({ onClos
           <input ref={fileRef} type="file" accept="image/*" onChange={onPickCover} className="hidden" aria-label="Community cover" />
           <label className="mt-4 flex flex-col gap-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#9A9A9A]">Name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Early Birds Study Circle" className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`} />
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Early Birds Study Circle" className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`} />
           </label>
           <label className="mt-3 flex flex-col gap-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#9A9A9A]">What is this group for?</span>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={300} placeholder="Who it is for and what happens inside." className={`w-full resize-none rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`} />
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={300} placeholder="Who it is for and what happens inside." className={`w-full resize-none rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`} />
           </label>
           <label className="mt-3 flex flex-col gap-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#9A9A9A]">Category</span>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ colorScheme: isDarkMode ? 'dark' : 'light' }} className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}>
+            <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ colorScheme: isDarkMode ? 'dark' : 'light' }} className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`}>
               {CATEGORIES.map((c) => <option key={c} value={c} className={isDarkMode ? 'bg-[#1A1A1A] text-white' : 'bg-white text-black'}>{c}</option>)}
             </select>
           </label>
@@ -75,7 +75,7 @@ export const CreateCommunityModal: React.FC<{ onClose: () => void }> = ({ onClos
         </div>
         <div className={`flex shrink-0 gap-2 border-t px-4 py-3 ${hairline}`}>
           <button type="button" onClick={onClose} className={`flex-1 rounded-xl py-3 text-sm font-semibold ${isDarkMode ? 'bg-white/10 text-[#F5F5F5]' : 'bg-gray-100 text-black'}`}>Cancel</button>
-          <button type="button" onClick={submit} disabled={createCommunity.isPending || uploading} className="flex-1 rounded-xl bg-[#F5B700] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50">{createCommunity.isPending ? 'Creating…' : 'Create community'}</button>
+          <button type="button" onClick={submit} disabled={createCommunity.isPending || uploading} className="flex-1 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50">{createCommunity.isPending ? 'Creating…' : 'Create community'}</button>
         </div>
       </div>
     </div>

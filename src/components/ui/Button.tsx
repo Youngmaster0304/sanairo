@@ -22,7 +22,7 @@ export const Button: React.FC<ButtonProps> = ({
   const variants = {
     gold: 'bg-[#0095F6] text-white hover:bg-[#1877F2] font-semibold',
     pink: 'bg-[#FF2E88] text-white hover:bg-[#ff4999] font-semibold pink-glow',
-    outline: 'border border-[#F5B700] text-[#F5B700] hover:bg-[#F5B700]/10',
+    outline: 'border border-[#0095F6] text-[#0095F6] hover:bg-[#0095F6]/10',
     ghost: 'text-[#F5F5F5] hover:bg-[#1A1A1A]',
     surface: 'bg-[#1A1A1A] text-[#F5F5F5] hover:bg-[#262626] border border-white/5',
   };

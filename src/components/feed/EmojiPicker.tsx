@@ -92,7 +92,7 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onPickEmoji, onPickGif
           <button
             type="button"
             onClick={() => setTab('emoji')}
-            className={`px-3 py-1 rounded-full text-[11px] font-bold ${tab === 'emoji' ? 'bg-[#F5B700] text-[#0D0D0D]' : 'text-[#9A9A9A]'}`}
+            className={`px-3 py-1 rounded-full text-[11px] font-bold ${tab === 'emoji' ? 'bg-[#0095F6] text-white' : 'text-[#9A9A9A]'}`}
           >
             Emoji
           </button>
@@ -100,7 +100,7 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onPickEmoji, onPickGif
             <button
               type="button"
               onClick={() => setTab('gif')}
-              className={`px-3 py-1 rounded-full text-[11px] font-bold ${tab === 'gif' ? 'bg-[#F5B700] text-[#0D0D0D]' : 'text-[#9A9A9A]'}`}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold ${tab === 'gif' ? 'bg-[#0095F6] text-white' : 'text-[#9A9A9A]'}`}
             >
               GIF
             </button>

@@ -86,7 +86,7 @@ export const TimerRing: React.FC = () => {
             onClick={() => setMode(m.id)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
               mode === m.id
-                ? 'bg-[#F5B700] text-[#0D0D0D] font-bold shadow-md'
+                ? 'bg-[#0095F6] text-white font-bold shadow-md'
                 : 'text-[#9A9A9A] hover:text-white'
             }`}
           >
@@ -114,7 +114,7 @@ export const TimerRing: React.FC = () => {
             cx="130"
             cy="130"
             r={radius}
-            className="stroke-[#F5B700] transition-all duration-300 gold-glow"
+            className="stroke-[#0095F6] transition-all duration-300 gold-glow"
             strokeWidth="12"
             strokeLinecap="round"
             fill="transparent"
@@ -128,7 +128,7 @@ export const TimerRing: React.FC = () => {
           <span className="text-4xl font-extrabold text-[#F5F5F5] font-display tracking-tight">
             {formattedTime}
           </span>
-          <span className="text-xs text-[#F5B700] font-medium tracking-wide uppercase mt-1 font-mono">
+          <span className="text-xs text-[#0095F6] font-medium tracking-wide uppercase mt-1 font-mono">
             {status === 'running' ? 'Focusing...' : status === 'paused' ? 'Paused' : 'Ready'}
           </span>
         </div>
@@ -150,7 +150,7 @@ export const TimerRing: React.FC = () => {
 
         <button
           onClick={resetTimer}
-          className="p-3 rounded-full bg-[#1A1A1A] border border-white/10 text-[#9A9A9A] hover:text-[#F5B700] transition-colors"
+          className="p-3 rounded-full bg-[#1A1A1A] border border-white/10 text-[#9A9A9A] hover:text-[#0095F6] transition-colors"
           title="Reset timer"
         >
           <RotateCcw className="w-5 h-5" />

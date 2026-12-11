@@ -54,7 +54,7 @@ export const ContentWarningModal: React.FC = () => {
 
         <button
           onClick={() => setContentWarning(null)}
-          className="mt-5 w-full rounded-xl bg-[#F5B700] py-3 text-sm font-bold text-black active:scale-[0.98]"
+          className="mt-5 w-full rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-black active:scale-[0.98]"
         >
           I understand
         </button>

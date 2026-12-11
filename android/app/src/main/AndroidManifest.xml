@@ -41,6 +41,17 @@
                 <data android:scheme="com.sanairo.app" />
             </intent-filter>
 
+            <!-- Verified App Link: https links delegate to the app once
+                 assetlinks.json is served at the DOMAIN ROOT /.well-known/
+                 (custom domain on Pages). Until then this simply does not
+                 verify and links fall back to the browser + in-app banner. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="youngmaster0304.github.io" android:pathPrefix="/sanairo/" />
+            </intent-filter>
+
         </activity>
 
         <provider

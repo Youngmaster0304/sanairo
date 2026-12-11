@@ -132,7 +132,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ eventId, eventTitle,
             <div className="relative overflow-hidden rounded-2xl bg-black">
               <video ref={videoRef} muted playsInline className="h-[260px] w-full object-cover" />
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div className="h-40 w-40 rounded-2xl border-2 border-[#F5B700]" />
+                <div className="h-40 w-40 rounded-2xl border-2 border-[#0095F6]" />
               </div>
             </div>
             <button
@@ -154,7 +154,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ eventId, eventTitle,
                 onKeyDown={(e) => { if (e.key === 'Enter') void submit(code); }}
                 placeholder="e.g. 8F2A91CD"
                 maxLength={12}
-                className={`w-full rounded-xl border-none px-4 py-3 text-center font-mono text-lg font-bold tracking-[0.25em] outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+                className={`w-full rounded-xl border-none px-4 py-3 text-center font-mono text-lg font-bold tracking-[0.25em] outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`}
               />
             </label>
 
@@ -172,7 +172,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ eventId, eventTitle,
                 type="button"
                 onClick={() => void submit(code)}
                 disabled={!code.trim() || checkIn.isPending}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#F5B700] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50"
               >
                 <ScanLine className="h-4 w-4" /> {checkIn.isPending ? 'Checking…' : 'Check in'}
               </button>

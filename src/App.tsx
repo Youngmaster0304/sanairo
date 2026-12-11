@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { X } from 'lucide-react';
+import logoUrl from './assets/logo.png';
 import { Header } from './components/ui/Header';
 import { NavigationTabBar } from './components/ui/NavigationTabBar';
 import { DesktopSidebar } from './components/ui/DesktopSidebar';
@@ -95,11 +98,12 @@ const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenCom
 
 export const App: React.FC = () => {
   const { user, isAuthenticated, initialized, init } = useAuthStore();
-  const { activeTab, isDarkMode, setOnboardingOpen, setActiveTab, setSharedPostId, publicProfileUsername, setPublicProfileUsername } = useUIStore();
+  const { activeTab, isDarkMode, setOnboardingOpen, setActiveTab, sharedPostId, setSharedPostId, publicProfileUsername, setPublicProfileUsername } = useUIStore();
   const { activeSubTab, setActiveSubTab } = useDiscoverStore();
 
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null);
   const [sharedUsername, setSharedUsername] = useState<string | null>(null);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
 
   // Stable identity keeps PostCard's React.memo effective while scrolling.
   const openComments = useCallback((id: string) => setActiveCommentPostId(id), []);
@@ -155,6 +159,45 @@ export const App: React.FC = () => {
     // `?u=<username>` opens that person's profile (from "Share profile").
     const username = params.get('u') || (window.location.pathname.match(/^\/u\/([A-Za-z0-9_.]+)/)?.[1] ?? null);
     if (username) setSharedUsername(username.replace(/^@+/, ''));
+  }, [setSharedPostId, setActiveTab]);
+
+  // Native deep links (com.sanairo.app://post/<id>, /u/<name>) from the web
+  // "Open app" banner, other apps, or the OS. Warm starts arrive via the
+  // event; cold starts via getLaunchUrl.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let handle: { remove: () => unknown } | undefined;
+    let cancelled = false;
+    const apply = (raw: string) => {
+      try {
+        const u = new URL(raw);
+        const postId =
+          u.searchParams.get('post') ||
+          (u.host === 'post' ? u.pathname.split('/').filter(Boolean)[0] : null);
+        if (postId) {
+          setSharedPostId(postId);
+          setActiveTab('feed');
+          return;
+        }
+        const name =
+          u.searchParams.get('u') ||
+          (u.host === 'u' ? u.pathname.split('/').filter(Boolean)[0] : null);
+        if (name) setSharedUsername(decodeURIComponent(name).replace(/^@+/, ''));
+      } catch {
+        /* not a deep link we understand */
+      }
+    };
+    (async () => {
+      const { App: CapApp } = await import('@capacitor/app');
+      const launch = await CapApp.getLaunchUrl();
+      if (!cancelled && launch?.url) apply(launch.url);
+      if (!cancelled) handle = await CapApp.addListener('appUrlOpen', ({ url }) => apply(url));
+    })();
+    return () => {
+      cancelled = true;
+      handle?.remove();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setSharedPostId, setActiveTab]);
 
   // First-run personalization: open onboarding for any signed-in user who
@@ -225,6 +268,20 @@ export const App: React.FC = () => {
     return <SuspendedScreen />;
   }
 
+  const sharedTarget = sharedPostId
+    ? `post/${sharedPostId}`
+    : sharedUsername || publicProfileUsername
+      ? `u/${sharedUsername || publicProfileUsername}`
+      : '';
+  const isMobileWeb =
+    !Capacitor.isNativePlatform() &&
+    typeof navigator !== 'undefined' &&
+    /Android|iPhone|iPad/i.test(navigator.userAgent);
+  const showOpenBanner = !bannerDismissed && !!sharedTarget && isMobileWeb;
+  const openInAppHref = /Android/i.test(navigator.userAgent)
+    ? `intent://${sharedTarget}#Intent;scheme=com.sanairo.app;package=com.sanairo.app;S.browser_fallback_url=${encodeURIComponent(typeof window !== 'undefined' ? window.location.href : '')};end`
+    : `com.sanairo.app://${sharedTarget}`;
+
   return (
     <div className={`min-h-screen pb-24 lg:pb-0 lg:pl-[76px] xl:pl-[76px] font-body ${isDarkMode ? 'bg-[#0D0D0D] text-[#F5F5F5]' : 'bg-white text-black'}`}>
       {/* Wide screens get a persistent rail instead of the bottom bar */}
@@ -293,6 +350,21 @@ export const App: React.FC = () => {
         onClose={() => setActiveCommentPostId(null)}
         postId={activeCommentPostId}
       />
+      {showOpenBanner && (
+        <div className="fixed inset-x-0 top-0 z-[65] flex items-center gap-3 bg-[#111111] px-4 py-2.5 text-white shadow-lg">
+          <img src={logoUrl} alt="" className="h-9 w-9 rounded-[10px]" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold leading-tight">Sanairo</p>
+            <p className="truncate text-[11px] text-white/60">You're viewing this in your browser</p>
+          </div>
+          <a href={openInAppHref} className="ripple-host shrink-0 rounded-full bg-[#0095F6] px-4 py-2 text-sm font-bold text-white">
+            Open app
+          </a>
+          <button type="button" onClick={() => setBannerDismissed(true)} aria-label="Dismiss" className="shrink-0 rounded-full p-1 text-white/70">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+      )}
       <Toast />
       <NotificationsModal />
       <MessagesModal />

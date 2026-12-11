@@ -14,7 +14,7 @@ export const Card: React.FC<CardProps> = ({
   ...props
 }) => {
   const borderStyles = {
-    gold: 'border border-[#F5B700]/50 gold-glow',
+    gold: 'border border-[#0095F6]/50 gold-glow',
     pink: 'border border-[#FF2E88]/50 pink-glow',
     none: 'border border-white/5',
   };

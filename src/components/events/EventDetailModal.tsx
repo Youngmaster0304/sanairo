@@ -70,7 +70,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
           {event.cover_url ? (
             <img src={event.cover_url} alt="" className="h-44 w-full object-cover" />
           ) : (
-            <div className="h-24 w-full bg-gradient-to-br from-[#F5B700]/70 via-[#FF2E88]/50 to-[#7A5CFF]/60" />
+            <div className="h-24 w-full bg-gradient-to-br from-[#0095F6]/70 via-[#FF2E88]/50 to-[#7A5CFF]/60" />
           )}
           <div className="absolute right-3 top-3 flex gap-2">
             <button
@@ -107,7 +107,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
             </div>
           )}
           {event.community && (
-            <p className="mt-1 text-[11px] font-semibold text-[#F5B700]">In {event.community.name}</p>
+            <p className="mt-1 text-[11px] font-semibold text-[#0095F6]">In {event.community.name}</p>
           )}
 
           {event.description && (
@@ -119,7 +119,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
           )}
 
           <div className={`mt-4 flex items-center gap-3 rounded-2xl p-3 ${surface}`}>
-            <Users className={`h-5 w-5 text-[#F5B700]`} />
+            <Users className={`h-5 w-5 text-[#0095F6]`} />
             <div className="flex-1">
               <p className={`text-sm font-semibold ${ink}`}>
                 {event.rsvp_count} going
@@ -137,7 +137,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
               <button
                 type="button"
                 onClick={() => setTicketOpen(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#F5B700] py-3 text-sm font-bold text-[#0D0D0D]"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-[#0D0D0D]"
               >
                 <TicketIcon className="h-4 w-4" /> View ticket
               </button>
@@ -181,7 +181,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
               type="button"
               onClick={handleRsvp}
               disabled={rsvp.isPending || full}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#F5B700] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50"
             >
               <TicketIcon className="h-4 w-4" />
               {full ? 'Event is full' : rsvp.isPending ? 'Saving your spot…' : 'Get a free ticket'}
@@ -196,7 +196,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
                 <button
                   type="button"
                   onClick={() => setCheckInOpen(true)}
-                  className="flex items-center gap-1.5 rounded-full bg-[#F5B700] px-3 py-1.5 text-xs font-bold text-[#0D0D0D]"
+                  className="flex items-center gap-1.5 rounded-full bg-[#0095F6] px-3 py-1.5 text-xs font-bold text-[#0D0D0D]"
                 >
                   <ScanLine className="h-3.5 w-3.5" /> Check in
                 </button>

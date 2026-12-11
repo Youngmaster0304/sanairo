@@ -120,7 +120,7 @@ export const StoryRow: React.FC = () => {
                     type="button"
                     onClick={() => setComposerOpen(true)}
                     aria-label="Add to your story"
-                    className={`absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#F5B700] text-black border-2 flex items-center justify-center shadow ${isDarkMode ? 'border-[#0D0D0D]' : 'border-white'}`}
+                    className={`absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#0095F6] text-white border-2 flex items-center justify-center shadow ${isDarkMode ? 'border-[#0D0D0D]' : 'border-white'}`}
                   >
                     <Plus className="w-3.5 h-3.5 stroke-[3]" />
                   </button>

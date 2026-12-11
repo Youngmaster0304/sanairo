@@ -67,7 +67,7 @@ export const PostActionsSheet: React.FC<PostActionsSheetProps> = ({ post, open, 
         options?.danger
           ? 'text-[#FF3040] hover:bg-[#FF3040]/10'
           : options?.active
-            ? 'text-[#F5B700] hover:bg-white/5'
+            ? 'text-[#0095F6] hover:bg-white/5'
             : `${ink} ${isDarkMode ? 'hover:bg-white/5' : 'hover:bg-gray-100'}`
       }`}
     >

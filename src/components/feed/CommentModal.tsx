@@ -210,7 +210,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({ isOpen, onClose, pos
           type="button"
           onClick={() => setIsPickerOpen((v) => !v)}
           aria-label="Add emoji or GIF"
-          className={`shrink-0 p-1 transition-colors ${isPickerOpen ? 'text-[#F5B700]' : 'text-[#9A9A9A] hover:text-[#F5F5F5]'}`}
+          className={`shrink-0 p-1 transition-colors ${isPickerOpen ? 'text-[#0095F6]' : 'text-[#9A9A9A] hover:text-[#F5F5F5]'}`}
         >
           <Smile className="w-5 h-5" />
         </button>
@@ -234,7 +234,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({ isOpen, onClose, pos
           onChange={(e) => setNewComment(e.target.value)}
           placeholder={replyTo ? `Reply to ${displayName(replyTo)}…` : 'Add a thoughtful comment...'}
           maxLength={500}
-          className="flex-1 bg-[#1A1A1A] border border-white/10 rounded-full px-4 py-2 text-xs text-[#F5F5F5] placeholder-[#9A9A9A] focus:outline-none focus:border-[#F5B700]"
+          className="flex-1 bg-[#1A1A1A] border border-white/10 rounded-full px-4 py-2 text-xs text-[#F5F5F5] placeholder-[#9A9A9A] focus:outline-none focus:border-[#0095F6]"
         />
         <Button
           type="submit"

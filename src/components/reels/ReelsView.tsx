@@ -19,7 +19,7 @@ interface ReelsViewProps {
  */
 export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
   const { data: posts = [], isLoading } = useFeedPosts();
-  const reels = posts.filter((p) => !!p.media_url);
+  const reels = posts.filter((p) => p.media_type === 'video' && !!p.media_url);
 
   if (isLoading && reels.length === 0) {
     return (
@@ -34,7 +34,7 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
     return (
       <div className="flex h-[80vh] flex-col items-center justify-center gap-3 bg-black px-8 text-center">
         <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10">
-          <Film className="h-9 w-9 text-[#F5B700]" />
+          <Film className="h-9 w-9 text-[#0095F6]" />
         </div>
         <p className="text-sm font-semibold text-white">No reels yet</p>
         <p className="text-xs text-white/60">
@@ -173,7 +173,7 @@ const ReelItem: React.FC<{
           aria-pressed={!!post.is_saved_by_user}
           className="flex flex-col items-center gap-1"
         >
-          <Bookmark className={`h-7 w-7 ${post.is_saved_by_user ? 'fill-[#F5B700] text-[#F5B700]' : ''}`} />
+          <Bookmark className={`h-7 w-7 ${post.is_saved_by_user ? 'fill-[#0095F6] text-[#0095F6]' : ''}`} />
           <span className="text-[11px] font-semibold">Save</span>
         </button>
 

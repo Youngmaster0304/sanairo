@@ -76,7 +76,7 @@ export const EditPostModal: React.FC<EditPostModalProps> = ({ post, open, onClos
             rows={4}
             maxLength={2200}
             placeholder="Write a caption… (optional)"
-            className={`w-full resize-none rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+            className={`w-full resize-none rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`}
           />
           <span className={`self-end text-[10px] ${soft}`}>{caption.length}/2200</span>
         </label>
@@ -92,7 +92,7 @@ export const EditPostModal: React.FC<EditPostModalProps> = ({ post, open, onClos
                   type="button"
                   onClick={() => toggle(tag)}
                   aria-pressed={active}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${active ? 'bg-[#F5B700] text-[#0D0D0D] shadow-md' : chipIdle}`}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${active ? 'bg-[#0095F6] text-white shadow-md' : chipIdle}`}
                 >
                   {active ? '✓ ' : ''}{tag}
                 </button>
@@ -108,14 +108,14 @@ export const EditPostModal: React.FC<EditPostModalProps> = ({ post, open, onClos
               placeholder="Add your own tag…"
               maxLength={24}
               aria-label="Custom tag"
-              className={`min-w-0 flex-1 rounded-full border-none px-4 py-2 text-xs outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+              className={`min-w-0 flex-1 rounded-full border-none px-4 py-2 text-xs outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`}
             />
             <button
               type="button"
               onClick={addCustom}
               disabled={!customInput.trim()}
               aria-label="Add custom tag"
-              className="flex shrink-0 items-center gap-1 rounded-full bg-[#F5B700] px-3 py-2 text-xs font-bold text-[#0D0D0D] disabled:opacity-40"
+              className="flex shrink-0 items-center gap-1 rounded-full bg-[#0095F6] px-3 py-2 text-xs font-bold text-[#0D0D0D] disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" /> Add
             </button>
@@ -124,7 +124,7 @@ export const EditPostModal: React.FC<EditPostModalProps> = ({ post, open, onClos
           {customTags.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
               {customTags.map((tag) => (
-                <span key={tag} className="flex items-center gap-1 rounded-full bg-[#F5B700]/20 px-3 py-1.5 text-xs font-semibold text-[#F5B700]">
+                <span key={tag} className="flex items-center gap-1 rounded-full bg-[#0095F6]/20 px-3 py-1.5 text-xs font-semibold text-[#0095F6]">
                   {tag}
                   <button type="button" onClick={() => toggle(tag)} aria-label={`Remove tag ${tag}`} className="rounded-full p-0.5">
                     <X className="h-3 w-3" />

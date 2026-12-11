@@ -250,11 +250,11 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) =>
                 maxLength={140}
                 placeholder="Add a caption…"
                 aria-label="Story caption"
-                className="w-full rounded-xl border-none bg-white/10 px-4 py-3 text-sm text-white placeholder-[#9A9A9A] outline-none focus:ring-2 focus:ring-[#F5B700]"
+                className="w-full rounded-xl border-none bg-white/10 px-4 py-3 text-sm text-white placeholder-[#9A9A9A] outline-none focus:ring-2 focus:ring-[#0095F6]"
               />
               <div className="mt-3 flex gap-2">
                 <button type="button" onClick={() => setOptionsView('menu')} className="flex-1 rounded-xl bg-white/10 py-2.5 text-sm font-semibold text-white">Back</button>
-                <button type="button" onClick={saveCaption} disabled={updateCaption.isPending} className="flex-1 rounded-xl bg-[#F5B700] py-2.5 text-sm font-bold text-[#0D0D0D] disabled:opacity-50">
+                <button type="button" onClick={saveCaption} disabled={updateCaption.isPending} className="flex-1 rounded-xl bg-[#0095F6] py-2.5 text-sm font-bold text-[#0D0D0D] disabled:opacity-50">
                   {updateCaption.isPending ? 'Saving…' : 'Save'}
                 </button>
               </div>

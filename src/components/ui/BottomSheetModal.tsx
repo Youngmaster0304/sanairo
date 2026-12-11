@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface BottomSheetModalProps {
@@ -30,7 +31,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm transition-opacity duration-300 animate-fadeIn md:items-center md:p-6">
       <div
         className="fixed inset-0"
@@ -57,5 +58,5 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         {children}
       </div>
     </div>
-  );
+  , document.body);
 };

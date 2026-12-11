@@ -101,14 +101,14 @@ export const AuthScreens: React.FC = () => {
       <button
         type="button"
         onClick={() => { setMode('email'); clearError(); }}
-        className={`flex items-center gap-1.5 text-xs font-semibold ${mode === 'email' ? 'text-[#F5B700]' : 'text-gray-400 hover:text-black'}`}
+        className={`flex items-center gap-1.5 text-xs font-semibold ${mode === 'email' ? 'text-[#0095F6]' : 'text-gray-400 hover:text-black'}`}
       >
         <Mail size={14} /> Email
       </button>
       <button
         type="button"
         onClick={() => { setMode('phone'); clearError(); }}
-        className={`flex items-center gap-1.5 text-xs font-semibold ${mode === 'phone' ? 'text-[#F5B700]' : 'text-gray-400 hover:text-black'}`}
+        className={`flex items-center gap-1.5 text-xs font-semibold ${mode === 'phone' ? 'text-[#0095F6]' : 'text-gray-400 hover:text-black'}`}
       >
         <Smartphone size={14} /> Phone number
       </button>
@@ -151,7 +151,7 @@ export const AuthScreens: React.FC = () => {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-[#F5F5F5] border-none rounded-xl px-4 py-3.5 text-black placeholder-[#999999] focus:ring-2 focus:ring-[#F5B700] transition-all outline-none"
+                    className="w-full bg-[#F5F5F5] border-none rounded-xl px-4 py-3.5 text-black placeholder-[#999999] focus:ring-2 focus:ring-[#0095F6] transition-all outline-none"
                     placeholder="Rakesh Gupta"
                     required
                   />
@@ -166,7 +166,7 @@ export const AuthScreens: React.FC = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-[#F5F5F5] border-none rounded-xl px-4 py-3.5 text-black placeholder-[#999999] focus:ring-2 focus:ring-[#F5B700] transition-all outline-none"
+                  className="w-full bg-[#F5F5F5] border-none rounded-xl px-4 py-3.5 text-black placeholder-[#999999] focus:ring-2 focus:ring-[#0095F6] transition-all outline-none"
                   placeholder="you@example.com"
                   required
                 />
@@ -181,7 +181,7 @@ export const AuthScreens: React.FC = () => {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-[#F5F5F5] border-none rounded-xl px-4 py-3.5 pr-12 text-black placeholder-[#999999] focus:ring-2 focus:ring-[#F5B700] transition-all outline-none"
+                    className="w-full bg-[#F5F5F5] border-none rounded-xl px-4 py-3.5 pr-12 text-black placeholder-[#999999] focus:ring-2 focus:ring-[#0095F6] transition-all outline-none"
                     placeholder="••••••••"
                     required
                   />
@@ -197,7 +197,7 @@ export const AuthScreens: React.FC = () => {
 
               {isLogin && (
                 <div className="flex justify-end pt-1 pb-2">
-                  <button type="button" className="text-xs font-semibold text-[#F5B700] hover:text-[#d9a200] transition-colors">
+                  <button type="button" className="text-xs font-semibold text-[#0095F6] hover:text-[#d9a200] transition-colors">
                     Forgot password?
                   </button>
                 </div>
@@ -208,7 +208,7 @@ export const AuthScreens: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-[#F5B700] hover:bg-[#E5AB00] text-black font-bold rounded-xl px-4 py-3.5 shadow-md active:scale-[0.98] transition-transform disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full bg-[#0095F6] hover:bg-[#E5AB00] text-white font-bold rounded-xl px-4 py-3.5 shadow-md active:scale-[0.98] transition-transform disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isLoading ? 'Please wait…' : isLogin ? 'Log in' : 'Sign up'}
               </button>
@@ -246,7 +246,7 @@ export const AuthScreens: React.FC = () => {
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full bg-[#F5F5F5] border-none rounded-xl px-4 py-3.5 text-black placeholder-[#999999] focus:ring-2 focus:ring-[#F5B700] transition-all outline-none"
+                    className="w-full bg-[#F5F5F5] border-none rounded-xl px-4 py-3.5 text-black placeholder-[#999999] focus:ring-2 focus:ring-[#0095F6] transition-all outline-none"
                     placeholder="+91 98765 43210"
                     autoComplete="tel"
                     required
@@ -259,7 +259,7 @@ export const AuthScreens: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-[#F5B700] hover:bg-[#E5AB00] text-black font-bold rounded-xl px-4 py-3.5 shadow-md active:scale-[0.98] transition-transform disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full bg-[#0095F6] hover:bg-[#E5AB00] text-white font-bold rounded-xl px-4 py-3.5 shadow-md active:scale-[0.98] transition-transform disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {isLoading ? 'Sending…' : 'Send code'}
                 </button>
@@ -278,7 +278,7 @@ export const AuthScreens: React.FC = () => {
                     maxLength={8}
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                    className="w-full bg-[#F5F5F5] border-none rounded-xl px-4 py-3.5 text-black text-center tracking-[0.4em] placeholder-[#999999] focus:ring-2 focus:ring-[#F5B700] transition-all outline-none"
+                    className="w-full bg-[#F5F5F5] border-none rounded-xl px-4 py-3.5 text-black text-center tracking-[0.4em] placeholder-[#999999] focus:ring-2 focus:ring-[#0095F6] transition-all outline-none"
                     placeholder="123456"
                     required
                   />
@@ -289,7 +289,7 @@ export const AuthScreens: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isLoading || otp.length < 4}
-                  className="w-full bg-[#F5B700] hover:bg-[#E5AB00] text-black font-bold rounded-xl px-4 py-3.5 shadow-md active:scale-[0.98] transition-transform disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full bg-[#0095F6] hover:bg-[#E5AB00] text-white font-bold rounded-xl px-4 py-3.5 shadow-md active:scale-[0.98] transition-transform disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {isLoading ? 'Verifying…' : 'Verify & sign in'}
                 </button>
@@ -306,7 +306,7 @@ export const AuthScreens: React.FC = () => {
                     type="button"
                     disabled={isLoading}
                     onClick={async (e) => { await handlePhoneStart(e as unknown as React.FormEvent); }}
-                    className="text-xs font-semibold text-[#F5B700] hover:text-[#d9a200]"
+                    className="text-xs font-semibold text-[#0095F6] hover:text-[#d9a200]"
                   >
                     Resend code
                   </button>

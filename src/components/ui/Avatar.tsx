@@ -39,13 +39,13 @@ export const Avatar: React.FC<AvatarProps> = ({
       {hasStreakRing && (
         <div
           className={`absolute -inset-1 rounded-full bg-gradient-to-tr ${
-            hasUnseen ? 'from-[#F5B700] via-[#FF2E88] to-[#F5B700] animate-pulse' : 'from-[#F5B700] to-[#F5B700]/40'
+            hasUnseen ? 'from-[#0095F6] via-[#FF2E88] to-[#0095F6] animate-pulse' : 'from-[#0095F6] to-[#0095F6]/40'
           } p-[2px]`}
         />
       )}
 
       <div
-        className={`${sizes[size]} relative rounded-full overflow-hidden bg-[#1A1A1A] border border-white/10 flex items-center justify-center font-semibold text-[#F5B700]`}
+        className={`${sizes[size]} relative rounded-full overflow-hidden bg-[#1A1A1A] border border-white/10 flex items-center justify-center font-semibold text-[#0095F6]`}
       >
         {src ? (
           <img
@@ -57,13 +57,13 @@ export const Avatar: React.FC<AvatarProps> = ({
             }}
           />
         ) : (
-          <span className="text-[#F5B700]">{initial}</span>
+          <span className="text-[#0095F6]">{initial}</span>
         )}
       </div>
 
       {/* Streak Badge */}
       {streakDays !== undefined && streakDays > 0 && (
-        <div className="absolute -bottom-1 -right-1 bg-[#F5B700] text-[#0D0D0D] text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-[#0D0D0D] flex items-center gap-0.5 shadow-md">
+        <div className="absolute -bottom-1 -right-1 bg-[#0095F6] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-[#0D0D0D] flex items-center gap-0.5 shadow-md">
           <span>🔥</span>
           <span>{streakDays}</span>
         </div>

@@ -140,7 +140,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                 href={post.media_url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#F5B700] text-xs font-semibold underline"
+                className="text-[#0095F6] text-xs font-semibold underline"
                 onClick={(e) => e.stopPropagation()}
               >
                 Open original
@@ -261,10 +261,10 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
           aria-label={post.is_saved_by_user ? 'Remove from saved' : 'Save post'}
           aria-pressed={!!post.is_saved_by_user}
           className={`transition-opacity hover:opacity-70 ${
-            post.is_saved_by_user ? 'text-[#F5B700]' : isDarkMode ? 'text-[#F5F5F5]' : 'text-black'
+            post.is_saved_by_user ? 'text-[#0095F6]' : isDarkMode ? 'text-[#F5F5F5]' : 'text-black'
           }`}
         >
-          <Bookmark className={`w-[26px] h-[26px] stroke-[1.5] ${post.is_saved_by_user ? 'fill-[#F5B700]' : ''}`} />
+          <Bookmark className={`w-[26px] h-[26px] stroke-[1.5] ${post.is_saved_by_user ? 'fill-[#0095F6]' : ''}`} />
         </button>
       </div>
 

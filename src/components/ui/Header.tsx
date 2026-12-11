@@ -70,7 +70,7 @@ export const Header: React.FC = () => {
           >
             <MessageCircle className="w-[26px] h-[26px] stroke-[1.5]" />
             {unreadMessages > 0 && (
-              <span className={`absolute -top-1 -right-1.5 bg-[#F5B700] text-black text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border-[1.5px] ${isDarkMode ? 'border-[#0D0D0D]' : 'border-white'}`}>
+              <span className={`absolute -top-1 -right-1.5 bg-[#0095F6] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border-[1.5px] ${isDarkMode ? 'border-[#0D0D0D]' : 'border-white'}`}>
                 {unreadMessages > 9 ? '9+' : unreadMessages}
               </span>
             )}

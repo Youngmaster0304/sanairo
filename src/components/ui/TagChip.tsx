@@ -21,8 +21,8 @@ export const TagChip: React.FC<TagChipProps> = ({
       onClick={onClick}
       className={`rounded-full transition-all duration-200 inline-flex items-center gap-1 select-none ${sizeStyles} ${
         selected
-          ? 'bg-[#F5B700] text-[#0D0D0D] font-semibold shadow-sm'
-          : 'bg-[#F5B700]/10 text-[#F5B700] border border-[#F5B700]/30 hover:bg-[#F5B700]/20'
+          ? 'bg-[#0095F6] text-white font-semibold shadow-sm'
+          : 'bg-[#0095F6]/10 text-[#0095F6] border border-[#0095F6]/30 hover:bg-[#0095F6]/20'
       }`}
     >
       <span>✨</span>

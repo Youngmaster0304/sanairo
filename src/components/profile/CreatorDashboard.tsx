@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   Share2,
@@ -113,10 +114,10 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({ open, onClos
     </button>
   );
 
-  return (
+  return createPortal(
     <div className={`fixed inset-0 z-[85] flex flex-col animate-fade-in ${pageBg}`}>
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="mx-auto flex w-full max-w-[1100px] items-center gap-3 px-4 py-3">
         <button type="button" onClick={onClose} aria-label="Close dashboard" className={`ripple-host rounded-full p-1 ${ink}`}>
           <ArrowLeft className="h-6 w-6" />
         </button>
@@ -146,14 +147,15 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({ open, onClos
       </div>
 
       {/* Tabs */}
-      <div className={`flex border-b ${hairline} px-2`}>
+      <div className={`border-b ${hairline}`}><div className="mx-auto flex w-full max-w-[1100px] px-2">
         {tabBtn('home', 'Home')}
         {tabBtn('performance', 'Performance')}
         {tabBtn('content', 'Content')}
         {tabBtn('audience', 'Audience')}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 pb-10 pt-4">
+      </div>
+      <div className="mx-auto w-full max-w-[1100px] flex-1 overflow-y-auto px-4 pb-10 pt-4">
         {isLoading || !stats ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size={28} className={ink} label="Loading dashboard" />
@@ -368,5 +370,5 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({ open, onClos
         )}
       </div>
     </div>
-  );
+  , document.body);
 };

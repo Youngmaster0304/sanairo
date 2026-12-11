@@ -12,7 +12,7 @@ export const CommunitiesView: React.FC = () => {
       {communities.map((c) => (
         <div
           key={c.id}
-          className="bg-[#1A1A1A] border border-white/5 rounded-card overflow-hidden flex flex-col justify-between group hover:border-[#F5B700]/30 transition-all shadow-md"
+          className="bg-[#1A1A1A] border border-white/5 rounded-card overflow-hidden flex flex-col justify-between group hover:border-[#0095F6]/30 transition-all shadow-md"
         >
           {/* Cover Image */}
           <div className="relative h-28 w-full bg-[#0D0D0D] overflow-hidden">
@@ -22,7 +22,7 @@ export const CommunitiesView: React.FC = () => {
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1A1A1A] via-transparent to-transparent" />
-            <span className="absolute top-2 right-2 text-[10px] uppercase font-bold tracking-wider bg-black/60 backdrop-blur-sm text-[#F5B700] px-2 py-0.5 rounded-full border border-white/10">
+            <span className="absolute top-2 right-2 text-[10px] uppercase font-bold tracking-wider bg-black/60 backdrop-blur-sm text-[#0095F6] px-2 py-0.5 rounded-full border border-white/10">
               {c.category}
             </span>
           </div>
@@ -30,7 +30,7 @@ export const CommunitiesView: React.FC = () => {
           {/* Info */}
           <div className="p-3 flex-1 flex flex-col justify-between">
             <div>
-              <h4 className="text-sm font-bold text-[#F5F5F5] font-display line-clamp-1 group-hover:text-[#F5B700] transition-colors">
+              <h4 className="text-sm font-bold text-[#F5F5F5] font-display line-clamp-1 group-hover:text-[#0095F6] transition-colors">
                 {c.name}
               </h4>
               <p className="text-[11px] text-[#9A9A9A] mt-1 line-clamp-2 leading-relaxed">
@@ -40,7 +40,7 @@ export const CommunitiesView: React.FC = () => {
 
             <div className="mt-3 pt-2 border-t border-white/5 flex items-center justify-between">
               <div className="flex items-center gap-1 text-[11px] text-[#9A9A9A]">
-                <Users className="w-3.5 h-3.5 text-[#F5B700]" />
+                <Users className="w-3.5 h-3.5 text-[#0095F6]" />
                 <span>{c.member_count} members</span>
               </div>
 

@@ -47,9 +47,9 @@ export const CommunityDetailModal: React.FC<Props> = ({ community, onClose, onOp
       <div className="fixed inset-0 z-[75] flex items-end justify-center bg-black/70 md:items-center md:p-6">
         <div className={`flex max-h-[92vh] w-full max-w-[620px] flex-col overflow-hidden rounded-t-3xl md:rounded-3xl ${panel}`}>
           <div className="relative shrink-0">
-            {community.cover_url ? <img src={community.cover_url} alt="" className="h-36 w-full object-cover" /> : <div className="h-24 w-full bg-gradient-to-br from-[#F5B700]/70 via-[#FF2E88]/50 to-[#7A5CFF]/60" />}
+            {community.cover_url ? <img src={community.cover_url} alt="" className="h-36 w-full object-cover" /> : <div className="h-24 w-full bg-gradient-to-br from-[#0095F6]/70 via-[#FF2E88]/50 to-[#7A5CFF]/60" />}
             <button type="button" onClick={onClose} aria-label="Close community" className="absolute right-3 top-3 rounded-full bg-black/55 p-2 text-white backdrop-blur"><X className="h-4 w-4" /></button>
-            {community.category && <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F5B700] backdrop-blur">{community.category}</span>}
+            {community.category && <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0095F6] backdrop-blur">{community.category}</span>}
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 pb-4">
@@ -58,7 +58,7 @@ export const CommunityDetailModal: React.FC<Props> = ({ community, onClose, onOp
                 <h2 className={`text-lg font-bold leading-snug ${ink}`}>{community.name}</h2>
                 <p className={`mt-0.5 flex items-center gap-1 text-xs ${soft}`}><Users className="h-3.5 w-3.5" />{community.member_count} members{isOwner ? ' · You own this group' : ''}</p>
               </div>
-              <button type="button" disabled={toggleJoin.isPending} onClick={() => toggleJoin.mutate({ communityId: community.id, isJoined: !!community.is_joined })} className={`flex shrink-0 items-center gap-1 rounded-full px-4 py-2 text-xs font-bold disabled:opacity-50 ${community.is_joined ? isDarkMode ? 'bg-white/10 text-[#F5F5F5]' : 'bg-gray-100 text-black' : 'bg-[#F5B700] text-[#0D0D0D]'}`}>
+              <button type="button" disabled={toggleJoin.isPending} onClick={() => toggleJoin.mutate({ communityId: community.id, isJoined: !!community.is_joined })} className={`flex shrink-0 items-center gap-1 rounded-full px-4 py-2 text-xs font-bold disabled:opacity-50 ${community.is_joined ? isDarkMode ? 'bg-white/10 text-[#F5F5F5]' : 'bg-gray-100 text-black' : 'bg-[#0095F6] text-white'}`}>
                 {community.is_joined ? <><Check className="h-3.5 w-3.5" /> Joined</> : 'Join'}
               </button>
             </div>
@@ -67,7 +67,7 @@ export const CommunityDetailModal: React.FC<Props> = ({ community, onClose, onOp
             <div className="mt-4 flex items-center justify-between">
               <p className={`text-sm font-bold ${ink}`}>Group events</p>
               {canPost && (
-                <button type="button" onClick={() => setCreateEventOpen(true)} className="flex items-center gap-1.5 rounded-full bg-[#F5B700] px-3 py-1.5 text-xs font-bold text-[#0D0D0D]">
+                <button type="button" onClick={() => setCreateEventOpen(true)} className="flex items-center gap-1.5 rounded-full bg-[#0095F6] px-3 py-1.5 text-xs font-bold text-[#0D0D0D]">
                   <CalendarPlus className="h-3.5 w-3.5" /> Host event
                 </button>
               )}
@@ -103,8 +103,8 @@ export const CommunityDetailModal: React.FC<Props> = ({ community, onClose, onOp
           <div className={`shrink-0 border-t px-3 py-3 ${hairline}`}>
             {canPost ? (
               <div className="flex items-center gap-2">
-                <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void send(); }} placeholder="Message this group…" maxLength={2000} className={`min-w-0 flex-1 rounded-full border-none px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`} />
-                <button type="button" onClick={() => void send()} disabled={!draft.trim() || postMessage.isPending} aria-label="Post to group" className="shrink-0 rounded-full bg-[#F5B700] p-2.5 text-[#0D0D0D] disabled:opacity-40"><Send className="h-4 w-4" /></button>
+                <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void send(); }} placeholder="Message this group…" maxLength={2000} className={`min-w-0 flex-1 rounded-full border-none px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`} />
+                <button type="button" onClick={() => void send()} disabled={!draft.trim() || postMessage.isPending} aria-label="Post to group" className="shrink-0 rounded-full bg-[#0095F6] p-2.5 text-white disabled:opacity-40"><Send className="h-4 w-4" /></button>
               </div>
             ) : (
               <p className={`text-center text-xs ${soft}`}>Join this group to post in the discussion and host events.</p>

@@ -54,8 +54,8 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onOpen }) => {
       onClick={onOpen}
       className={`flex w-full gap-3 rounded-2xl border p-3 text-left transition-colors ${panel} ${hairline}`}
     >
-      <div className="flex w-[64px] shrink-0 flex-col items-center justify-center rounded-xl bg-[#F5B700]/12 py-2">
-        <span className="text-[10px] font-bold tracking-wider text-[#F5B700]">{d.month}</span>
+      <div className="flex w-[64px] shrink-0 flex-col items-center justify-center rounded-xl bg-[#0095F6]/12 py-2">
+        <span className="text-[10px] font-bold tracking-wider text-[#0095F6]">{d.month}</span>
         <span className={`text-2xl font-bold leading-tight ${ink}`}>{d.day}</span>
         <span className={`text-[10px] font-semibold ${soft}`}>{d.weekday}</span>
       </div>
@@ -76,7 +76,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onOpen }) => {
             {event.rsvp_count}
             {event.capacity ? `/${event.capacity}` : ''} going
           </span>
-          {hovering && <span className="rounded-full bg-[#F5B700]/15 px-2 py-0.5 text-[#F5B700]">{hovering}</span>}
+          {hovering && <span className="rounded-full bg-[#0095F6]/15 px-2 py-0.5 text-[#0095F6]">{hovering}</span>}
         </div>
       </div>
 

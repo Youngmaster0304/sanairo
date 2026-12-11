@@ -40,7 +40,7 @@ export const OnboardingModal: React.FC = () => {
     >
       <form onSubmit={handleFinish} className="space-y-4">
         <div className="text-center space-y-1">
-          <h3 className="text-xl font-extrabold text-[#F5B700] font-display">
+          <h3 className="text-xl font-extrabold text-[#0095F6] font-display">
             Personalize Your Feed
           </h3>
           <p className="text-xs text-[#9A9A9A]">
@@ -51,7 +51,7 @@ export const OnboardingModal: React.FC = () => {
         {/* 1. Pick Interests */}
         <div className="p-4 rounded-card bg-[#1A1A1A] border border-white/5 space-y-3">
           <label className="text-xs font-bold text-[#F5F5F5] flex items-center gap-1 font-display">
-            <Sparkles className="w-4 h-4 text-[#F5B700]" />
+            <Sparkles className="w-4 h-4 text-[#0095F6]" />
             <span>Select Your Productive Interests</span>
           </label>
 
@@ -79,7 +79,7 @@ export const OnboardingModal: React.FC = () => {
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
             placeholder="e.g. 90 minutes deep work daily"
-            className="w-full bg-[#161616] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-[#F5F5F5] focus:outline-none focus:border-[#F5B700]"
+            className="w-full bg-[#161616] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-[#F5F5F5] focus:outline-none focus:border-[#0095F6]"
             required
           />
         </div>

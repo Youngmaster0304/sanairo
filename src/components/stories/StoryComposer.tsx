@@ -113,7 +113,7 @@ export const StoryComposer: React.FC<StoryComposerProps> = ({ open, onClose }) =
           )}
           <button
             onClick={handleTakePhoto}
-            className="w-full max-w-sm flex items-center justify-center gap-2 bg-[#F5B700] text-black font-bold py-4 rounded-xl active:scale-[0.98]"
+            className="w-full max-w-sm flex items-center justify-center gap-2 bg-[#0095F6] text-white font-bold py-4 rounded-xl active:scale-[0.98]"
           >
             <Camera className="w-5 h-5" />
             Take photo

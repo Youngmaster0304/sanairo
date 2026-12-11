@@ -24,7 +24,7 @@ export const SuspendedScreen: React.FC = () => {
       </p>
       <button
         onClick={() => signOut()}
-        className="mt-8 w-full max-w-xs rounded-xl bg-[#F5B700] py-3 text-sm font-bold text-black active:scale-[0.98]"
+        className="mt-8 w-full max-w-xs rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-black active:scale-[0.98]"
       >
         Sign out
       </button>

@@ -188,7 +188,7 @@ export const PostComposerModal: React.FC = () => {
       {/* Step 1: Select media */}
       {step === 'select' && (
         <div className="flex-1 flex flex-col items-center justify-center px-6">
-          <div className="w-28 h-28 rounded-full bg-gradient-to-tr from-[#FF2E88] to-[#F5B700] flex items-center justify-center mb-8 shadow-xl">
+          <div className="w-28 h-28 rounded-full bg-gradient-to-tr from-[#FF2E88] to-[#0095F6] flex items-center justify-center mb-8 shadow-xl">
             <Camera className="w-14 h-14 text-white stroke-[1.5]" />
           </div>
 
@@ -216,7 +216,7 @@ export const PostComposerModal: React.FC = () => {
             <button
               onClick={handleTakePhoto}
               disabled={isCapturing}
-              className="w-full flex items-center justify-center gap-2 bg-[#F5B700] hover:bg-[#E5AB00] text-black font-bold py-4 rounded-xl shadow-md transition-colors active:scale-[0.98] disabled:opacity-60"
+              className="w-full flex items-center justify-center gap-2 bg-[#0095F6] hover:bg-[#E5AB00] text-white font-bold py-4 rounded-xl shadow-md transition-colors active:scale-[0.98] disabled:opacity-60"
             >
               <Camera className="w-5 h-5" />
               <span>{isCapturing ? 'Opening camera…' : 'Take photo'}</span>
@@ -293,7 +293,7 @@ export const PostComposerModal: React.FC = () => {
           {/* Content Tags */}
           <div className={`px-4 py-3 border-t ${hairline}`}>
             <div className="flex items-center gap-2 mb-3">
-              <Tag className="w-4 h-4 text-[#F5B700]" />
+              <Tag className="w-4 h-4 text-[#0095F6]" />
               <span className={`text-xs font-bold uppercase tracking-wider ${ink}`}>
                 Content Tags
               </span>
@@ -310,7 +310,7 @@ export const PostComposerModal: React.FC = () => {
                     onClick={() => toggleTag(tag)}
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
                       isSelected
-                        ? 'bg-[#F5B700] text-[#0D0D0D] shadow-md'
+                        ? 'bg-[#0095F6] text-white shadow-md'
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
                   >
@@ -329,14 +329,14 @@ export const PostComposerModal: React.FC = () => {
                 placeholder="Add your own tag…"
                 maxLength={24}
                 aria-label="Custom tag"
-                className={`min-w-0 flex-1 rounded-full border-none px-4 py-2 text-xs outline-none focus:ring-2 focus:ring-[#F5B700] ${fieldCls}`}
+                className={`min-w-0 flex-1 rounded-full border-none px-4 py-2 text-xs outline-none focus:ring-2 focus:ring-[#0095F6] ${fieldCls}`}
               />
               <button
                 type="button"
                 onClick={addCustomTag}
                 disabled={!customTagInput.trim()}
                 aria-label="Add custom tag"
-                className="flex shrink-0 items-center gap-1 rounded-full bg-[#F5B700] px-3 py-2 text-xs font-bold text-[#0D0D0D] disabled:opacity-40"
+                className="flex shrink-0 items-center gap-1 rounded-full bg-[#0095F6] px-3 py-2 text-xs font-bold text-[#0D0D0D] disabled:opacity-40"
               >
                 <Plus className="h-3.5 w-3.5" /> Add
               </button>
@@ -344,7 +344,7 @@ export const PostComposerModal: React.FC = () => {
             {customTags.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">
                 {customTags.map((tag) => (
-                  <span key={tag} className="flex items-center gap-1 rounded-full bg-[#F5B700]/20 px-3 py-1.5 text-xs font-semibold text-[#F5B700]">
+                  <span key={tag} className="flex items-center gap-1 rounded-full bg-[#0095F6]/20 px-3 py-1.5 text-xs font-semibold text-[#0095F6]">
                     {tag}
                     <button type="button" onClick={() => removeTag(tag)} aria-label={`Remove tag ${tag}`} className="rounded-full p-0.5">
                       <X className="h-3 w-3" />

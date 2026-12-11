@@ -17,7 +17,7 @@ export const EventsView: React.FC = () => {
 
         <button
           onClick={() => setIsMapView(!isMapView)}
-          className="flex items-center gap-1.5 text-xs font-semibold text-[#F5B700] bg-[#1A1A1A] border border-white/10 px-3 py-1 rounded-full hover:bg-white/5 transition-colors"
+          className="flex items-center gap-1.5 text-xs font-semibold text-[#0095F6] bg-[#1A1A1A] border border-white/10 px-3 py-1 rounded-full hover:bg-white/5 transition-colors"
         >
           {isMapView ? (
             <>
@@ -35,7 +35,7 @@ export const EventsView: React.FC = () => {
 
       {isMapView ? (
         <div className="bg-[#1A1A1A] rounded-card p-8 border border-white/5 text-center my-4 space-y-3">
-          <div className="w-12 h-12 rounded-full bg-[#F5B700]/20 text-[#F5B700] flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-full bg-[#0095F6]/20 text-[#0095F6] flex items-center justify-center mx-auto">
             <MapPin className="w-6 h-6" />
           </div>
           <h4 className="text-base font-bold text-[#F5F5F5] font-display">
@@ -45,7 +45,7 @@ export const EventsView: React.FC = () => {
             Discover local deep work meetups across Tier 1 cities (Mumbai, Delhi, Bangalore, Pune)
           </p>
           <div className="pt-2">
-            <span className="inline-block px-3 py-1 bg-[#F5B700] text-[#0D0D0D] text-xs font-bold rounded-full">
+            <span className="inline-block px-3 py-1 bg-[#0095F6] text-white text-xs font-bold rounded-full">
               📍 4 active meetups near Mumbai
             </span>
           </div>
@@ -55,17 +55,17 @@ export const EventsView: React.FC = () => {
           {events.map((e) => (
             <div
               key={e.id}
-              className="bg-[#1A1A1A] border border-white/5 rounded-card p-4 hover:border-[#F5B700]/30 transition-all shadow-md"
+              className="bg-[#1A1A1A] border border-white/5 rounded-card p-4 hover:border-[#0095F6]/30 transition-all shadow-md"
             >
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-2 mb-1.5">
-                    <span className="text-[10px] uppercase font-bold tracking-wider bg-[#F5B700]/20 text-[#F5B700] px-2 py-0.5 rounded-full border border-[#F5B700]/30 flex items-center gap-1">
+                    <span className="text-[10px] uppercase font-bold tracking-wider bg-[#0095F6]/20 text-[#0095F6] px-2 py-0.5 rounded-full border border-[#0095F6]/30 flex items-center gap-1">
                       {e.is_online ? <Video className="w-3 h-3" /> : <MapPin className="w-3 h-3" />}
                       <span>{e.is_online ? 'Online Event' : 'In-Person'}</span>
                     </span>
                     <span className="text-xs text-[#9A9A9A] flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-[#F5B700]" />
+                      <Calendar className="w-3.5 h-3.5 text-[#0095F6]" />
                       <span>{formatEventTime(e.starts_at)}</span>
                     </span>
                   </div>
@@ -82,9 +82,9 @@ export const EventsView: React.FC = () => {
               {/* Location & RSVP Row */}
               <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between">
                 <div className="flex items-center gap-1 text-xs text-[#9A9A9A]">
-                  <MapPin className="w-3.5 h-3.5 text-[#F5B700]" />
+                  <MapPin className="w-3.5 h-3.5 text-[#0095F6]" />
                   <span>{e.location}</span>
-                  <span className="ml-2 text-[11px] text-[#F5B700] font-mono">
+                  <span className="ml-2 text-[11px] text-[#0095F6] font-mono">
                     • {e.rsvp_count} going
                   </span>
                 </div>

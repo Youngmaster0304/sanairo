@@ -4,7 +4,7 @@
 
 export const colors = {
   black: '#0D0D0D',
-  gold: '#F5B700',
+  gold: '#0095F6',
   pink: '#FF2E88',
   surfaceDark: '#1A1A1A',
   surfaceCard: '#161616',

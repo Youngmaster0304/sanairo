@@ -60,7 +60,7 @@ export const WeeklyHabitChart: React.FC = () => {
     <Card className="my-4">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <BarChart2 className="w-5 h-5 text-[#F5B700]" />
+          <BarChart2 className="w-5 h-5 text-[#0095F6]" />
           <div>
             <h3 className="text-sm font-bold text-[#F5F5F5] font-display">
               Weekly Habit Breakdown
@@ -86,7 +86,7 @@ export const WeeklyHabitChart: React.FC = () => {
       {/* Legend */}
       <div className="flex items-center gap-4 text-xs mb-4">
         <div className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-sm bg-[#F5B700] inline-block" />
+          <span className="w-3 h-3 rounded-sm bg-[#0095F6] inline-block" />
           <span className="text-[#F5F5F5]">Productive Time</span>
         </div>
       </div>
@@ -105,12 +105,12 @@ export const WeeklyHabitChart: React.FC = () => {
                 {/* Productive Gold Bar */}
                 <div
                   style={{ height: `${productiveHeight}%` }}
-                  className="w-3 bg-[#F5B700] rounded-t-sm transition-all duration-500 group-hover:bg-[#ffc61a] gold-glow"
+                  className="w-3 bg-[#0095F6] rounded-t-sm transition-all duration-500 group-hover:bg-[#1877F2] gold-glow"
                   title={`${item.day}: ${item.productiveMins}m focused`}
                 />
               </div>
 
-              <span className="text-[10px] text-[#9A9A9A] font-mono group-hover:text-[#F5B700] transition-colors">
+              <span className="text-[10px] text-[#9A9A9A] font-mono group-hover:text-[#0095F6] transition-colors">
                 {item.day}
               </span>
             </div>
@@ -126,7 +126,7 @@ export const WeeklyHabitChart: React.FC = () => {
             Daily goal ({DAILY_GOAL_MIN}m) met {goalDays}/7 days
           </span>
         </div>
-        <span className="text-[#F5B700] font-semibold">
+        <span className="text-[#0095F6] font-semibold">
           Total: {(totalMinutes / 60).toFixed(1)} hrs
         </span>
       </div>

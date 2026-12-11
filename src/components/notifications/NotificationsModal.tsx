@@ -58,7 +58,7 @@ export const NotificationsModal: React.FC = () => {
   );
 
   const accent: Record<Group, { text: string; border: string; glow: string }> = {
-    focus: { text: 'text-[#F5B700]', border: 'border-[#F5B700]/40', glow: 'gold-glow' },
+    focus: { text: 'text-[#0095F6]', border: 'border-[#0095F6]/40', glow: 'gold-glow' },
     social: { text: 'text-[#FF2E88]', border: 'border-[#FF2E88]/40', glow: 'pink-glow' },
     community: { text: 'text-[#3DDC84]', border: 'border-[#3DDC84]/40', glow: '' },
   };
@@ -77,7 +77,7 @@ export const NotificationsModal: React.FC = () => {
             onClick={() => setActiveGroup('focus')}
             className={`flex-1 py-1.5 rounded-full flex items-center justify-center gap-1.5 transition-all ${
               activeGroup === 'focus'
-                ? 'bg-[#F5B700] text-[#0D0D0D] font-bold shadow'
+                ? 'bg-[#0095F6] text-white font-bold shadow'
                 : 'text-[#9A9A9A] hover:text-white'
             }`}
           >

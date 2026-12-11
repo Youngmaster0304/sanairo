@@ -133,7 +133,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               onChange={(e) => setTitle(e.target.value)}
               maxLength={80}
               placeholder="Sunday co-working at the studio"
-              className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+              className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`}
             />
           </label>
 
@@ -145,7 +145,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               rows={3}
               maxLength={800}
               placeholder="What happens, who it is for, what to bring."
-              className={`w-full resize-none rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+              className={`w-full resize-none rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`}
             />
           </label>
 
@@ -157,7 +157,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 value={startsAt}
                 style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
                 onChange={(e) => setStartsAt(e.target.value)}
-                className={`w-full rounded-xl border-none px-3 py-3 text-xs outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+                className={`w-full rounded-xl border-none px-3 py-3 text-xs outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`}
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -167,7 +167,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 value={endsAt}
                 style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
                 onChange={(e) => setEndsAt(e.target.value)}
-                className={`w-full rounded-xl border-none px-3 py-3 text-xs outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+                className={`w-full rounded-xl border-none px-3 py-3 text-xs outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`}
               />
             </label>
           </div>
@@ -177,7 +177,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               type="button"
               onClick={() => setIsOnline(false)}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold ${
-                !isOnline ? 'bg-[#F5B700] text-[#0D0D0D]' : isDarkMode ? 'bg-white/5 text-[#B9B9B9]' : 'bg-gray-100 text-gray-600'
+                !isOnline ? 'bg-[#0095F6] text-white' : isDarkMode ? 'bg-white/5 text-[#B9B9B9]' : 'bg-gray-100 text-gray-600'
               }`}
             >
               <MapPin className="h-3.5 w-3.5" /> In person
@@ -186,7 +186,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               type="button"
               onClick={() => setIsOnline(true)}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold ${
-                isOnline ? 'bg-[#F5B700] text-[#0D0D0D]' : isDarkMode ? 'bg-white/5 text-[#B9B9B9]' : 'bg-gray-100 text-gray-600'
+                isOnline ? 'bg-[#0095F6] text-white' : isDarkMode ? 'bg-white/5 text-[#B9B9B9]' : 'bg-gray-100 text-gray-600'
               }`}
             >
               <Video className="h-3.5 w-3.5" /> Online
@@ -199,13 +199,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Venue name"
-                className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+                className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`}
               />
               <input
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Address (shown to ticket holders)"
-                className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+                className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`}
               />
             </div>
           )}
@@ -231,7 +231,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 value={communityId}
                 onChange={(e) => setCommunityId(e.target.value)}
                 style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
-                className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#F5B700] ${field}`}
+                className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#0095F6] ${field}`}
               >
                 <option value="" className={isDarkMode ? 'bg-[#1A1A1A] text-white' : 'bg-white text-black'}>Public event</option>
                 {myCommunities.map((c) => (
@@ -256,7 +256,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             type="button"
             onClick={submit}
             disabled={createEvent.isPending || uploading}
-            className="flex-1 rounded-xl bg-[#F5B700] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50"
+            className="flex-1 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50"
           >
             {createEvent.isPending ? 'Creating…' : 'Create event'}
           </button>
