@@ -30,8 +30,11 @@ const PURPOSES: Record<
   },
   post: {
     folder: "sanairo/post-media",
-    maxBytes: 50 * 1024 * 1024,
-    types: ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/quicktime", "video/webm"],
+    // Videos arriving from phones can be 4K HEVC/MOV at 50-100MB. The signed
+    // incoming transformation below recompresses them to <=1080p MP4 at
+    // ingest, so the stored asset is a fraction of the upload size.
+    maxBytes: 100 * 1024 * 1024,
+    types: ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/quicktime", "video/webm", "video/3gpp"],
     stableName: false,
   },
   course: {
@@ -128,6 +131,17 @@ serve(async (req: Request): Promise<Response> => {
       overwrite: spec.stableName ? "true" : "false",
       timestamp: String(timestamp),
     };
+
+    // Incoming compression: applied by Cloudinary as the asset is stored, so
+    // the kept copy is the small one (no separate original to pay storage for).
+    if (purpose === "post" && contentType.startsWith("video/")) {
+      fields.transformation = "w_1080,q_auto:good";
+      fields.format = "mp4";
+    } else if (purpose === "post" && contentType.startsWith("image/") && contentType !== "image/gif") {
+      fields.transformation = "w_2048,q_auto:good";
+    } else if (purpose === "avatar") {
+      fields.transformation = "w_512,q_auto:good";
+    }
     const toSign =
       Object.keys(fields)
         .sort()

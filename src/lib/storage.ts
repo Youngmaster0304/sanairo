@@ -168,23 +168,41 @@ async function uploadViaCloudinaryUnsigned(file: File, purpose: UploadPurpose): 
     const preset = purpose === 'avatar' ? CLOUDINARY_PRESET_AVATAR : CLOUDINARY_PRESET_POST;
     if (!preset) return null;
 
-    const resourceType = (file.type || '').toLowerCase().startsWith('video/') ? 'video' : 'image';
+    const type = (file.type || '').toLowerCase();
+    const resourceType = type.startsWith('video/') ? 'video' : 'image';
 
-    const form = new FormData();
-    form.append('file', file);
-    form.append('upload_preset', preset);
+    // Compress at ingest (same recipe as the signed path). Presets sometimes
+    // forbid transformations — if the compressed attempt is rejected, retry
+    // the plain upload instead of failing the whole post.
+    const compressed: Record<string, string> =
+      purpose === 'post' && resourceType === 'video'
+        ? { transformation: 'w_1080,q_auto:good', format: 'mp4' }
+        : purpose === 'post' && type !== 'image/gif'
+          ? { transformation: 'w_2048,q_auto:good' }
+          : purpose === 'avatar'
+            ? { transformation: 'w_512,q_auto:good' }
+            : {};
 
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`, {
-      method: 'POST',
-      body: form,
-    });
-    if (!res.ok) {
-      console.warn(`[storage] Cloudinary unsigned upload failed (${res.status}) — falling back to Supabase Storage`);
-      return null;
+    for (const extra of [compressed, {}]) {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('upload_preset', preset);
+      if (resourceType === 'video' && extra.format) form.append('format', extra.format);
+      if (extra.transformation) form.append('transformation', extra.transformation);
+
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`, {
+        method: 'POST',
+        body: form,
+      });
+      if (res.ok) {
+        const result = (await res.json()) as { secure_url?: string };
+        if (result.secure_url) return result.secure_url;
+      } else {
+        console.warn(`[storage] Cloudinary unsigned upload failed (${res.status}) — retrying/falling back`);
+        if (Object.keys(extra).length === 0) return null;
+      }
     }
-
-    const result = (await res.json()) as { secure_url?: string };
-    return result.secure_url || null;
+    return null;
   } catch (err) {
     console.warn('[storage] Cloudinary unsigned upload failed — falling back to Supabase Storage:', err);
     return null;
@@ -205,11 +223,14 @@ async function normalizeImageOrientation(file: File): Promise<File> {
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions);
     if (!bitmap || bitmap.width === 0) return file;
     const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
+    // Cap the longest edge at 2048px: phone originals are often 4000px+
+    // multi-megabyte JPEGs that no feed ever displays at full size.
+    const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const ctx = canvas.getContext('2d');
     if (!ctx) return file;
-    ctx.drawImage(bitmap, 0, 0);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close?.();
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
     if (!blob) return file;
@@ -224,8 +245,11 @@ async function normalizeImageOrientation(file: File): Promise<File> {
  * Throws with a user-safe message on failure.
  */
 export async function uploadPostMedia(file: File, userId: string): Promise<string> {
-  if (file.size > 50 * 1024 * 1024) {
-    throw new Error('File is too large. Maximum size is 50MB.');
+  // Cloudinary accepts up to 100MB and recompresses at ingest. The Supabase
+  // Storage fallback bucket is capped lower, so oversized files effectively
+  // require Cloudinary (the configured backend) — which is the norm.
+  if (file.size > 100 * 1024 * 1024) {
+    throw new Error('File is too large. Maximum size is 100MB.');
   }
   file = await normalizeImageOrientation(file);
 
