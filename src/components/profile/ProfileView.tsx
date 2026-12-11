@@ -5,11 +5,12 @@ import { useFeedPosts, useFocusStats, useSavedPosts } from '../../hooks/useSupab
 import { uploadAvatar } from '../../lib/storage';
 import { useUIStore } from '../../stores/useUIStore';
 import { EditProfileModal } from './EditProfileModal';
+import { AccountSheet } from './AccountSheet';
 import { shareProfile } from '../../lib/share';
 import { videoPosterUrl } from '../../lib/feedMedia';
 
 export const ProfileView: React.FC = () => {
-  const { user, signOut, updateProfile } = useAuthStore();
+  const { user, updateProfile } = useAuthStore();
   const { setComposerOpen, isDarkMode, showToast } = useUIStore();
   const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-black';
   const inkSoft = isDarkMode ? 'text-[#9A9A9A]' : 'text-gray-500';
@@ -23,6 +24,7 @@ export const ProfileView: React.FC = () => {
   const streakDays = stats?.streakDays ?? 0;
   const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
   const [editOpen, setEditOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -72,9 +74,9 @@ export const ProfileView: React.FC = () => {
             <PlusSquare className={`w-6 h-6 ${ink}`} />
           </button>
           <button
-            onClick={() => signOut()}
-            title="Log out"
-            aria-label="Log out"
+            onClick={() => setAccountOpen(true)}
+            title="Account"
+            aria-label="Account menu"
             className="p-0.5"
           >
             <Menu className={`w-6 h-6 ${ink}`} />
@@ -273,6 +275,7 @@ export const ProfileView: React.FC = () => {
         )}
       </div>
       <EditProfileModal open={editOpen} onClose={() => setEditOpen(false)} />
+      <AccountSheet open={accountOpen} onClose={() => setAccountOpen(false)} />
     </div>
   );
 };

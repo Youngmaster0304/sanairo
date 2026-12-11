@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
+import { useDeleteStory, useUpdateStoryCaption } from '../../hooks/useSupabase';
 import { Story } from '../../../lib/types';
 import { timeAgo } from '../../lib/time';
 import { BufferingOverlay } from '../ui/Spinner';
@@ -20,6 +23,13 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) =>
   const [index, setIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [buffering, setBuffering] = useState(true);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [optionsView, setOptionsView] = useState<'menu' | 'edit' | 'delete'>('menu');
+  const [captionDraft, setCaptionDraft] = useState('');
+  const me = useAuthStore((st) => st.user);
+  const { showToast } = useUIStore();
+  const updateCaption = useUpdateStoryCaption();
+  const deleteStory = useDeleteStory();
   const timerRef = useRef<number | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -88,9 +98,38 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) =>
   if (!current) return null;
 
   const authorName = current.author?.username || 'Sanairo';
+  const isOwnStory = !!me && (current.author?.id === me.id || current.author_id === me.id);
+
+  const openOptions = () => {
+    clearTimer();
+    setCaptionDraft(current.caption || '');
+    setOptionsView('menu');
+    setOptionsOpen(true);
+  };
+
+  const saveCaption = async () => {
+    try {
+      await updateCaption.mutateAsync({ storyId: current.id, caption: captionDraft.trim() });
+      showToast('Caption updated');
+      setOptionsOpen(false);
+    } catch {
+      showToast('Could not update the caption');
+    }
+  };
+
+  const removeStory = async () => {
+    try {
+      await deleteStory.mutateAsync({ storyId: current.id });
+      showToast('Story deleted');
+      setOptionsOpen(false);
+      onClose();
+    } catch {
+      showToast('Could not delete the story');
+    }
+  };
 
   return (
-    <div className="fixed inset-0 z-[120] bg-black flex flex-col animate-fade-in">
+    <div className="fixed inset-0 z-[120] bg-black flex flex-col animate-fade-in lg:[&>*]:mx-auto lg:[&>*]:w-full lg:[&>*]:max-w-[440px]">
       {/* Progress bars */}
       <div className="flex gap-1 px-3 pt-3">
         {stories.map((s, i) => {
@@ -117,9 +156,11 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) =>
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <button className="p-1.5 text-white/80" aria-label="Story options">
-            <MoreHorizontal className="w-5 h-5" />
-          </button>
+          {isOwnStory && (
+            <button onClick={openOptions} className="p-1.5 text-white/80" aria-label="Story options">
+              <MoreHorizontal className="w-5 h-5" />
+            </button>
+          )}
           <button onClick={onClose} className="p-1.5 text-white" aria-label="Close story">
             <X className="w-6 h-6" />
           </button>
@@ -185,6 +226,54 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) =>
           </div>
         )}
       </div>
+      {optionsOpen && isOwnStory && (
+        <div className="absolute inset-x-3 bottom-20 z-10 rounded-2xl border border-white/10 bg-[#161616] p-2 shadow-2xl" role="dialog" aria-label="Story options">
+          {optionsView === 'menu' && (
+            <div className="flex flex-col">
+              <button type="button" onClick={() => setOptionsView('edit')} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-white hover:bg-white/5">
+                <Pencil className="h-5 w-5 shrink-0" /> Edit caption
+              </button>
+              <button type="button" onClick={() => setOptionsView('delete')} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-[#FF3040] hover:bg-[#FF3040]/10">
+                <Trash2 className="h-5 w-5 shrink-0" /> Delete story
+              </button>
+              <button type="button" onClick={() => setOptionsOpen(false)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-white/70 hover:bg-white/5">
+                <X className="h-5 w-5 shrink-0" /> Close
+              </button>
+            </div>
+          )}
+          {optionsView === 'edit' && (
+            <div className="p-2">
+              <p className="mb-2 text-sm font-semibold text-white">Story caption</p>
+              <input
+                value={captionDraft}
+                onChange={(e) => setCaptionDraft(e.target.value)}
+                maxLength={140}
+                placeholder="Add a caption…"
+                aria-label="Story caption"
+                className="w-full rounded-xl border-none bg-white/10 px-4 py-3 text-sm text-white placeholder-[#9A9A9A] outline-none focus:ring-2 focus:ring-[#F5B700]"
+              />
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={() => setOptionsView('menu')} className="flex-1 rounded-xl bg-white/10 py-2.5 text-sm font-semibold text-white">Back</button>
+                <button type="button" onClick={saveCaption} disabled={updateCaption.isPending} className="flex-1 rounded-xl bg-[#F5B700] py-2.5 text-sm font-bold text-[#0D0D0D] disabled:opacity-50">
+                  {updateCaption.isPending ? 'Saving…' : 'Save'}
+                </button>
+              </div>
+            </div>
+          )}
+          {optionsView === 'delete' && (
+            <div className="p-2">
+              <p className="text-sm font-semibold text-white">Delete this story?</p>
+              <p className="mt-1 text-xs leading-relaxed text-white/60">It disappears for everyone right away. This cannot be undone.</p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={() => setOptionsView('menu')} className="flex-1 rounded-xl bg-white/10 py-2.5 text-sm font-semibold text-white">Keep story</button>
+                <button type="button" onClick={removeStory} disabled={deleteStory.isPending} className="flex-1 rounded-xl bg-[#FF3040] py-2.5 text-sm font-bold text-white disabled:opacity-50">
+                  {deleteStory.isPending ? 'Deleting…' : 'Delete'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

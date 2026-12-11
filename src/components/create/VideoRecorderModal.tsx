@@ -167,7 +167,7 @@ export const VideoRecorderModal: React.FC<VideoRecorderModalProps> = ({ open, on
   const timeLabel = `0:${String(shown).padStart(2, '0')}`;
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black flex flex-col">
+    <div className="fixed inset-0 z-[80] bg-black flex flex-col lg:inset-y-6 lg:left-1/2 lg:right-auto lg:w-[440px] lg:-translate-x-1/2 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-white/10 lg:shadow-2xl">
       {/* Live preview */}
       <div className="relative flex-1 overflow-hidden">
         <video

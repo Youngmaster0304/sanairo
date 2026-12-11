@@ -277,3 +277,23 @@ Scope decision (user-confirmed, 2026-12-02):
 - Verified: stage19 6/6 (create event -> QR ticket -> typed-code check-in; create community -> post in discussion). Regression stage12 12/12, stage13 9/9, stage14 12/12, stage15 9/9, stage16 11/11, stage17 10/10, stage18 13/13; stage10 23/24 (single <video>-presence check is feed-order dependent; stage12 confirms video rendering on same build).
 - Release: v1.3.9 (main daeb934, gh-pages 3c21d7b), APK on Desktop SHA256 3A6C71F1EEAFF59BD506995943A5A103928E43D2FCD4D587F629D5D54EC66269.
 - Still blocked (unchanged): MSG91 secrets + India DLT, Google consent publish, release keystore for AAB, rotate leaked Cloudinary/Google API keys, Klipy production tier.
+
+
+## Phase 21 — Debugging + Play compliance audit (v1.3.11)
+
+- Responsive sweep (Chrome CDP): 360 phone / 768 tablet portrait / 1024 tablet landscape / 1280 laptop / 1920 desktop × feed/explore/reels/profile/focus — 0 horizontal-overflow failures; bottom bar <1024px, 76px icon rail >=1024px, right rail >=1280px.
+- Play config: targetSdk 36 (compile 36), minSdk 24, applicationId com.sanairo.app, zipalign 16KB-page OK. Removed READ_MEDIA_IMAGES/VIDEO + READ_EXTERNAL_STORAGE (system picker needs none); allowBackup=false (auth data must not cloud-backup).
+- Added user_blocks (RLS own-only) + Block in post menu + feed exclusion; delete-account Edge Function deployed (JWT-verified, service-role delete; verified 5/5 with throwaway user); AccountSheet in profile menu (Privacy Policy / Delete account / Log out); public/privacy.html (ships in dist + gh-pages).
+- Fixed stories RLS: missing UPDATE policy blocked caption edits — added stories_owner_update. Removed unused MOCK_* Unsplash seed data from lib/supabase.ts.
+- Still needs the developer (Play Console): release keystore signing for AAB, Data safety form (mic/camera/photos declared), privacy policy URL = https://youngmaster0304.github.io/sanairo/privacy.html, account-deletion URL (same page section), target audience + content rating, support email in policy, MSG91 keys + DLT, Google consent publish, rotate leaked keys.
+
+## Phase 22 — Composer publish fix (v1.3.11)
+
+- Root cause of 'Share/Post not working on Android': Share required a non-empty caption, silently disabled. Caption + tags now optional; publish enabled whenever media is attached; custom tags (type-your-own chips, max 10) stored in content_tags; composer themed for dark mode; video frame extraction failure no longer blocks publishing (server derives frames).
+- Desktop sizing: StoryComposer + VideoRecorderModal were full-screen fixed inset-0 (media stretched edge-to-edge on laptops). Both now centred 440px dialogs >=lg; StoryViewer rows capped to centred 440px column; PostComposer preview height-capped (max-h 40vh/380px). Verified on Chrome 1280: story dialog 440px centred x=417.
+
+## Phase 23 — Edit/Delete own posts & stories (v1.3.11)
+
+- Posts: own-post menu gains Edit post (caption+tags+custom tags sheet; author-scoped update) and Delete post (confirmation view; author-scoped delete). Stories: own-story viewer gains ⋯ options — Edit caption and Delete story (confirmation), both author-scoped with RLS policies verified.
+- Verified emulator stage20 4/4 (empty-caption publish + custom tag), stage22 12/12 (publish→edit→delete post; story create→edit caption→delete). Regression on this build: stage10 24/24, stage12 12/12, stage13 9/9, stage14 12/12, stage15 9/9, stage16 11/11, stage17 10/10, stage18 13/13, stage19 6/6 (individual reruns after state cleanups; cross-stage state flakes documented).
+- Release: v1.3.11 (versionCode 14). AI feature suggestions delivered to user (not implemented): AI tag/caption suggestions in composer, auto alt-text, smart intake classification reuse, reels auto-captions, focus digest.

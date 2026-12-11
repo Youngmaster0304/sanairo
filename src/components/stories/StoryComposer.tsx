@@ -88,7 +88,7 @@ export const StoryComposer: React.FC<StoryComposerProps> = ({ open, onClose }) =
   };
 
   return (
-    <div className="fixed inset-0 z-[110] bg-[#0D0D0D] flex flex-col animate-fade-in">
+    <div className="fixed inset-0 z-[110] bg-[#0D0D0D] flex flex-col animate-fade-in lg:inset-y-6 lg:left-1/2 lg:right-auto lg:w-[440px] lg:-translate-x-1/2 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-white/10 lg:shadow-2xl">
       <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
         <button onClick={close} className="text-[#F5F5F5] p-1" aria-label="Close">
           <X className="w-6 h-6" />
@@ -136,11 +136,11 @@ export const StoryComposer: React.FC<StoryComposerProps> = ({ open, onClose }) =
               {error}
             </div>
           )}
-          <div className="relative w-full aspect-[9/13] bg-black">
+          <div className="relative w-full flex-1 min-h-[300px] bg-black overflow-hidden">
             {file.type.startsWith('video/') ? (
-              <video src={previewUrl || undefined} className="w-full h-full object-contain" controls playsInline />
+              <video src={previewUrl || undefined} className="absolute inset-0 w-full h-full object-contain" controls playsInline />
             ) : (
-              <img src={previewUrl || undefined} alt="Story preview" className="w-full h-full object-contain" />
+              <img src={previewUrl || undefined} alt="Story preview" className="absolute inset-0 w-full h-full object-contain" />
             )}
             <button
               onClick={() => { setFile(null); setPreviewUrl(null); }}

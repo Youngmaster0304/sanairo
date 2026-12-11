@@ -49,7 +49,7 @@ export function useFeedPosts() {
 
       // Per-user lists that shape the feed: posts I hid, posts I saved, and
       // reposts made by people I follow.
-      const [hiddenRes, savesRes, repostsRes] = await Promise.all([
+      const [hiddenRes, savesRes, repostsRes, blocksRes] = await Promise.all([
         supabase.from('post_hidden').select('post_id').eq('user_id', user.id),
         supabase.from('post_saves').select('post_id').eq('user_id', user.id),
         supabase
@@ -58,9 +58,11 @@ export function useFeedPosts() {
           .in('user_id', followingIds)
           .order('created_at', { ascending: false })
           .limit(40),
+        supabase.from('user_blocks').select('blocked_id').eq('blocker_id', user.id),
       ]);
 
       const hiddenIds = new Set((hiddenRes.data || []).map((r) => r.post_id));
+      const blockedIds = new Set((blocksRes.data || []).map((r) => r.blocked_id));
       const savedIds = new Set((savesRes.data || []).map((r) => r.post_id));
       const reposts = repostsRes.data || [];
 
@@ -71,7 +73,7 @@ export function useFeedPosts() {
       }
       const myRepostIds = new Set(reposts.filter((r) => r.user_id === user.id).map((r) => r.post_id));
 
-      let visiblePosts = posts.filter((p) => !hiddenIds.has(p.id));
+      let visiblePosts = posts.filter((p) => !hiddenIds.has(p.id) && !blockedIds.has(p.author_id));
 
       // A repost can bring in a post from an author I do not follow.
       const missingRepostIds = [...repostByPost.keys()].filter(
@@ -238,6 +240,129 @@ export function useHidePost() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['posts'] });
+    },
+  });
+}
+
+export function useBlockUser() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ authorId }: { authorId: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const { error } = await supabase
+        .from('user_blocks')
+        .insert({ blocker_id: user.id, blocked_id: authorId });
+      if (error && !/duplicate key/i.test(error.message)) throw error;
+    },
+    onMutate: async ({ authorId }) => {
+      await queryClient.cancelQueries({ queryKey: ['posts'] });
+      queryClient.setQueryData(['posts', 'feed'], (old: PostWithAuthor[] | undefined) =>
+        old?.filter((p) => p.author_id !== authorId)
+      );
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+      queryClient.invalidateQueries({ queryKey: ['stories'] });
+    },
+  });
+}
+
+export function useUpdatePost() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ postId, caption, contentTags }: { postId: string; caption: string; contentTags: string[] }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      // author_id in the filter: nobody can edit someone else's post, and a
+      // missing row surfaces as an error instead of a silent no-op.
+      const { error } = await supabase
+        .from('posts')
+        .update({ caption, content_tags: contentTags })
+        .eq('id', postId)
+        .eq('author_id', user.id)
+        .select('id')
+        .single();
+      if (error) throw error;
+    },
+    onMutate: async ({ postId, caption, contentTags }) => {
+      await queryClient.cancelQueries({ queryKey: ['posts'] });
+      patchPostInCaches(queryClient, postId, (p) => ({ ...p, caption, content_tags: contentTags }));
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+      queryClient.invalidateQueries({ queryKey: ['saved-posts'] });
+    },
+  });
+}
+
+export function useDeletePost() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ postId }: { postId: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const { error } = await supabase
+        .from('posts')
+        .delete()
+        .eq('id', postId)
+        .eq('author_id', user.id);
+      if (error) throw error;
+    },
+    onMutate: async ({ postId }) => {
+      await queryClient.cancelQueries({ queryKey: ['posts'] });
+      queryClient.setQueryData(['posts', 'feed'], (old: PostWithAuthor[] | undefined) =>
+        old?.filter((p) => p.id !== postId)
+      );
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+      queryClient.invalidateQueries({ queryKey: ['saved-posts'] });
+    },
+  });
+}
+
+export function useUpdateStoryCaption() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ storyId, caption }: { storyId: string; caption: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const { error } = await supabase
+        .from('stories')
+        .update({ caption: caption || null })
+        .eq('id', storyId)
+        .eq('author_id', user.id)
+        .select('id')
+        .single();
+      if (error) throw error;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['stories'] });
+    },
+  });
+}
+
+export function useDeleteStory() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ storyId }: { storyId: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const { error } = await supabase
+        .from('stories')
+        .delete()
+        .eq('id', storyId)
+        .eq('author_id', user.id);
+      if (error) throw error;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['stories'] });
     },
   });
 }

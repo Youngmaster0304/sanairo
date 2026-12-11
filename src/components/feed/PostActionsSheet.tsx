@@ -5,13 +5,18 @@ import {
   Link2,
   EyeOff,
   Flag,
+  Ban,
   Info,
   ChevronLeft,
   Check,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { useUIStore } from '../../stores/useUIStore';
-import { useHidePost, useReportPost, useToggleRepost, useToggleSave } from '../../hooks/useSupabase';
+import { useBlockUser, useDeletePost, useHidePost, useReportPost, useToggleRepost, useToggleSave } from '../../hooks/useSupabase';
+import { EditPostModal } from './EditPostModal';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { copyPostLink, sharePost } from '../../lib/share';
 import { PostWithAuthor } from '../../types';
 
@@ -29,7 +34,7 @@ interface PostActionsSheetProps {
   onClose: () => void;
 }
 
-type View = 'menu' | 'report' | 'why';
+type View = 'menu' | 'report' | 'why' | 'delete';
 
 const REPORT_REASONS = ['Nudity or sexual content', 'Harassment or hate', 'Spam or misleading'];
 
@@ -39,6 +44,10 @@ export const PostActionsSheet: React.FC<PostActionsSheetProps> = ({ post, open, 
   const toggleRepost = useToggleRepost();
   const hidePost = useHidePost();
   const reportPost = useReportPost();
+  const blockUser = useBlockUser();
+  const deletePost = useDeletePost();
+  const [editOpen, setEditOpen] = useState(false);
+  const me = useAuthStore((s) => s.user);
   const [view, setView] = useState<View>('menu');
 
   const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-black';
@@ -75,6 +84,7 @@ export const PostActionsSheet: React.FC<PostActionsSheetProps> = ({ post, open, 
   })();
 
   return (
+    <>
     <BottomSheetModal isOpen={open} onClose={close} title={view === 'menu' ? 'Post' : undefined}>
       {view === 'menu' && (
         <div className="flex flex-col">
@@ -121,6 +131,21 @@ export const PostActionsSheet: React.FC<PostActionsSheetProps> = ({ post, open, 
               showToast('Hidden from your feed');
               close();
             }
+          )}
+
+          {me && post.author?.id !== me.id && post.author?.username &&
+            row(Ban, `Block @${post.author.username}`, () => {
+              blockUser.mutate({ authorId: post.author.id });
+              hidePost.mutate(post.id);
+              showToast(`Blocked @${post.author.username}. You won't see their posts.`);
+              close();
+            }, { danger: true })}
+
+          {me && post.author?.id === me.id && (
+            <>
+              {row(Pencil, 'Edit post', () => { setEditOpen(true); })}
+              {row(Trash2, 'Delete post', () => setView('delete'), { danger: true })}
+            </>
           )}
 
           {row(Info, "Why you're seeing this", () => setView('why'))}
@@ -182,6 +207,48 @@ export const PostActionsSheet: React.FC<PostActionsSheetProps> = ({ post, open, 
           </button>
         </div>
       )}
+      {view === 'delete' && (
+        <div className="flex flex-col">
+          <div className="mb-3 flex items-center gap-2">
+            <button type="button" onClick={() => setView('menu')} aria-label="Back" className={`rounded-full p-1 ${soft}`}>
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <p className={`text-sm font-semibold ${ink}`}>Delete this post?</p>
+          </div>
+          <p className={`text-sm leading-relaxed ${ink}`}>
+            This permanently deletes the post, its likes and comments. This cannot be undone.
+          </p>
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setView('menu')}
+              className={`flex-1 rounded-xl py-3 text-sm font-semibold ${isDarkMode ? 'bg-white/10 text-[#F5F5F5]' : 'bg-gray-100 text-black'}`}
+            >
+              Keep post
+            </button>
+            <button
+              type="button"
+              disabled={deletePost.isPending}
+              onClick={async () => {
+                try {
+                  await deletePost.mutateAsync({ postId: post.id });
+                  showToast('Post deleted');
+                  close();
+                } catch {
+                  showToast('Could not delete the post');
+                }
+              }}
+              className="flex-1 rounded-xl bg-[#FF3040] py-3 text-sm font-bold text-white disabled:opacity-50"
+            >
+              {deletePost.isPending ? 'Deleting…' : 'Delete permanently'}
+            </button>
+          </div>
+        </div>
+      )}
     </BottomSheetModal>
+    <>
+      <EditPostModal post={post} open={editOpen} onClose={() => setEditOpen(false)} />
+    </>
+    </>
   );
 };
