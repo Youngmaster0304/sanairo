@@ -184,40 +184,6 @@ export const ProfileView: React.FC = () => {
         </button>
       </div>
 
-      {/* Focus Stats Card */}
-      <div className="mx-4 mt-3 p-4 rounded-card bg-[#1A1A1F] border border-white/5">
-        <h4 className="text-xs font-bold text-[#F5B700] uppercase tracking-wider mb-3">Today's Focus</h4>
-        <div className="grid grid-cols-3 gap-3">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-[#F5B700]/10">
-              <Zap className="w-4 h-4 text-[#F5B700]" />
-            </div>
-            <div>
-              <span className="text-sm font-bold text-white block">{completedSessionsToday}</span>
-              <span className="text-[10px] text-gray-400">Sessions</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-[#3DDC84]/10">
-              <Target className="w-4 h-4 text-[#3DDC84]" />
-            </div>
-            <div>
-              <span className="text-sm font-bold text-white block">{streakDays}d</span>
-              <span className="text-[10px] text-gray-400">Streak</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-[#FF2E88]/10">
-              <BookOpen className="w-4 h-4 text-[#FF2E88]" />
-            </div>
-            <div>
-              <span className="text-sm font-bold text-white block">{user.interests?.length || 0}</span>
-              <span className="text-[10px] text-gray-400">Interests</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Tabs */}
       <div className={`flex border-t mt-4 ${hairline}`}>
         <button

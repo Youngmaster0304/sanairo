@@ -1,31 +1,26 @@
 import React, { useState } from 'react';
-import { Search, Users, Calendar, BookOpen, Check, CheckCircle2, Plus, Ticket } from 'lucide-react';
+import { Search, Users, Calendar, Check, Plus, Ticket } from 'lucide-react';
 import {
   useCommunities,
   useEvents,
-  useCourses,
   useToggleJoinCommunity,
-  useLessons,
-  useCompleteLesson,
 } from '../../hooks/useSupabase';
 import { useUIStore } from '../../stores/useUIStore';
-import { CourseWithLessons, CommunityWithMemberCount, EventWithRSVP } from '../../types';
+import { CommunityWithMemberCount, EventWithRSVP } from '../../types';
 import { EventCard } from '../events/EventCard';
 import { EventDetailModal } from '../events/EventDetailModal';
 import { CreateEventModal } from '../events/CreateEventModal';
 import { CreateCommunityModal } from '../communities/CreateCommunityModal';
 import { CommunityDetailModal } from '../communities/CommunityDetailModal';
 import { Button } from '../ui/Button';
-import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { GridSkeleton, ListSkeleton } from '../ui/Skeletons';
 
-type SubTab = 'communities' | 'events' | 'courses';
+type SubTab = 'communities' | 'events';
 
 export const ExploreView: React.FC = () => {
   const { isDarkMode } = useUIStore();
   const [activeSubTab, setActiveSubTab] = useState<SubTab>('communities');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCourse, setSelectedCourse] = useState<CourseWithLessons | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventWithRSVP | null>(null);
   const [selectedCommunity, setSelectedCommunity] = useState<CommunityWithMemberCount | null>(null);
   const [createEventOpen, setCreateEventOpen] = useState(false);
@@ -34,15 +29,11 @@ export const ExploreView: React.FC = () => {
 
   const { data: communities = [], isLoading: loadingCommunities } = useCommunities();
   const { data: events = [], isLoading: loadingEvents } = useEvents();
-  const { data: courses = [], isLoading: loadingCourses } = useCourses();
   const toggleJoin = useToggleJoinCommunity();
-  const { data: lessons = [] } = useLessons(selectedCourse?.id ?? null);
-  const completeLesson = useCompleteLesson();
 
   const tabs: { id: SubTab; label: string; icon: React.ReactNode }[] = [
     { id: 'communities', label: 'Communities', icon: <Users className="w-4 h-4" /> },
     { id: 'events', label: 'Events', icon: <Calendar className="w-4 h-4" /> },
-    { id: 'courses', label: 'Courses', icon: <BookOpen className="w-4 h-4" /> },
   ];
 
   const bg = isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white';
@@ -64,9 +55,6 @@ export const ExploreView: React.FC = () => {
 
   const upcomingEvents = filteredEvents.filter((e) => !e.starts_at || new Date(e.starts_at).getTime() >= Date.now() - 24 * 60 * 60 * 1000);
   const myTickets = filteredEvents.filter((e) => !!e.my_ticket);
-  const filteredCourses = courses.filter(c =>
-    c.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   return (
     <div className={`${bg} min-h-screen pt-2 pb-16`}>
@@ -81,7 +69,7 @@ export const ExploreView: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search communities, events, courses..."
+            placeholder="Search communities and events..."
             className={`w-full border-none rounded-lg py-2 pl-10 pr-4 placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#F5B700] ${
               isDarkMode ? 'bg-[#1A1A1A] text-[#F5F5F5]' : 'bg-gray-100 text-black'
             }`}
@@ -206,136 +194,7 @@ export const ExploreView: React.FC = () => {
           </div>
         )}
 
-        {activeSubTab === 'courses' && (
-          <div className="space-y-3">
-            {loadingCourses ? (
-              <ListSkeleton rows={3} />
-            ) : filteredCourses.length === 0 ? (
-              <div className="py-12 text-center">
-                <p className={textSec}>No courses found</p>
-              </div>
-            ) : (
-              filteredCourses.map((c) => {
-                const progress = c.total_lessons > 0
-                  ? Math.round((c.completed_lessons / c.total_lessons) * 100)
-                  : 0;
-
-                return (
-                  <div
-                    key={c.id}
-                    onClick={() => setSelectedCourse(c)}
-                    className={`${cardBg} border ${border} rounded-card p-4 hover:border-[#F5B700]/30 transition-all cursor-pointer`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <h4 className={`text-sm font-bold font-display ${text}`}>{c.title}</h4>
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${
-                            c.difficulty === 'beginner' ? 'bg-[#3DDC84]/20 text-[#3DDC84]' :
-                            c.difficulty === 'intermediate' ? 'bg-[#F5B700]/20 text-[#F5B700]' :
-                            'bg-[#FF2E88]/20 text-[#FF2E88]'
-                          }`}>
-                            {c.difficulty}
-                          </span>
-                        </div>
-                        <p className={`text-[11px] mt-1 line-clamp-1 ${textSec}`}>{c.description}</p>
-
-                        {/* Progress bar */}
-                        <div className="mt-2">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className={`text-[10px] ${textSec}`}>
-                              {c.completed_lessons}/{c.total_lessons} lessons
-                            </span>
-                            <span className="text-[10px] font-bold text-[#F5B700]">{progress}%</span>
-                          </div>
-                          <div className={`h-1.5 rounded-full ${isDarkMode ? 'bg-[#262626]' : 'bg-gray-200'}`}>
-                            <div
-                              className="h-full rounded-full bg-[#F5B700] transition-all"
-                              style={{ width: `${progress}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="ml-3">
-                        <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                          progress === 100 ? 'bg-[#3DDC84]/20' : 'bg-[#F5B700]/20'
-                        }`}>
-                          <span className={`text-sm font-bold ${
-                            progress === 100 ? 'text-[#3DDC84]' : 'text-[#F5B700]'
-                          }`}>
-                            {progress === 100 ? '✓' : `${progress}%`}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        )}
       </div>
-
-      {/* Course detail + lesson completion */}
-      <BottomSheetModal
-        isOpen={selectedCourse !== null}
-        onClose={() => setSelectedCourse(null)}
-        title={selectedCourse?.title}
-      >
-        {selectedCourse && (
-          <div className="space-y-4">
-            <p className={`text-xs leading-relaxed ${isDarkMode ? 'text-[#9A9A9A]' : 'text-gray-500'}`}>
-              {selectedCourse.description}
-            </p>
-
-            <div className="space-y-2 pt-1">
-              <h5 className="text-xs font-bold uppercase tracking-wider font-mono text-[#F5B700]">
-                Course Lessons
-              </h5>
-
-              {lessons.length === 0 && (
-                <p className="text-xs text-[#9A9A9A] py-2">
-                  No lessons published yet — check back soon.
-                </p>
-              )}
-
-              {lessons.map((lesson, idx) => (
-                <div
-                  key={lesson.id}
-                  className="flex items-center justify-between p-3 rounded-xl bg-[#1A1A1A] border border-white/5"
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                        lesson.completed
-                          ? 'bg-[#3DDC84]/20 text-[#3DDC84]'
-                          : 'bg-white/5 text-[#9A9A9A]'
-                      }`}
-                    >
-                      {lesson.completed ? <CheckCircle2 className="w-4 h-4" /> : idx + 1}
-                    </div>
-                    <span className="text-xs font-semibold text-[#F5F5F5]">
-                      Lesson {idx + 1}: {lesson.title}
-                    </span>
-                  </div>
-
-                  {!lesson.completed && (
-                    <Button
-                      variant="gold"
-                      size="sm"
-                      disabled={completeLesson.isPending}
-                      onClick={() => completeLesson.mutate({ lessonId: lesson.id })}
-                    >
-                      Complete
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </BottomSheetModal>
 
       {selectedEvent && (
         <EventDetailModal
