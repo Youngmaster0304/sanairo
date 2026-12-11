@@ -25,7 +25,7 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({ open, onClose }) => 
   const { isDarkMode, showToast } = useUIStore();
   const signOut = useAuthStore((s) => s.signOut);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [appVersion, setAppVersion] = useState('1.5.2');
+  const [appVersion, setAppVersion] = useState('1.5.3');
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
