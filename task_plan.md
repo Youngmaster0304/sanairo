@@ -243,3 +243,14 @@ Scope decision (user-confirmed, 2026-12-02):
 - Verified on emulator: stage13 9/9 (emoji-only picker, no dead GIF UI, 186 emoji, insertion works), stage10 24/24, stage12 12/12.
 - Shipped 1.3.6 (versionCode 9): Pages `3faa32d`, release v1.3.6, APK SHA256 21E44310EBA26723371192EB6F011DC779F428874D0762F40923F4B9136AD501
 - To enable GIFs later: create a Klipy platform at partner.klipy.com (free; test tier 100 calls/hour), set `VITE_KLIPY_API_KEY`, rebuild. No code change needed.
+## Phase 18 — 1.3.7: GIF search live on Klipy  [DONE]
+- Klipy key created (platform `Sanairo`, key label `SANAIRO-WEB-GIFS`, Ads API off, Testing tier = 100 req/hour).
+- Real response shape differs from the docs summary: `{ result, data: { data: [...], has_next } }`, items at `file.{xs,sm,md,hd}.{gif,webp,jpg,mp4,webm}.url`. Original parser expected Tenor `media_formats` and would have rendered an empty grid.
+- `src/lib/gifs.ts`: Klipy shape first, Tenor/Giphy/flat fallbacks kept; preview = xs webp (10–60 KB), posted file = md webp (640px, ~4x smaller than gif); per-query cache (40 entries); 429 → `rate-limited`, network → `offline`.
+- `EmojiPicker`: "GIF search is off" note now renders only when no key exists (it was showing even with GIFs enabled — caught by test). Added "via KLIPY" attribution. Debounce 350→450 ms.
+- Comment rendering already accepted `.webp`, so posted GIFs render inline; verified alt="GIF", naturalWidth 640.
+- Verified on emulator: stage14 12/12 (24 trending tiles loaded, search, pick → box → publish → inline image, no raw URL text), stage13 9/9, stage12 12/12, stage10 24/24, no JS errors, no unexpected 4xx.
+- Test residue removed: 5 GIF/emoji test comments. DB back to 2 posts / 2 comments / 1 story.
+- Shipped 1.3.7 (versionCode 10): source `b90589d`, Pages `c65ee30` (live JS `index-YCr5pkm-.js` 595748 B matches local, key present), release v1.3.7, APK SHA256 3643FB0BEA6A75FB6653DB8BE1D0706AB4F5497B8ABBA3A88F82B1A1F7DA6FB4
+- Note: `VITE_*` keys are embedded in the shipped bundle by design, so the Klipy key is public read-only; the 100/hour test tier is the correct place for it.
+- Remaining: MSG91 keys for phone OTP, Google consent screen In production, release keystore for an AAB, Klipy production access when wanted.
