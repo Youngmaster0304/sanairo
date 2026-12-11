@@ -3,6 +3,7 @@ import { X, ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Trash2 } from 'lu
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useDeleteStory, useUpdateStoryCaption } from '../../hooks/useSupabase';
+import { videoPlaybackUrl } from '../../lib/feedMedia';
 import { Story } from '../../../lib/types';
 import { timeAgo } from '../../lib/time';
 import { BufferingOverlay } from '../ui/Spinner';
@@ -173,7 +174,7 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) =>
           <>
             <video
               ref={videoRef}
-              src={current.media_url}
+              src={videoPlaybackUrl(current.media_url)}
               className="absolute inset-0 w-full h-full object-contain bg-black"
               playsInline
               autoPlay

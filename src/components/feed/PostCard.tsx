@@ -1,11 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Play, Volume2, VolumeX, Repeat2 as RepeatIcon } from 'lucide-react';
 import { PostWithAuthor } from '../../types';
 import { useToggleLike, useToggleSave } from '../../hooks/useSupabase';
 import { useUIStore } from '../../stores/useUIStore';
 import { timeAgo } from '../../lib/time';
 import { sharePost } from '../../lib/share';
-import { videoPosterUrl } from '../../lib/feedMedia';
+import { videoPlaybackUrl, videoPosterUrl } from '../../lib/feedMedia';
 import { BufferingOverlay } from '../ui/Spinner';
 import { PostActionsSheet } from './PostActionsSheet';
 import { Skeleton } from '../ui/Skeletons';
@@ -15,6 +15,11 @@ interface PostCardProps {
   onOpenComments: (postId: string) => void;
 }
 
+// Session-wide sound choice for feed videos: once the user unmutes one video
+// (a tap = user activation), later feed videos may start with sound. Autoplay
+// still falls back to muted when the browser rejects unmuted playback.
+let feedSoundOn = false;
+
 const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
   const toggleLike = useToggleLike();
   const toggleSave = useToggleSave();
@@ -23,12 +28,14 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
   const [showHeartPop, setShowHeartPop] = useState(false);
   const [lastTap, setLastTap] = useState(0);
   const [mediaFailed, setMediaFailed] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
+  const [isMuted, setIsMuted] = useState(() => !feedSoundOn);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
   const [imageReady, setImageReady] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const mediaWrapRef = useRef<HTMLDivElement>(null);
+  const userPausedRef = useRef(false);
 
   const isVideo = post.media_type === 'video';
   const poster = isVideo && post.media_url ? videoPosterUrl(post.media_url) : null;
@@ -56,15 +63,58 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
     else if (result === 'failed') showToast('Could not share this post');
   };
 
+  /** Play, falling back to muted autoplay when the browser blocks sound. */
+  const tryPlay = async () => {
+    const el = videoRef.current;
+    if (!el) return;
+    try {
+      await el.play();
+    } catch {
+      el.muted = true;
+      setIsMuted(true);
+      feedSoundOn = false;
+      try { await el.play(); } catch { /* still blocked: poster stays up */ }
+    }
+  };
+
+  /** Autoplay while the card is on screen; pause off-screen. */
+  useEffect(() => {
+    if (!isVideo) return;
+    const wrap = mediaWrapRef.current;
+    const video = videoRef.current;
+    if (!wrap || !video) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.intersectionRatio >= 0.5 && !userPausedRef.current) {
+            void tryPlay();
+          } else if (entry.intersectionRatio === 0) {
+            userPausedRef.current = false;
+            video.pause();
+          } else if (entry.intersectionRatio < 0.5) {
+            video.pause();
+          }
+        }
+      },
+      { threshold: [0, 0.5, 1] }
+    );
+    observer.observe(wrap);
+    return () => observer.disconnect();
+    // tryPlay is stable enough for this observer's lifetime (refs + setState)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isVideo]);
+
   /** Tap the video to play/pause; a big play badge shows while paused. */
   const togglePlayback = async () => {
     const el = videoRef.current;
     if (!el) return;
     try {
       if (el.paused) {
-        await el.play();
+        userPausedRef.current = false;
+        await tryPlay();
         setIsPlaying(true);
       } else {
+        userPausedRef.current = true;
         el.pause();
         setIsPlaying(false);
       }
@@ -130,6 +180,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
       {/* Media: videos play inline, images render as before */}
       {post.media_url && (
         <div
+          ref={mediaWrapRef}
           onClick={handleDoubleTap}
           className="relative w-full aspect-square bg-black overflow-hidden select-none cursor-pointer"
         >
@@ -150,15 +201,15 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
             <>
               <video
                 ref={videoRef}
-                src={post.media_url}
+                src={videoPlaybackUrl(post.media_url)}
                 poster={poster || undefined}
                 className="w-full h-full object-cover"
                 playsInline
                 loop
                 muted={isMuted}
-                // No preload: the poster still loads instantly, and the clip is
-                // fetched only when the user taps play.
-                preload="none"
+                // Metadata only: the poster paints instantly and autoplay can
+                // start from the first frames without downloading the whole clip.
+                preload="metadata"
                 onError={() => setMediaFailed(true)}
                 onPlay={() => { setIsPlaying(true); setIsBuffering(false); }}
                 onPause={() => setIsPlaying(false)}
@@ -190,6 +241,9 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                     const next = !isMuted;
                     el.muted = next;
                     setIsMuted(next);
+                    feedSoundOn = !next;
+                    try { localStorage.setItem('sanairo.reelsSound', next ? '0' : '1'); } catch { /* private mode */ }
+                    if (!next) el.play().catch(() => {});
                   }
                 }}
                 className="absolute bottom-3 right-3 w-9 h-9 rounded-full bg-black/55 flex items-center justify-center text-white backdrop-blur-sm"

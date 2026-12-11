@@ -38,7 +38,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         onClick={onClose}
       />
 
-      <div className="relative z-10 w-full max-w-lg bg-[#161616] border-t border-white/10 rounded-t-[24px] p-5 shadow-2xl max-h-[85vh] overflow-y-auto no-scrollbar animate-slideUp md:rounded-[24px] md:border">
+      <div className="relative z-10 w-full max-w-lg bg-[#161616] border-t border-white/10 rounded-t-[24px] p-5 shadow-2xl max-h-[85vh] overflow-y-auto overscroll-contain no-scrollbar animate-slideUp md:rounded-[24px] md:border">
         {/* Handle bar */}
         <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4" />
 

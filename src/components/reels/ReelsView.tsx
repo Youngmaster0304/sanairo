@@ -1,4 +1,4 @@
-﻿import React, { useRef, useState } from 'react';
+﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, MessageCircle, Volume2, VolumeX, Film, Share2, Bookmark, MoreHorizontal } from 'lucide-react';
 import { useFeedPosts, useToggleLike, useToggleSave } from '../../hooks/useSupabase';
 import { Avatar } from '../ui/Avatar';
@@ -8,18 +8,33 @@ import { sharePost } from '../../lib/share';
 import { useUIStore } from '../../stores/useUIStore';
 import { PostWithAuthor } from '../../types';
 import { timeAgo } from '../../lib/time';
+import { videoPlaybackUrl } from '../../lib/feedMedia';
 
 interface ReelsViewProps {
   onOpenComments: (postId: string) => void;
 }
 
 /**
- * Short reels: a full-height, snap-scrolling stream of the newest posts that
- * carry media (video or image). Real data only — no placeholder reels.
+ * Short reels: a full-height, snap-scrolling stream of video posts only.
+ * One shared sound preference for the whole stream (remembered across reels
+ * and visits). Only the reel actually on screen plays, so audio never
+ * overlaps between items. Browsers require muted autoplay, so reels start
+ * muted until the viewer taps for sound; after that gesture the preference
+ * carries to every following reel. Real data only — no placeholder reels.
  */
 export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
   const { data: posts = [], isLoading } = useFeedPosts();
   const reels = posts.filter((p) => p.media_type === 'video' && !!p.media_url);
+  const [soundOn, setSoundOn] = useState(() => {
+    try { return localStorage.getItem('sanairo.reelsSound') === '1'; } catch { return false; }
+  });
+  const toggleSound = useCallback(() => {
+    setSoundOn((prev) => {
+      const next = !prev;
+      try { localStorage.setItem('sanairo.reelsSound', next ? '1' : '0'); } catch { /* private mode */ }
+      return next;
+    });
+  }, []);
 
   if (isLoading && reels.length === 0) {
     return (
@@ -38,7 +53,7 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
         </div>
         <p className="text-sm font-semibold text-white">No reels yet</p>
         <p className="text-xs text-white/60">
-          Share a photo or a short video and it will show up here.
+          Share a short video and it will show up here.
         </p>
       </div>
     );
@@ -47,7 +62,7 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
   return (
     <div className="no-scrollbar h-[calc(100dvh-4rem)] snap-y snap-mandatory overflow-y-auto bg-black lg:mx-auto lg:my-6 lg:h-[calc(100dvh-3rem)] lg:max-w-[430px] lg:rounded-2xl lg:ring-1 lg:ring-white/10">
       {reels.map((post) => (
-        <ReelItem key={post.id} post={post} onOpenComments={onOpenComments} />
+        <ReelItem key={post.id} post={post} onOpenComments={onOpenComments} muted={!soundOn} onToggleMute={toggleSound} />
       ))}
     </div>
   );
@@ -56,30 +71,59 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
 const ReelItem: React.FC<{
   post: PostWithAuthor;
   onOpenComments: (postId: string) => void;
-}> = ({ post, onOpenComments }) => {
+  muted: boolean;
+  onToggleMute: () => void;
+}> = ({ post, onOpenComments, muted, onToggleMute }) => {
   const like = useToggleLike();
   const toggleSave = useToggleSave();
   const { showToast } = useUIStore();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [muted, setMuted] = useState(true);
+  const sectionRef = useRef<HTMLElement>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const isVideo = post.media_type === 'video';
 
+  // Keep the element's muted property in step with the shared preference.
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.muted = muted;
+  }, [muted]);
+
+  // Play only while this reel is actually on screen; pause the rest so
+  // audio never overlaps and off-screen videos stop buffering/playing.
+  useEffect(() => {
+    const section = sectionRef.current;
+    const video = videoRef.current;
+    if (!section || !video) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.intersectionRatio >= 0.6) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+        }
+      },
+      { threshold: [0, 0.6, 1] }
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
   if (!post) return null;
 
   return (
-    <section className="relative h-full w-full snap-start overflow-hidden">
+    <section ref={sectionRef} className="relative h-full w-full snap-start overflow-hidden">
       {isVideo ? (
         <>
           <video
             ref={videoRef}
-            src={post.media_url || undefined}
+            src={post.media_url ? videoPlaybackUrl(post.media_url) : undefined}
             className="h-full w-full object-cover"
-            autoPlay
             loop
             muted={muted}
             playsInline
+            onClick={onToggleMute}
             onPlaying={() => setBuffering(false)}
             onWaiting={() => setBuffering(true)}
             onCanPlay={() => setBuffering(false)}
@@ -99,13 +143,24 @@ const ReelItem: React.FC<{
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/80" />
 
       {isVideo && (
-        <button
-          onClick={() => setMuted((m) => !m)}
-          aria-label={muted ? 'Unmute reel' : 'Mute reel'}
-          className="absolute right-3 top-4 rounded-full bg-black/40 p-2 text-white backdrop-blur"
-        >
-          {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={onToggleMute}
+            aria-label={muted ? 'Unmute reel' : 'Mute reel'}
+            aria-pressed={!muted}
+            className="ripple-host absolute right-3 top-4 rounded-full bg-black/50 p-2.5 text-white backdrop-blur"
+          >
+            {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+          </button>
+          {muted && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-[36%] flex justify-center">
+              <span className="flex items-center gap-1.5 rounded-full bg-black/55 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur">
+                <VolumeX className="h-4 w-4" /> Tap for sound
+              </span>
+            </div>
+          )}
+        </>
       )}
 
       {/* Author + caption */}

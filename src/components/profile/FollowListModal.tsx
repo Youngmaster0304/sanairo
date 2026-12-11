@@ -61,7 +61,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({ userId, kind, 
             {query ? 'No one matches that search.' : kind === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}
           </p>
         ) : (
-          <ul className="flex max-h-[52vh] flex-col gap-1 overflow-y-auto">
+          <ul className="flex flex-col gap-1">
             {visible.map(({ profile, isFollowing }) => {
               const isMe = me?.id === profile.id;
               return (
