@@ -39,6 +39,9 @@ interface UIStore {
   /** Profile opened by tapping an author/avatar anywhere in the app */
   publicProfileUsername: string | null;
   setPublicProfileUsername: (username: string | null) => void;
+  /** Reel to scroll to when the Reels tab opens (feed video tap) */
+  reelFocusPostId: string | null;
+  setReelFocusPostId: (id: string | null) => void;
   /** Transient confirmation message ("Link copied") */
   toast: string | null;
   showToast: (message: string) => void;
@@ -95,6 +98,8 @@ export const useUIStore = create<UIStore>((set) => ({
   setSharedPostId: (id) => set({ sharedPostId: id }),
   publicProfileUsername: null,
   setPublicProfileUsername: (username) => set({ publicProfileUsername: username }),
+  reelFocusPostId: null,
+  setReelFocusPostId: (id) => set({ reelFocusPostId: id }),
   toast: null,
   showToast: (message) => {
     set({ toast: message });

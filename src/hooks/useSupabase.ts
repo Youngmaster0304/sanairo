@@ -15,6 +15,22 @@ import { useAuthStore } from '../stores/useAuthStore';
 // Posts Query
 // ============================================================================
 
+async function fetchMediaItems(postIds: string[]): Promise<Map<string, { url: string; media_type: string | null }[]>> {
+  const map = new Map<string, { url: string; media_type: string | null }[]>();
+  if (postIds.length === 0) return map;
+  const { data } = await supabase
+    .from('post_media')
+    .select('post_id, url, media_type, sort_order')
+    .in('post_id', postIds)
+    .order('sort_order', { ascending: true });
+  for (const r of data || []) {
+    const arr = map.get(r.post_id) || [];
+    arr.push({ url: r.url, media_type: r.media_type });
+    map.set(r.post_id, arr);
+  }
+  return map;
+}
+
 export function useFeedPosts() {
   return useQuery({
     queryKey: ['posts', 'feed'],
@@ -113,6 +129,8 @@ export function useFeedPosts() {
 
       const likedPostIds = new Set(likes?.map(l => l.post_id) || []);
 
+      const mediaItemsMap = await fetchMediaItems(visiblePosts.map((p) => p.id));
+
       return visiblePosts
         .map(post => ({
         ...post,
@@ -125,6 +143,7 @@ export function useFeedPosts() {
           avatar_url: null,
         } as Profile),
         is_liked_by_user: likedPostIds.has(post.id),
+        media_items: mediaItemsMap.get(post.id),
         is_saved_by_user: savedIds.has(post.id),
         is_reposted_by_user: myRepostIds.has(post.id),
         reposted_by: (() => {
@@ -421,6 +440,8 @@ export function useSavedPosts() {
 
       // Keep the order the user saved them in.
       const order = new Map(ids.map((id, index) => [id, index]));
+      const mediaItemsMap = await fetchMediaItems(posts.map((p) => p.id));
+
       return posts
         .map((post) => ({
           ...post,
@@ -432,6 +453,7 @@ export function useSavedPosts() {
           }) as Profile,
           is_liked_by_user: likedIds.has(post.id),
           is_saved_by_user: true,
+          media_items: mediaItemsMap.get(post.id),
         }))
         .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
     },
@@ -819,6 +841,8 @@ export function usePublicPosts(authorId: string | null | undefined) {
         savedIds = new Set((saves || []).map((s2) => s2.post_id));
       }
 
+      const mediaItemsMap = await fetchMediaItems(posts.map((p) => p.id));
+
       return posts.map((post) => ({
         ...post,
         author: (profile || {
@@ -829,6 +853,7 @@ export function usePublicPosts(authorId: string | null | undefined) {
         }) as Profile,
         is_liked_by_user: likedIds.has(post.id),
         is_saved_by_user: savedIds.has(post.id),
+        media_items: mediaItemsMap.get(post.id),
       }));
     },
     staleTime: 30_000,

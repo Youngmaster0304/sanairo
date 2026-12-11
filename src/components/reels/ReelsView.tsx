@@ -28,6 +28,20 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
   const [soundOn, setSoundOn] = useState(() => {
     try { return localStorage.getItem('sanairo.reelsSound') === '1'; } catch { return false; }
   });
+  const reelFocusPostId = useUIStore((s) => s.reelFocusPostId);
+  const setReelFocusPostId = useUIStore((s) => s.setReelFocusPostId);
+
+  // Tapping a video in the home feed lands here: scroll that reel into view.
+  useEffect(() => {
+    if (!reelFocusPostId || reels.length === 0) return;
+    const el = document.querySelector(`section[data-post-id="${reelFocusPostId}"]`);
+    if (el) {
+      el.scrollIntoView();
+      const t = window.setTimeout(() => setReelFocusPostId(null), 1200);
+      return () => window.clearTimeout(t);
+    }
+  }, [reelFocusPostId, reels, setReelFocusPostId]);
+
   const toggleSound = useCallback(() => {
     setSoundOn((prev) => {
       const next = !prev;
@@ -114,7 +128,7 @@ const ReelItem: React.FC<{
   if (!post) return null;
 
   return (
-    <section ref={sectionRef} className="relative h-full w-full snap-start overflow-hidden">
+    <section ref={sectionRef} data-post-id={post.id} className="relative h-full w-full snap-start overflow-hidden">
       {isVideo ? (
         <>
           <video

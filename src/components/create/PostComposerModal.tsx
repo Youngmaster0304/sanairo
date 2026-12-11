@@ -4,6 +4,8 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useCreatePost } from '../../hooks/useSupabase';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { uploadPostMedia } from '../../lib/storage';
+import { supabase } from '../../lib/supabase';
+import { useQueryClient } from '@tanstack/react-query';
 import { capturePhoto } from '../../lib/camera';
 import { extractVideoFrames } from '../../lib/videoFrames';
 import { VideoRecorderModal } from './VideoRecorderModal';
@@ -13,14 +15,18 @@ import { Button } from '../ui/Button';
 export const PostComposerModal: React.FC = () => {
   const { isComposerOpen, setComposerOpen, isDarkMode, showToast } = useUIStore();
   const createPost = useCreatePost();
+  const queryClient = useQueryClient();
   const currentUserId = useAuthStore((s) => s.user?.id);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [caption, setCaption] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [customTagInput, setCustomTagInput] = useState('');
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [previewIndex, setPreviewIndex] = useState(0);
+  const selectedFile = selectedFiles[0] ?? null;
+  const previewUrl = previews[previewIndex] ?? null;
   const [step, setStep] = useState<'select' | 'compose'>('select');
   const [error, setError] = useState<string | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
@@ -44,17 +50,25 @@ export const PostComposerModal: React.FC = () => {
 
   if (!isComposerOpen) return null;
 
-  const applySelectedFile = (file: File) => {
-    setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
+  const applySelectedFiles = (files: File[]) => {
+    setSelectedFiles(files);
+    setPreviews(files.map((f) => URL.createObjectURL(f)));
+    setPreviewIndex(0);
     setError(null);
     setStep('compose');
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) applySelectedFile(file);
+    const picked = Array.from(e.target.files || []);
     e.target.value = '';
+    if (picked.length === 0) return;
+    if (picked.some((f) => f.type.startsWith('video/'))) {
+      // Carousels are for photos; a video post is a single clip.
+      applySelectedFiles([picked[0]]);
+      setError('Video posts use a single clip — pick photos only for a carousel.');
+      return;
+    }
+    applySelectedFiles(picked.slice(0, 10));
   };
 
   const handleTakePhoto = async () => {
@@ -63,7 +77,7 @@ export const PostComposerModal: React.FC = () => {
     try {
       const file = await capturePhoto();
       if (!file) return;
-      applySelectedFile(file);
+      applySelectedFiles([file]);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not open the camera.');
     } finally {
@@ -105,17 +119,19 @@ export const PostComposerModal: React.FC = () => {
     setError(null);
     setPublishStage('uploading');
     try {
-      // Real file -> upload to Storage first
+      // Upload every selected file first (Cloudinary recompresses at ingest)
       let mediaUrl: string | undefined;
       let frameUrls: string[] = [];
-      if (selectedFile && currentUserId) {
-        mediaUrl = await uploadPostMedia(selectedFile, currentUserId);
+      let uploadedUrls: string[] = [];
+      if (selectedFiles.length > 0 && currentUserId) {
+        uploadedUrls = await Promise.all(selectedFiles.map((f) => uploadPostMedia(f, currentUserId)));
+        mediaUrl = uploadedUrls[0];
         // Videos are moderated through extracted frames (soft-porn detection).
         // Frame extraction can fail on some device codecs; publishing must not
         // fail with it — the server derives frames from the video URL itself.
-        if (selectedFile.type.startsWith('video/')) {
+        if (selectedFiles[0].type.startsWith('video/')) {
           try {
-            const frames = await extractVideoFrames(selectedFile, 5);
+            const frames = await extractVideoFrames(selectedFiles[0], 5);
             const uploaded = await Promise.all(
               frames.map((frame) => uploadPostMedia(frame, currentUserId))
             );
@@ -124,23 +140,38 @@ export const PostComposerModal: React.FC = () => {
             frameUrls = [];
           }
         }
-      } else if (previewUrl) {
-        mediaUrl = previewUrl;
+      } else if (previews[0]) {
+        mediaUrl = previews[0];
       }
       setPublishStage('saving');
-      await createPost.mutateAsync({
+      const created = await createPost.mutateAsync({
         caption: caption.trim(),
         contentTags: selectedTags,
         mediaUrl,
         frameUrls,
-        mediaType: selectedFile
-          ? selectedFile.type.startsWith('video/')
+        mediaType: selectedFiles[0]
+          ? selectedFiles[0].type.startsWith('video/')
             ? 'video'
             : 'image'
           : mediaUrl
             ? 'image'
             : 'text',
       });
+      if (uploadedUrls.length > 1) {
+        try {
+          await supabase.from('post_media').insert(
+            uploadedUrls.map((url, i) => ({
+              post_id: created.post.id,
+              url,
+              media_type: selectedFiles[i].type.startsWith('video/') ? 'video' : 'image',
+              sort_order: i,
+            }))
+          );
+          queryClient.invalidateQueries({ queryKey: ['posts'] });
+        } catch {
+          // The post itself is live with its first media item either way.
+        }
+      }
       handleClose();
       showToast('Post shared');
     } catch (e) {
@@ -157,8 +188,9 @@ export const PostComposerModal: React.FC = () => {
     setCaption('');
     setSelectedTags([]);
     setCustomTagInput('');
-    setPreviewUrl(null);
-    setSelectedFile(null);
+    setPreviews([]);
+    setSelectedFiles([]);
+    setPreviewIndex(0);
     setStep('select');
     setError(null);
     setComposerOpen(false);
@@ -203,6 +235,7 @@ export const PostComposerModal: React.FC = () => {
             ref={fileInputRef}
             type="file"
             accept="image/*,video/*"
+            multiple
             onChange={handleFileSelect}
             className="hidden"
           />
@@ -250,30 +283,53 @@ export const PostComposerModal: React.FC = () => {
 
           {/* Media preview */}
           {previewUrl && (
-            <div className={`w-full aspect-square max-h-[40vh] lg:max-h-[380px] relative ${isDarkMode ? 'bg-[#161616]' : 'bg-gray-100'}`}>
-              {selectedFile?.type.startsWith('video/') ? (
-                <video
-                  src={previewUrl}
-                  className="w-full h-full object-cover"
-                  controls
-                  playsInline
-                  muted
-                />
-              ) : (
-                <img
-                  src={previewUrl}
-                  alt="Preview"
-                  className="w-full h-full object-cover"
-                />
+            <>
+              <div className={`relative w-full shrink-0 aspect-square max-h-[40vh] lg:max-h-[380px] ${isDarkMode ? 'bg-[#161616]' : 'bg-gray-100'}`}>
+                {selectedFiles[previewIndex]?.type.startsWith('video/') ? (
+                  <video
+                    src={previewUrl}
+                    className="h-full w-full object-cover"
+                    controls
+                    playsInline
+                    muted
+                  />
+                ) : (
+                  <img
+                    src={previewUrl}
+                    alt="Preview"
+                    className="h-full w-full object-cover"
+                  />
+                )}
+                {selectedFiles.length > 1 && (
+                  <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+                    {previewIndex + 1}/{selectedFiles.length}
+                  </span>
+                )}
+                <button
+                  aria-label="Remove media"
+                  onClick={() => { setPreviews([]); setSelectedFiles([]); setPreviewIndex(0); setStep('select'); }}
+                  className="absolute left-3 top-3 rounded-full bg-black/60 p-1.5 text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              {selectedFiles.length > 1 && (
+                <div className="no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto px-4 py-2.5">
+                  {previews.map((p, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setPreviewIndex(i)}
+                      aria-label={`Show photo ${i + 1}`}
+                      aria-pressed={previewIndex === i}
+                      className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-lg ${previewIndex === i ? 'ring-2 ring-[#0095F6]' : 'opacity-70'}`}
+                    >
+                      <img src={p} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
               )}
-              <button
-                aria-label="Remove media"
-                onClick={() => { setPreviewUrl(null); setSelectedFile(null); setStep('select'); }}
-                className="absolute top-3 right-3 bg-black/60 text-white p-1.5 rounded-full"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            </>
           )}
 
           {/* Caption */}
@@ -382,7 +438,7 @@ export const PostComposerModal: React.FC = () => {
       <VideoRecorderModal
         open={isRecorderOpen}
         onClose={() => setIsRecorderOpen(false)}
-        onRecorded={applySelectedFile}
+        onRecorded={(f) => applySelectedFiles([f])}
       />
     </div>
   );

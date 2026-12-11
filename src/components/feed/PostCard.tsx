@@ -25,7 +25,7 @@ let feedSoundOn = (() => {
 const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
   const toggleLike = useToggleLike();
   const toggleSave = useToggleSave();
-  const { isDarkMode, showToast, sharedPostId, setPublicProfileUsername } = useUIStore();
+  const { isDarkMode, showToast, sharedPostId, setPublicProfileUsername, setActiveTab, setReelFocusPostId } = useUIStore();
   const isHighlighted = sharedPostId === post.id;
   const [showHeartPop, setShowHeartPop] = useState(false);
   const [lastTap, setLastTap] = useState(0);
@@ -33,13 +33,23 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
   const [isMuted, setIsMuted] = useState(() => !feedSoundOn);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
+  const [carouselIndex, setCarouselIndex] = useState(0);
+  const [imgAspect, setImgAspect] = useState<number | null>(null);
+  const navTimerRef = useRef<number | undefined>(undefined);
   const [imageReady, setImageReady] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const mediaWrapRef = useRef<HTMLDivElement>(null);
   const userPausedRef = useRef(false);
 
-  const isVideo = post.media_type === 'video';
+  const mediaItems =
+    post.media_items && post.media_items.length > 0
+      ? post.media_items
+      : post.media_url
+        ? [{ url: post.media_url, media_type: post.media_type }]
+        : [];
+  const isCarousel = mediaItems.length > 1;
+  const isVideo = mediaItems[0]?.media_type === 'video';
   const poster = isVideo && post.media_url ? videoPosterUrl(post.media_url) : null;
 
   const handleLike = () => {
@@ -105,6 +115,26 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
     // tryPlay is stable enough for this observer's lifetime (refs + setState)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isVideo]);
+
+  useEffect(() => () => window.clearTimeout(navTimerRef.current), []);
+
+  const goToReel = () => {
+    setReelFocusPostId(post.id);
+    setActiveTab('reels');
+  };
+
+  /** Single tap opens the reel in the Reels tab; double tap likes (handled by cancelling this timer). */
+  const handleVideoTap = () => {
+    window.clearTimeout(navTimerRef.current);
+    navTimerRef.current = window.setTimeout(goToReel, 320);
+  };
+
+  const handleVideoDoubleTap = () => {
+    window.clearTimeout(navTimerRef.current);
+    if (!post.is_liked_by_user) handleLike();
+    setShowHeartPop(true);
+    window.setTimeout(() => setShowHeartPop(false), 800);
+  };
 
   /** Tap the video to play/pause; a big play badge shows while paused. */
   const togglePlayback = async () => {
@@ -179,38 +209,94 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
         </button>
       </div>
 
-      {/* Media: videos play inline, images render as before */}
-      {post.media_url && (
+      {/* Media: edge-to-edge; videos autoplay muted in view, images keep their aspect (4:5-centric), >1 items become a swipe carousel */}
+      {mediaItems.length > 0 && (
         <div
           ref={mediaWrapRef}
           onClick={handleDoubleTap}
-          className="relative w-full aspect-square bg-black overflow-hidden select-none cursor-pointer"
+          className="relative -mx-4 aspect-[4/5] cursor-pointer select-none overflow-hidden bg-black lg:mx-0"
+          style={!isCarousel && !isVideo && imgAspect ? { aspectRatio: String(imgAspect) } : undefined}
         >
           {mediaFailed ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#111111] text-center px-6">
-              <span className="text-[#9A9A9A] text-sm font-medium">This media couldn’t be loaded</span>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#111111] px-6 text-center">
+              <span className="text-sm font-medium text-[#9A9A9A]">This media couldn’t be loaded</span>
               <a
-                href={post.media_url}
+                href={mediaItems[0].url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#0095F6] text-xs font-semibold underline"
+                className="text-xs font-semibold text-[#0095F6] underline"
                 onClick={(e) => e.stopPropagation()}
               >
                 Open original
               </a>
             </div>
+          ) : isCarousel ? (
+            <>
+              <div
+                className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto"
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  setCarouselIndex(Math.round(el.scrollLeft / el.clientWidth));
+                }}
+              >
+                {mediaItems.map((item, i) => (
+                  <div key={i} className="relative h-full min-w-full snap-center">
+                    {item.media_type === 'video' ? (
+                      <>
+                        <video
+                          src={videoPlaybackUrl(item.url)}
+                          poster={videoPosterUrl(item.url) || undefined}
+                          className="h-full w-full object-cover"
+                          playsInline
+                          loop
+                          muted
+                          preload="metadata"
+                          onError={() => setMediaFailed(true)}
+                        />
+                        <button
+                          type="button"
+                          aria-label="Watch in Reels"
+                          onClick={(e) => { e.stopPropagation(); handleVideoTap(); }}
+                          onDoubleClick={(e) => { e.stopPropagation(); handleVideoDoubleTap(); }}
+                          className="absolute inset-0 flex h-full w-full items-center justify-center"
+                        />
+                      </>
+                    ) : (
+                      <img
+                        src={item.url}
+                        alt={post.caption || 'Sanairo post media'}
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                        onError={() => setMediaFailed(true)}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+              <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+                {carouselIndex + 1}/{mediaItems.length}
+              </span>
+              <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+                {mediaItems.map((_, i) => (
+                  <span
+                    key={i}
+                    className={`h-1.5 w-1.5 rounded-full ${i === carouselIndex ? 'bg-white' : 'bg-white/40'}`}
+                  />
+                ))}
+              </div>
+            </>
           ) : isVideo ? (
             <>
               <video
                 ref={videoRef}
-                src={videoPlaybackUrl(post.media_url)}
+                src={videoPlaybackUrl(mediaItems[0].url)}
                 poster={poster || undefined}
-                className="w-full h-full object-cover"
+                className="h-full w-full object-cover"
                 playsInline
                 loop
                 muted={isMuted}
-                // Metadata only: the poster paints instantly and autoplay can
-                // start from the first frames without downloading the whole clip.
                 preload="metadata"
                 onError={() => setMediaFailed(true)}
                 onPlay={() => { setIsPlaying(true); setIsBuffering(false); }}
@@ -220,19 +306,14 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                 onCanPlay={() => setIsBuffering(false)}
               />
               <BufferingOverlay show={isBuffering} />
-              {/* Tap target for play/pause, kept separate from double-tap like */}
+              {/* Tap to open in Reels (delayed so double-tap-to-like can win) */}
               <button
                 type="button"
-                aria-label={isPlaying ? 'Pause video' : 'Play video'}
-                onClick={(e) => { e.stopPropagation(); void togglePlayback(); }}
-                className="absolute inset-0 w-full h-full flex items-center justify-center"
-              >
-                {!isPlaying && (
-                  <span className="w-14 h-14 rounded-full bg-black/55 flex items-center justify-center backdrop-blur-sm">
-                    <Play className="w-7 h-7 text-white fill-white translate-x-[1px]" />
-                  </span>
-                )}
-              </button>
+                aria-label="Watch in Reels"
+                onClick={(e) => { e.stopPropagation(); handleVideoTap(); }}
+                onDoubleClick={(e) => { e.stopPropagation(); handleVideoDoubleTap(); }}
+                className="absolute inset-0 flex h-full w-full items-center justify-center"
+              />
               {isMuted && (
                 <span className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm">
                   <VolumeX className="h-3.5 w-3.5" /> Tap for sound
@@ -253,30 +334,38 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                     if (!next) el.play().catch(() => {});
                   }
                 }}
-                className="absolute bottom-3 right-3 w-9 h-9 rounded-full bg-black/55 flex items-center justify-center text-white backdrop-blur-sm"
+                className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm"
               >
                 {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
             </>
           ) : (
             <>
-              {!imageReady && <Skeleton className="absolute inset-0 w-full h-full rounded-none" />}
+              {!imageReady && <Skeleton className="absolute inset-0 h-full w-full rounded-none" />}
               <img
-                src={post.media_url}
+                src={mediaItems[0].url}
                 alt={post.caption || 'Sanairo post media'}
                 loading="lazy"
                 decoding="async"
-                onLoad={() => setImageReady(true)}
+                draggable={false}
+                onLoad={(e) => {
+                  setImageReady(true);
+                  const t = e.currentTarget;
+                  if (t.naturalWidth > 0 && t.naturalHeight > 0) {
+                    const ratio = t.naturalWidth / t.naturalHeight;
+                    setImgAspect(Math.min(1.91, Math.max(0.8, ratio)));
+                  }
+                }}
                 onError={() => setMediaFailed(true)}
-                className={`w-full h-full object-cover transition-opacity duration-300 ${imageReady ? 'opacity-100' : 'opacity-0'}`}
+                className={`h-full w-full object-cover transition-opacity duration-300 ${imageReady ? 'opacity-100' : 'opacity-0'}`}
               />
             </>
           )}
 
           {/* Heart Pop Animation */}
           {showHeartPop && (
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-              <Heart className="w-24 h-24 fill-white text-white animate-heart-pop drop-shadow-md" />
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+              <Heart className="h-24 w-24 animate-heart-pop fill-white text-white drop-shadow-md" />
             </div>
           )}
         </div>

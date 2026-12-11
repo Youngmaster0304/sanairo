@@ -19,6 +19,8 @@ export interface PostWithAuthor extends Post {
   is_reposted_by_user?: boolean;
   /** Someone the viewer follows reposted this; null when it is the original. */
   reposted_by?: { id: string; username: string } | null;
+  /** All media in a carousel post (first item mirrors media_url). */
+  media_items?: { url: string; media_type: string | null }[];
 }
 
 export interface CommunityWithMemberCount extends Community {
