@@ -57,7 +57,7 @@ export const NavigationTabBar: React.FC = () => {
 
   return (
     <nav
-      className={`fixed bottom-0 left-0 right-0 z-40 px-4 pt-2 safe-bottom ${
+      className={`fixed bottom-0 left-0 right-0 z-40 px-4 pt-2 safe-bottom lg:hidden ${
         isDarkMode ? 'bg-[#0D0D0D] border-t border-white/10' : 'bg-white border-t border-gray-200'
       }`}
     >

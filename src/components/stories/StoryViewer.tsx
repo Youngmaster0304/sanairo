@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { Story } from '../../../lib/types';
 import { timeAgo } from '../../lib/time';
+import { BufferingOverlay } from '../ui/Spinner';
 
 interface StoryViewerProps {
   stories: Story[];
@@ -18,6 +19,7 @@ const IMAGE_DURATION_MS = 5000;
 export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) => {
   const [index, setIndex] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [buffering, setBuffering] = useState(true);
   const timerRef = useRef<number | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -32,6 +34,7 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) =>
 
   const goNext = () => {
     clearTimer();
+    setBuffering(true);
     setProgress(0);
     setIndex((i) => {
       if (i + 1 >= stories.length) {
@@ -44,6 +47,7 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) =>
 
   const goPrev = () => {
     clearTimer();
+    setBuffering(true);
     setProgress(0);
     setIndex((i) => (i - 1 < 0 ? 0 : i - 1));
   };
@@ -125,22 +129,32 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) =>
       {/* Media */}
       <div className="relative flex-1 overflow-hidden">
         {current.media_type === 'video' ? (
-          <video
-            ref={videoRef}
-            src={current.media_url}
-            className="absolute inset-0 w-full h-full object-contain bg-black"
-            playsInline
-            autoPlay
-            onEnded={goNext}
-            onError={goNext}
-          />
+          <>
+            <video
+              ref={videoRef}
+              src={current.media_url}
+              className="absolute inset-0 w-full h-full object-contain bg-black"
+              playsInline
+              autoPlay
+              onEnded={goNext}
+              onLoadedData={() => setBuffering(false)}
+              onPlaying={() => setBuffering(false)}
+              onWaiting={() => setBuffering(true)}
+              onError={goNext}
+            />
+            <BufferingOverlay show={buffering} />
+          </>
         ) : (
-          <img
-            src={current.media_url}
-            alt={current.caption || 'Story'}
-            className="absolute inset-0 w-full h-full object-contain"
-            onError={goNext}
-          />
+          <>
+            <img
+              src={current.media_url}
+              alt={current.caption || 'Story'}
+              className="absolute inset-0 w-full h-full object-contain"
+              onLoad={() => setBuffering(false)}
+              onError={goNext}
+            />
+            <BufferingOverlay show={buffering} />
+          </>
         )}
 
         {/* Tap zones */}

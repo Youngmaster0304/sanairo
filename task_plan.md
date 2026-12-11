@@ -254,3 +254,15 @@ Scope decision (user-confirmed, 2026-12-02):
 - Shipped 1.3.7 (versionCode 10): source `b90589d`, Pages `c65ee30` (live JS `index-YCr5pkm-.js` 595748 B matches local, key present), release v1.3.7, APK SHA256 3643FB0BEA6A75FB6653DB8BE1D0706AB4F5497B8ABBA3A88F82B1A1F7DA6FB4
 - Note: `VITE_*` keys are embedded in the shipped bundle by design, so the Klipy key is public read-only; the 100/hour test tier is the correct place for it.
 - Remaining: MSG91 keys for phone OTP, Google consent screen In production, release keystore for an AAB, Klipy production access when wanted.
+## Phase 19 — 1.3.8: desktop layout, share deep links, loading skeletons  [DONE]
+- Desktop: new `DesktopSidebar` (fixed 248px, `hidden lg:flex`) replaces the bottom bar at >=1024px; root gets `lg:pl-[248px] lg:pb-0`; content column `lg:max-w-[640px]`. Composer and messages become centred 640/720px dialogs, comment/notification sheets centre and square off at `md+`, explore grid goes 3-up, reels sit in a centred 430px column.
+- Share: `src/lib/share.ts` resolves the public web origin (`VITE_PUBLIC_APP_URL`, else `https://youngmaster0304.github.io/sanairo`) so Android never shares `https://localhost`. `?post=<id>` is parsed on boot, stored in `useUIStore.sharedPostId`, and the feed scrolls to `[data-post-id]`, outlines it for 5 s, or toasts "That post is no longer available".
+- Share affordance: rotated paper-plane replaced with a real share glyph (`Share2`) on the post card; aria-label kept as "Share post".
+- Loading states: `ui/Skeletons.tsx` (post card, feed, grid, list, comments) with a shimmer that respects `prefers-reduced-motion`; `ui/Spinner.tsx` plus `BufferingOverlay`. Feed, comments, notifications, messages, explore, reels loading all use shaped placeholders; feed images shimmer until decoded.
+- Buffering: post videos, reels and stories show a spinner on `waiting` and clear it on `playing`/`canplay`; reels start in the buffering state.
+- Theme: header, story rail and profile now follow dark mode (they were hard white/black); theme choice persists in `localStorage` (`sanairo.darkMode`). Stock Unsplash faces removed from post cards and the profile.
+- Fixed while testing: bottom-sheet close button had no accessible name (`aria-label="Close"`), the desktop sidebar used a placeholder icon, and stage tests that read `nav` now target `nav.fixed` because the sidebar also renders a `<nav>`.
+- Verified on emulator (Pixel_9a): stage10 24/24, stage12 12/12, stage13 9/9, stage14 12/12 (24 Klipy tiles), stage15 9/9 (share link + deep link), stage16 11/11 (1280x800 desktop emulation), stage17 10/10 (skeleton at 250 kbps, buffering spinner), zero JS errors.
+- Web checked in real Chrome 1280x860 against the production bundle: sidebar 248px, bottom bar hidden, feed column 640px, no horizontal overflow.
+- Shipped 1.3.8 (versionCode 11): Pages `9150547`, release v1.3.8, APK copied to Desktop.
+- Remaining: MSG91 keys (no real phone OTP yet), Google consent screen must be In production, release keystore for an AAB, rotate the exposed Cloudinary secret and Google API key, Klipy production access.

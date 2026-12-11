@@ -2,6 +2,7 @@
 import { Heart, MessageCircle, Volume2, VolumeX, Film } from 'lucide-react';
 import { useFeedPosts, useToggleLike } from '../../hooks/useSupabase';
 import { Avatar } from '../ui/Avatar';
+import { BufferingOverlay, Spinner } from '../ui/Spinner';
 import { PostWithAuthor } from '../../types';
 import { timeAgo } from '../../lib/time';
 
@@ -19,8 +20,9 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
 
   if (isLoading && reels.length === 0) {
     return (
-      <div className="flex h-[80vh] items-center justify-center bg-black">
-        <p className="animate-pulse text-sm text-white/60">Loading reels…</p>
+      <div className="flex h-[80vh] flex-col items-center justify-center gap-3 bg-black" aria-busy="true" aria-label="Loading reels">
+        <Spinner size={36} className="text-white/70" label="Loading reels" />
+        <p className="text-xs text-white/50">Loading reels…</p>
       </div>
     );
   }
@@ -40,7 +42,7 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
   }
 
   return (
-    <div className="no-scrollbar h-[calc(100dvh-4rem)] snap-y snap-mandatory overflow-y-auto bg-black">
+    <div className="no-scrollbar h-[calc(100dvh-4rem)] snap-y snap-mandatory overflow-y-auto bg-black lg:mx-auto lg:my-6 lg:h-[calc(100dvh-3rem)] lg:max-w-[430px] lg:rounded-2xl lg:ring-1 lg:ring-white/10">
       {reels.map((post) => (
         <ReelItem key={post.id} post={post} onOpenComments={onOpenComments} />
       ))}
@@ -55,6 +57,7 @@ const ReelItem: React.FC<{
   const like = useToggleLike();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
+  const [buffering, setBuffering] = useState(true);
   const isVideo = post.media_type === 'video';
 
   if (!post) return null;
@@ -62,15 +65,22 @@ const ReelItem: React.FC<{
   return (
     <section className="relative h-full w-full snap-start overflow-hidden">
       {isVideo ? (
-        <video
-          ref={videoRef}
-          src={post.media_url || undefined}
-          className="h-full w-full object-cover"
-          autoPlay
-          loop
-          muted={muted}
-          playsInline
-        />
+        <>
+          <video
+            ref={videoRef}
+            src={post.media_url || undefined}
+            className="h-full w-full object-cover"
+            autoPlay
+            loop
+            muted={muted}
+            playsInline
+            onPlaying={() => setBuffering(false)}
+            onWaiting={() => setBuffering(true)}
+            onCanPlay={() => setBuffering(false)}
+            onError={() => setBuffering(false)}
+          />
+          <BufferingOverlay show={buffering} />
+        </>
       ) : (
         <img
           src={post.media_url || undefined}

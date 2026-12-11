@@ -127,7 +127,7 @@ export const PostComposerModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-white flex flex-col animate-fade-in">
+    <div className="fixed inset-0 z-50 bg-white flex flex-col animate-fade-in lg:inset-y-6 lg:left-1/2 lg:right-auto lg:w-[640px] lg:-translate-x-1/2 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-gray-200 lg:shadow-2xl">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
         <button onClick={handleClose} className="text-black p-1" aria-label="Close composer">

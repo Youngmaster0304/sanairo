@@ -7,7 +7,12 @@ import { useUIStore } from '../../stores/useUIStore';
 
 export const ProfileView: React.FC = () => {
   const { user, signOut, updateProfile } = useAuthStore();
-  const { setComposerOpen } = useUIStore();
+  const { setComposerOpen, isDarkMode } = useUIStore();
+  const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-black';
+  const inkSoft = isDarkMode ? 'text-[#9A9A9A]' : 'text-gray-500';
+  const chip = isDarkMode ? 'bg-white/10 text-[#E5E5E5]' : 'bg-gray-100 text-gray-700';
+  const buttonBg = isDarkMode ? 'bg-white/10 text-[#F5F5F5] hover:bg-white/15' : 'bg-gray-100 text-black hover:bg-gray-200';
+  const hairline = isDarkMode ? 'border-white/10' : 'border-gray-200';
   const { data: posts = [] } = useFeedPosts();
   const { data: stats } = useFocusStats();
   const completedSessionsToday = stats?.sessionsToday ?? 0;
@@ -42,7 +47,7 @@ export const ProfileView: React.FC = () => {
       {/* Profile Header */}
       <div className="flex items-center justify-between px-4 py-3 bg-white">
         <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold text-black tracking-tight">{user.username}</h2>
+          <h2 className={`text-xl font-bold tracking-tight ${ink}`}>{user.username}</h2>
         </div>
         <div className="flex items-center gap-5">
           <button
@@ -51,7 +56,7 @@ export const ProfileView: React.FC = () => {
             aria-label="Create post"
             className="p-0.5"
           >
-            <PlusSquare className="w-6 h-6 text-black" />
+            <PlusSquare className={`w-6 h-6 ${ink}`} />
           </button>
           <button
             onClick={() => signOut()}
@@ -59,7 +64,7 @@ export const ProfileView: React.FC = () => {
             aria-label="Log out"
             className="p-0.5"
           >
-            <Menu className="w-6 h-6 text-black" />
+            <Menu className={`w-6 h-6 ${ink}`} />
           </button>
         </div>
       </div>
@@ -77,14 +82,20 @@ export const ProfileView: React.FC = () => {
           title={avatarUploading ? 'Uploading…' : 'Change profile photo'}
           aria-label="Change profile photo"
           disabled={avatarUploading}
-          className="w-[86px] h-[86px] rounded-full overflow-hidden border border-gray-200 p-0.5 relative group disabled:opacity-60"
+          className={`w-[86px] h-[86px] rounded-full overflow-hidden border p-0.5 relative group disabled:opacity-60 ${hairline}`}
         >
           <div className="w-full h-full rounded-full overflow-hidden">
-            <img
-              src={user.avatar_url || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80'}
-              alt="Profile"
-              className="w-full h-full object-cover"
-            />
+            {user.avatar_url ? (
+              <img src={user.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+            ) : (
+              <div
+                className={`w-full h-full flex items-center justify-center text-3xl font-bold ${
+                  isDarkMode ? 'bg-[#1A1A1A] text-[#F5F5F5]' : 'bg-gray-200 text-black'
+                }`}
+              >
+                {(user.username || 'S').slice(0, 1).toUpperCase()}
+              </div>
+            )}
           </div>
           <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity">
             {avatarUploading ? '…' : 'Edit'}
@@ -100,28 +111,28 @@ export const ProfileView: React.FC = () => {
 
         <div className="flex-1 flex items-center justify-evenly ml-4">
           <div className="flex flex-col items-center">
-            <span className="text-lg font-bold text-black leading-tight">{myPosts.length}</span>
-            <span className="text-sm text-black leading-tight">Posts</span>
+            <span className={`text-lg font-bold leading-tight ${ink}`}>{myPosts.length}</span>
+            <span className={`text-sm leading-tight ${inkSoft}`}>Posts</span>
           </div>
           <div className="flex flex-col items-center">
-            <span className="text-lg font-bold text-black leading-tight">{streakDays}</span>
-            <span className="text-sm text-black leading-tight">Streak</span>
+            <span className={`text-lg font-bold leading-tight ${ink}`}>{streakDays}</span>
+            <span className={`text-sm leading-tight ${inkSoft}`}>Streak</span>
           </div>
           <div className="flex flex-col items-center">
-            <span className="text-lg font-bold text-black leading-tight">{completedSessionsToday}</span>
-            <span className="text-sm text-black leading-tight">Sessions</span>
+            <span className={`text-lg font-bold leading-tight ${ink}`}>{completedSessionsToday}</span>
+            <span className={`text-sm leading-tight ${inkSoft}`}>Sessions</span>
           </div>
         </div>
       </div>
 
       {/* Bio Section */}
       <div className="px-4 py-2">
-        <h3 className="font-bold text-sm text-black">{user.display_name || user.username}</h3>
+        <h3 className={`font-bold text-sm ${ink}`}>{user.display_name || user.username}</h3>
         {user.bio && (
-          <p className="text-sm text-black mt-0.5">{user.bio}</p>
+          <p className={`text-sm mt-0.5 ${ink}`}>{user.bio}</p>
         )}
         {user.productivity_goal && (
-          <p className="text-sm text-gray-500 mt-0.5 flex items-center gap-1">
+          <p className={`text-sm mt-0.5 flex items-center gap-1 ${inkSoft}`}>
             <Target className="w-3.5 h-3.5 text-[#F5B700]" />
             {user.productivity_goal}
           </p>
@@ -134,7 +145,7 @@ export const ProfileView: React.FC = () => {
           {user.interests.map((interest) => (
             <span
               key={interest}
-              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-700"
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${chip}`}
             >
               {interest}
             </span>
@@ -144,10 +155,10 @@ export const ProfileView: React.FC = () => {
 
       {/* Action Buttons */}
       <div className="px-4 py-2 flex items-center gap-2">
-        <button className="flex-1 bg-gray-100 text-black font-semibold text-sm py-1.5 rounded-lg">
+        <button className={`flex-1 font-semibold text-sm py-1.5 rounded-lg transition-colors ${buttonBg}`}>
           Edit profile
         </button>
-        <button className="flex-1 bg-gray-100 text-black font-semibold text-sm py-1.5 rounded-lg">
+        <button className={`flex-1 font-semibold text-sm py-1.5 rounded-lg transition-colors ${buttonBg}`}>
           Share profile
         </button>
       </div>
@@ -187,11 +198,11 @@ export const ProfileView: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-t border-gray-200 mt-4">
+      <div className={`flex border-t mt-4 ${hairline}`}>
         <button
           onClick={() => setActiveTab('posts')}
           className={`flex-1 flex items-center justify-center py-3 border-b-2 ${
-            activeTab === 'posts' ? 'border-black text-black' : 'border-transparent text-gray-400'
+            activeTab === 'posts' ? (isDarkMode ? 'border-[#F5B700] text-[#F5B700]' : 'border-black text-black') : 'border-transparent text-gray-400'
           }`}
         >
           <Grid className="w-[22px] h-[22px] stroke-[1.5]" />
@@ -199,7 +210,7 @@ export const ProfileView: React.FC = () => {
         <button
           onClick={() => setActiveTab('tagged')}
           className={`flex-1 flex items-center justify-center py-3 border-b-2 ${
-            activeTab === 'tagged' ? 'border-black text-black' : 'border-transparent text-gray-400'
+            activeTab === 'tagged' ? (isDarkMode ? 'border-[#F5B700] text-[#F5B700]' : 'border-black text-black') : 'border-transparent text-gray-400'
           }`}
         >
           <UserSquare2 className="w-[26px] h-[26px] stroke-[1.5]" />
@@ -209,12 +220,19 @@ export const ProfileView: React.FC = () => {
       {/* Grid */}
       <div className="grid grid-cols-3 gap-0.5">
         {myPosts.map((post) => (
-          <div key={post.id} className="aspect-square bg-gray-100">
-            <img
-              src={post.media_url || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=400&q=80'}
-              alt={post.caption || 'User post'}
-              className="w-full h-full object-cover"
-            />
+          <div key={post.id} className={`aspect-square overflow-hidden ${isDarkMode ? 'bg-white/5' : 'bg-gray-100'}`}>
+            {post.media_url ? (
+              <img
+                src={post.media_url}
+                alt={post.caption || 'User post'}
+                loading="lazy"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className={`w-full h-full flex items-center justify-center text-[11px] ${isDarkMode ? 'text-[#6E6E6E]' : 'text-gray-400'}`}>
+                {(post.caption || 'Post').slice(0, 40)}
+              </div>
+            )}
           </div>
         ))}
         {myPosts.length === 0 && (

@@ -1,11 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal, Play, Volume2, VolumeX } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Play, Volume2, VolumeX } from 'lucide-react';
 import { PostWithAuthor } from '../../types';
 import { useToggleLike } from '../../hooks/useSupabase';
 import { useUIStore } from '../../stores/useUIStore';
 import { timeAgo } from '../../lib/time';
 import { sharePost } from '../../lib/share';
 import { videoPosterUrl } from '../../lib/feedMedia';
+import { BufferingOverlay } from '../ui/Spinner';
+import { Skeleton } from '../ui/Skeletons';
 
 interface PostCardProps {
   post: PostWithAuthor;
@@ -14,12 +16,15 @@ interface PostCardProps {
 
 const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) => {
   const toggleLike = useToggleLike();
-  const { isDarkMode, showToast } = useUIStore();
+  const { isDarkMode, showToast, sharedPostId } = useUIStore();
+  const isHighlighted = sharedPostId === post.id;
   const [showHeartPop, setShowHeartPop] = useState(false);
   const [lastTap, setLastTap] = useState(0);
   const [mediaFailed, setMediaFailed] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
+  const [imageReady, setImageReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const isVideo = post.media_type === 'video';
@@ -67,7 +72,8 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
 
   return (
     <article
-      className={`pb-4 mb-2 ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}
+      data-post-id={post.id}
+      className={`pb-4 mb-2 scroll-mt-20 transition-colors duration-500 ${isHighlighted ? 'ring-2 ring-[#F5B700] ring-offset-2 ring-offset-transparent rounded-lg' : ''} ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}
       // Skip layout/paint for cards far outside the viewport: this is what
       // keeps the feed smooth when a user has scrolled through dozens of posts.
       style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 640px' }}
@@ -75,8 +81,15 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2.5">
         <div className="flex items-center gap-2.5">
-          <div className="w-[34px] h-[34px] rounded-full overflow-hidden">
-            <img src={post.author.avatar_url || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80'} alt={post.author.username} className="w-full h-full object-cover" />
+          <div className={`w-[34px] h-[34px] rounded-full overflow-hidden ${isDarkMode ? 'bg-[#1A1A1A]' : 'bg-gray-200'}`}>
+            {post.author.avatar_url ? (
+              <img src={post.author.avatar_url} alt={post.author.username} className="w-full h-full object-cover" />
+            ) : (
+              // A stranger's stock face reads as a bug; the initial does not.
+              <span className={`w-full h-full flex items-center justify-center text-[13px] font-bold ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
+                {(post.author.username || 'S').slice(0, 1).toUpperCase()}
+              </span>
+            )}
           </div>
           <div className="flex flex-col justify-center">
             <span className={`font-semibold text-sm leading-none ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
@@ -128,9 +141,13 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                 // fetched only when the user taps play.
                 preload="none"
                 onError={() => setMediaFailed(true)}
-                onPlay={() => setIsPlaying(true)}
+                onPlay={() => { setIsPlaying(true); setIsBuffering(false); }}
                 onPause={() => setIsPlaying(false)}
+                onWaiting={() => setIsBuffering(true)}
+                onPlaying={() => setIsBuffering(false)}
+                onCanPlay={() => setIsBuffering(false)}
               />
+              <BufferingOverlay show={isBuffering} />
               {/* Tap target for play/pause, kept separate from double-tap like */}
               <button
                 type="button"
@@ -162,14 +179,18 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
               </button>
             </>
           ) : (
-            <img
-              src={post.media_url}
-              alt={post.caption || 'Sanairo post media'}
-              loading="lazy"
-              decoding="async"
-              onError={() => setMediaFailed(true)}
-              className="w-full h-full object-cover"
-            />
+            <>
+              {!imageReady && <Skeleton className="absolute inset-0 w-full h-full rounded-none" />}
+              <img
+                src={post.media_url}
+                alt={post.caption || 'Sanairo post media'}
+                loading="lazy"
+                decoding="async"
+                onLoad={() => setImageReady(true)}
+                onError={() => setMediaFailed(true)}
+                className={`w-full h-full object-cover transition-opacity duration-300 ${imageReady ? 'opacity-100' : 'opacity-0'}`}
+              />
+            </>
           )}
 
           {/* Heart Pop Animation */}
@@ -209,7 +230,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
             aria-label="Share post"
             className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} hover:opacity-70 transition-opacity`}
           >
-            <Send className="w-[26px] h-[26px] stroke-[1.5] transform -rotate-45 -mt-1 ml-0.5" />
+            <Share2 className="w-[26px] h-[26px] stroke-[1.5]" />
           </button>
         </div>
 

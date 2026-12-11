@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Header } from './components/ui/Header';
 import { NavigationTabBar } from './components/ui/NavigationTabBar';
+import { DesktopSidebar } from './components/ui/DesktopSidebar';
 import { StoryRow } from './components/stories/StoryRow';
 import { PostCard } from './components/feed/PostCard';
 import { SoftSectionBreakCard } from './components/feed/SoftSectionBreakCard';
 import { CommentModal } from './components/feed/CommentModal';
 import { Toast } from './components/ui/Toast';
+import { FeedSkeleton } from './components/ui/Skeletons';
 import { useTabScrollMemory } from './hooks/useTabScrollMemory';
 import { TimerRing } from './components/focus/TimerRing';
 import { WeeklyHabitChart } from './components/focus/WeeklyHabitChart';
@@ -41,10 +43,33 @@ import { useFeedPosts } from './hooks/useSupabase';
 const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenComments }) => {
   const { activeTagFilter, showSoftBreakCard } = useFeedStore();
   const { data: posts = [], isLoading: isLoadingPosts } = useFeedPosts();
+  const sharedPostId = useUIStore((s) => s.sharedPostId);
+  const setSharedPostId = useUIStore((s) => s.setSharedPostId);
+  const showToast = useUIStore((s) => s.showToast);
 
   const filteredPosts = activeTagFilter
     ? posts.filter((p) => p.content_tags?.includes(activeTagFilter))
     : posts;
+
+  // A link like .../?post=<id> must land on the post itself, not the top of the
+  // feed. Scroll it into view, outline it briefly, then drop the highlight.
+  useEffect(() => {
+    if (!sharedPostId || posts.length === 0) return;
+    let clearTimer: number | undefined;
+    const scrollTimer = window.setTimeout(() => {
+      const el = document.querySelector(`[data-post-id="${sharedPostId}"]`);
+      if (el) {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } else {
+        showToast('That post is no longer available');
+      }
+      clearTimer = window.setTimeout(() => setSharedPostId(null), 5000);
+    }, 350);
+    return () => {
+      window.clearTimeout(scrollTimer);
+      if (clearTimer) window.clearTimeout(clearTimer);
+    };
+  }, [sharedPostId, posts.length, setSharedPostId, showToast]);
 
   return (
     <div className="space-y-4">
@@ -53,13 +78,7 @@ const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenCom
 
       {/* Feed Posts */}
       <div className="space-y-4">
-        {isLoadingPosts && posts.length === 0 && (
-          <div className="space-y-4">
-            {[0, 1].map((i) => (
-              <div key={i} className="h-80 rounded-lg bg-gray-100 dark:bg-white/5 animate-pulse" />
-            ))}
-          </div>
-        )}
+        {isLoadingPosts && posts.length === 0 && <FeedSkeleton count={2} />}
         {!isLoadingPosts && posts.length === 0 && (
           <div className="py-16 text-center text-gray-400 text-sm">
             Your feed is quiet. Follow people or share your first post to get started.
@@ -80,7 +99,7 @@ const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenCom
 
 export const App: React.FC = () => {
   const { user, isAuthenticated, initialized, init } = useAuthStore();
-  const { activeTab, isDarkMode, setOnboardingOpen } = useUIStore();
+  const { activeTab, isDarkMode, setOnboardingOpen, setActiveTab, setSharedPostId } = useUIStore();
   const { activeSubTab, setActiveSubTab } = useDiscoverStore();
 
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null);
@@ -102,6 +121,15 @@ export const App: React.FC = () => {
   useEffect(() => {
     init();
   }, [init]);
+
+  // Shared links: `?post=<id>` opens the feed focused on that post. Reading it
+  // here (not in the feed) means it survives the login screen for a new visitor.
+  useEffect(() => {
+    const postId = new URLSearchParams(window.location.search).get('post');
+    if (!postId) return;
+    setSharedPostId(postId);
+    setActiveTab('feed');
+  }, [setSharedPostId, setActiveTab]);
 
   // First-run personalization: open onboarding for any signed-in user who
   // hasn't saved interests yet (fresh signups + seeded accounts alike).
@@ -172,7 +200,10 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className={`min-h-screen pb-24 font-body ${isDarkMode ? 'bg-[#0D0D0D] text-[#F5F5F5]' : 'bg-white text-black'}`}>
+    <div className={`min-h-screen pb-24 lg:pb-0 lg:pl-[248px] font-body ${isDarkMode ? 'bg-[#0D0D0D] text-[#F5F5F5]' : 'bg-white text-black'}`}>
+      {/* Wide screens get a persistent sidebar instead of the bottom bar */}
+      <DesktopSidebar />
+
       {/* App Header */}
       {activeTab === 'feed' && <Header />}
 
@@ -183,7 +214,7 @@ export const App: React.FC = () => {
 
       {/* Main Content View Container */}
       {activeTab !== 'reels' && (
-      <main className="max-w-md mx-auto px-4 animate-fade-in" key={activeTab}>
+      <main className="mx-auto max-w-md px-4 animate-fade-in lg:max-w-[640px] lg:px-6" key={activeTab}>
         {/* ========================================================================= */}
         {/* TAB 1: FEED SURFACE */}
         {/* ========================================================================= */}

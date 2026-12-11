@@ -5,6 +5,7 @@ import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { EmojiPicker } from './EmojiPicker';
 import { isGifSearchEnabled } from '../../lib/gifs';
+import { CommentSkeleton } from '../ui/Skeletons';
 import { usePostComments, useAddComment, useToggleCommentLike } from '../../hooks/useSupabase';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { timeAgo } from '../../lib/time';
@@ -164,7 +165,7 @@ export const CommentModal: React.FC<CommentModalProps> = ({ isOpen, onClose, pos
     <BottomSheetModal isOpen={isOpen} onClose={onClose} title="Comments">
       <div className="space-y-1 max-h-[50vh] overflow-y-auto pr-1 no-scrollbar">
         {isLoading ? (
-          <div className="py-8 text-center text-[#9A9A9A] text-sm animate-pulse">Loading comments…</div>
+          <CommentSkeleton rows={3} />
         ) : threaded.length === 0 ? (
           <div className="py-8 text-center text-[#9A9A9A] text-sm">
             No comments yet. Start the conversation! 💬

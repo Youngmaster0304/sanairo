@@ -31,13 +31,13 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm transition-opacity duration-300 animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm transition-opacity duration-300 animate-fadeIn md:items-center md:p-6">
       <div
         className="fixed inset-0"
         onClick={onClose}
       />
 
-      <div className="relative z-10 w-full max-w-lg bg-[#161616] border-t border-white/10 rounded-t-[24px] p-5 shadow-2xl max-h-[85vh] overflow-y-auto no-scrollbar animate-slideUp">
+      <div className="relative z-10 w-full max-w-lg bg-[#161616] border-t border-white/10 rounded-t-[24px] p-5 shadow-2xl max-h-[85vh] overflow-y-auto no-scrollbar animate-slideUp md:rounded-[24px] md:border">
         {/* Handle bar */}
         <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4" />
 
@@ -46,6 +46,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
             <h3 className="text-lg font-semibold text-[#F5F5F5] font-display">{title}</h3>
             <button
               onClick={onClose}
+              aria-label="Close"
               className="p-1 text-[#9A9A9A] hover:text-white rounded-full hover:bg-white/5 transition-colors"
             >
               <X className="w-5 h-5" />

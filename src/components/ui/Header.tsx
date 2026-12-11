@@ -6,7 +6,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import logoUrl from '../../assets/logo.png';
 
 export const Header: React.FC = () => {
-  const { setNotificationsOpen, setMessagesOpen } = useUIStore();
+  const { setNotificationsOpen, setMessagesOpen, isDarkMode } = useUIStore();
   const { data: notifications = [] } = useNotifications();
   const unreadMessages = useUnreadMessageCount();
 
@@ -14,15 +14,15 @@ export const Header: React.FC = () => {
   const unreadNotifications = notifications.filter((n) => !(n as { read?: boolean | null }).read).length;
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-gray-200 px-4 py-3">
-      <div className="max-w-md mx-auto flex items-center justify-between">
+    <header className={`sticky top-0 z-30 px-4 py-3 border-b ${isDarkMode ? 'bg-[#0D0D0D] border-white/10' : 'bg-white border-gray-200'}`}>
+      <div className="max-w-md lg:max-w-[640px] mx-auto flex items-center justify-between">
         {/* Placeholder for left space to keep logo centered perfectly */}
         <div className="w-16"></div>
 
         {/* Brand Logo — mark + wordmark */}
         <div className="flex-1 flex justify-center items-center gap-2">
           <img src={logoUrl} alt="" className="h-7 w-7 rounded-lg" />
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-black">
+          <h1 className={`text-2xl font-serif font-bold tracking-tight ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
             Sanairo
           </h1>
         </div>
@@ -32,12 +32,12 @@ export const Header: React.FC = () => {
           {/* Notifications */}
           <button
             onClick={() => setNotificationsOpen(true)}
-            className="relative text-black hover:opacity-70 transition-opacity"
+            className={`relative transition-opacity hover:opacity-70 ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}
             aria-label="Notifications"
           >
             <Heart className="w-[26px] h-[26px] stroke-[1.5]" />
             {unreadNotifications > 0 && (
-              <span className="absolute -top-1 -right-1.5 bg-[#FF3040] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border-[1.5px] border-white">
+              <span className="absolute -top-1 -right-1.5 bg-[#FF3040] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border-[1.5px] border-[#0D0D0D]">
                 {unreadNotifications > 9 ? '9+' : unreadNotifications}
               </span>
             )}
@@ -46,7 +46,7 @@ export const Header: React.FC = () => {
           {/* Direct messages */}
           <button
             onClick={() => setMessagesOpen(true)}
-            className="relative text-black hover:opacity-70 transition-opacity"
+            className={`relative transition-opacity hover:opacity-70 ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}
             aria-label="Messages"
           >
             <MessageCircle className="w-[26px] h-[26px] stroke-[1.5]" />

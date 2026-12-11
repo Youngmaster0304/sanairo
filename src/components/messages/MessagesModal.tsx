@@ -3,6 +3,7 @@ import { ArrowLeft, Plus, Search, Send, X } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { Avatar } from '../ui/Avatar';
+import { ListSkeleton } from '../ui/Skeletons';
 import { timeAgo } from '../../lib/time';
 import {
   useConversations,
@@ -31,7 +32,7 @@ export const MessagesModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-white animate-fade-in">
+    <div className="fixed inset-0 z-[60] flex flex-col bg-white animate-fade-in lg:inset-y-6 lg:left-1/2 lg:right-auto lg:w-[720px] lg:-translate-x-1/2 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-gray-200 lg:shadow-2xl">
       {activeConversation ? (
         <ChatThread
           conversationId={activeConversation}
@@ -185,7 +186,7 @@ const PeoplePicker: React.FC<{ search: string; onOpen: (conversationId: string) 
           {error}
         </div>
       )}
-      {isLoading && <div className="py-10 text-center text-sm text-gray-400 animate-pulse">Loading…</div>}
+      {isLoading && <ListSkeleton rows={5} />}
       {!isLoading && data.length === 0 && (
         <div className="py-10 text-center text-sm text-gray-500">No people found.</div>
       )}
@@ -266,7 +267,7 @@ const ChatThread: React.FC<{
       )}
 
       <div className="flex-1 space-y-2 overflow-y-auto bg-gray-50 px-4 py-4">
-        {isLoading && <div className="py-10 text-center text-sm text-gray-400 animate-pulse">Loading…</div>}
+        {isLoading && <ListSkeleton rows={5} />}
         {!isLoading && messages.length === 0 && (
           <div className="py-16 text-center text-sm text-gray-400">
             No messages yet. Say hello to {otherName}.

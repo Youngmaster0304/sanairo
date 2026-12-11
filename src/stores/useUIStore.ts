@@ -33,10 +33,33 @@ interface UIStore {
   setSelectedCourseId: (id: string | null) => void;
   isDarkMode: boolean;
   toggleDarkMode: () => void;
+  /** Post opened from a shared link (?post=<id>) */
+  sharedPostId: string | null;
+  setSharedPostId: (id: string | null) => void;
   /** Transient confirmation message ("Link copied") */
   toast: string | null;
   showToast: (message: string) => void;
   clearToast: () => void;
+}
+
+/** Theme preference survives a reload; defaults to the dark brand look. */
+function initialDarkMode(): boolean {
+  try {
+    const saved = localStorage.getItem('sanairo.darkMode');
+    if (saved === '0') return false;
+    if (saved === '1') return true;
+  } catch {
+    /* private mode / storage blocked */
+  }
+  return true;
+}
+
+function rememberDarkMode(value: boolean): void {
+  try {
+    localStorage.setItem('sanairo.darkMode', value ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
 }
 
 export const useUIStore = create<UIStore>((set) => ({
@@ -58,8 +81,15 @@ export const useUIStore = create<UIStore>((set) => ({
   setSelectedPostId: (id) => set({ selectedPostId: id }),
   selectedCourseId: null,
   setSelectedCourseId: (id) => set({ selectedCourseId: id }),
-  isDarkMode: true,
-  toggleDarkMode: () => set((state) => ({ isDarkMode: !state.isDarkMode })),
+  isDarkMode: initialDarkMode(),
+  toggleDarkMode: () =>
+    set((state) => {
+      const next = !state.isDarkMode;
+      rememberDarkMode(next);
+      return { isDarkMode: next };
+    }),
+  sharedPostId: null,
+  setSharedPostId: (id) => set({ sharedPostId: id }),
   toast: null,
   showToast: (message) => {
     set({ toast: message });

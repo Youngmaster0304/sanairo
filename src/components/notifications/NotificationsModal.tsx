@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Flame, Heart, Users } from 'lucide-react';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
+import { ListSkeleton } from '../ui/Skeletons';
 import { useUIStore } from '../../stores/useUIStore';
 import { useNotifications, useMarkNotificationRead } from '../../hooks/useSupabase';
 import { timeAgo } from '../../lib/time';
@@ -111,9 +112,7 @@ export const NotificationsModal: React.FC = () => {
 
         {/* List of Notifications */}
         <div className="space-y-2 max-h-[50vh] overflow-y-auto no-scrollbar">
-          {isLoading && (
-            <div className="py-8 text-center text-[#9A9A9A] text-sm animate-pulse">Loading…</div>
-          )}
+          {isLoading && <ListSkeleton rows={4} />}
 
           {!isLoading && visible.length === 0 && (
             <div className="py-10 text-center text-[#9A9A9A] text-sm">

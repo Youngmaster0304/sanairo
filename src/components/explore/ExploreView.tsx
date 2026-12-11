@@ -14,6 +14,7 @@ import { CourseWithLessons } from '../../types';
 import { formatEventTime } from '../../lib/time';
 import { Button } from '../ui/Button';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
+import { GridSkeleton, ListSkeleton } from '../ui/Skeletons';
 
 type SubTab = 'communities' | 'events' | 'courses';
 
@@ -98,11 +99,11 @@ export const ExploreView: React.FC = () => {
       <div className="px-4">
         {/* Communities */}
         {activeSubTab === 'communities' && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {loadingCommunities ? (
-              Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className={`${cardBg} rounded-card h-48 animate-pulse`} />
-              ))
+              <div className="col-span-2 lg:col-span-3">
+                <GridSkeleton cols="grid-cols-2 lg:grid-cols-3" count={4} />
+              </div>
             ) : filteredCommunities.length === 0 ? (
               <div className="col-span-2 py-12 text-center">
                 <p className={textSec}>No communities found</p>
@@ -168,9 +169,7 @@ export const ExploreView: React.FC = () => {
         {activeSubTab === 'events' && (
           <div className="space-y-3">
             {loadingEvents ? (
-              Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className={`${cardBg} rounded-card h-32 animate-pulse`} />
-              ))
+              <ListSkeleton rows={3} />
             ) : filteredEvents.length === 0 ? (
               <div className="py-12 text-center">
                 <p className={textSec}>No events found</p>
@@ -224,9 +223,7 @@ export const ExploreView: React.FC = () => {
         {activeSubTab === 'courses' && (
           <div className="space-y-3">
             {loadingCourses ? (
-              Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className={`${cardBg} rounded-card h-28 animate-pulse`} />
-              ))
+              <ListSkeleton rows={3} />
             ) : filteredCourses.length === 0 ? (
               <div className="py-12 text-center">
                 <p className={textSec}>No courses found</p>

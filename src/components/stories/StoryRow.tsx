@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useStories } from '../../hooks/useSupabase';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
 import { Story } from '../../../lib/types';
 import { StoryViewer } from './StoryViewer';
 import { StoryComposer } from './StoryComposer';
@@ -25,6 +26,7 @@ interface AuthorBucket {
 export const StoryRow: React.FC = () => {
   const { data: stories = [] } = useStories();
   const currentUser = useAuthStore((s) => s.user);
+  const isDarkMode = useUIStore((s) => s.isDarkMode);
   const [viewing, setViewing] = useState<Story[] | null>(null);
   const [isComposerOpen, setComposerOpen] = useState(false);
 
@@ -79,7 +81,7 @@ export const StoryRow: React.FC = () => {
   };
 
   return (
-    <div className="pt-2 pb-3 bg-white border-b border-gray-100">
+    <div className={`pt-2 pb-3 border-b ${isDarkMode ? 'bg-[#0D0D0D] border-white/10' : 'bg-white border-gray-100'}`}>
       <div className="flex items-center gap-4 overflow-x-auto no-scrollbar px-4">
         {buckets.map((bucket) => {
           const hasStories = bucket.stories.length > 0;
@@ -100,13 +102,13 @@ export const StoryRow: React.FC = () => {
                         : 'bg-transparent border border-gray-300'
                   }`}
                 >
-                  <div className="w-[64px] h-[64px] rounded-full border-2 border-white overflow-hidden bg-gray-100">
+                  <div className={`w-[64px] h-[64px] rounded-full border-2 overflow-hidden ${isDarkMode ? 'border-[#0D0D0D] bg-[#1A1A1A]' : 'border-white bg-gray-100'}`}>
                     {bucket.isMe && latest && latest.media_type === 'image' ? (
                       <img src={latest.media_url} alt="Your story" className="w-full h-full object-cover" />
                     ) : bucket.avatarUrl ? (
                       <img src={bucket.avatarUrl} alt={bucket.username} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gray-200 text-gray-500 text-lg font-bold">
+                      <div className={`w-full h-full flex items-center justify-center text-lg font-bold ${isDarkMode ? 'bg-[#1A1A1A] text-[#9A9A9A]' : 'bg-gray-200 text-gray-500'}`}>
                         {bucket.username.slice(0, 1).toUpperCase()}
                       </div>
                     )}
@@ -118,13 +120,13 @@ export const StoryRow: React.FC = () => {
                     type="button"
                     onClick={() => setComposerOpen(true)}
                     aria-label="Add to your story"
-                    className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#F5B700] text-black border-2 border-white flex items-center justify-center shadow"
+                    className={`absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#F5B700] text-black border-2 flex items-center justify-center shadow ${isDarkMode ? 'border-[#0D0D0D]' : 'border-white'}`}
                   >
                     <Plus className="w-3.5 h-3.5 stroke-[3]" />
                   </button>
                 )}
               </div>
-              <span className="text-[11px] font-medium text-black truncate max-w-[74px] text-center">
+              <span className={`text-[11px] font-medium truncate max-w-[74px] text-center ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
                 {bucket.isMe ? 'Your story' : bucket.username}
               </span>
             </div>
