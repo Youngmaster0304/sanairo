@@ -81,6 +81,7 @@ const ReelItem: React.FC<{
   const sectionRef = useRef<HTMLElement>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [buffering, setBuffering] = useState(true);
+  const [captionExpanded, setCaptionExpanded] = useState(false);
   const isVideo = post.media_type === 'video';
 
   // Keep the element's muted property in step with the shared preference.
@@ -170,9 +171,36 @@ const ReelItem: React.FC<{
           <span className="text-sm font-semibold">{post.author.username}</span>
           <span className="text-[10px] text-white/60">{timeAgo(post.created_at)}</span>
         </div>
-        {post.caption && (
-          <p className="max-h-24 overflow-hidden text-sm leading-snug text-white/90">{post.caption}</p>
-        )}
+        {post.caption &&
+          (captionExpanded ? (
+            <div className="max-h-[42vh] overflow-y-auto pr-1">
+              <p className="whitespace-pre-wrap text-sm leading-snug text-white/95">{post.caption}</p>
+              <button
+                type="button"
+                onClick={() => setCaptionExpanded(false)}
+                aria-expanded={true}
+                aria-label="Show less"
+                className="mt-1 text-sm font-semibold text-white/70"
+              >
+                less
+              </button>
+            </div>
+          ) : (
+            <p className="text-sm leading-snug text-white/90">
+              <span className="line-clamp-2">{post.caption}</span>
+              {post.caption.length > 90 && (
+                <button
+                  type="button"
+                  onClick={() => setCaptionExpanded(true)}
+                  aria-expanded={false}
+                  aria-label="Show full caption"
+                  className="ml-1 font-semibold text-white/70"
+                >
+                  more
+                </button>
+              )}
+            </p>
+          ))}
         {post.content_tags?.length ? (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {post.content_tags.slice(0, 3).map((tag) => (
