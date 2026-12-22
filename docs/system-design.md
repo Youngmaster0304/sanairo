@@ -191,6 +191,11 @@ feature is wired to the real backend; nothing is deleted, only relocated/rewired
   secrets; returns `501 { configured: false, missing: [...] }` and changes
   nothing until both are set. Optional `NEO4J_USERNAME`, `NEO4J_DATABASE`,
   `GRAPH_SYNC_SECRET`.
+- **Automatic sync**: `pg_cron` job `graph-sync-every-5-min` (`*/5 * * * *`)
+  calls `net.http_post` -> `graph-sync`, authenticating with the service_role
+  JWT stored in Supabase Vault as `graph_sync_service_key`. Applied by
+  `scripts/setup-graph-sync-cron.cjs`; disable with
+  `select cron.unschedule('graph-sync-every-5-min')`.
 - **Apache AGE**: not available on hosted Supabase Postgres (attempt returns
   `extension "age" is not available`); pg_graphql + views cover the graph
   queries in-database.
