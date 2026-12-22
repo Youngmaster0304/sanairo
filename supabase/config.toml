@@ -111,6 +111,12 @@ verify_jwt = true
 [functions.subscription-webhook]
 verify_jwt = false
 
+# Social graph -> Neo4j Aura snapshot sync. Service-role JWT required; also
+# needs NEO4J_URI + NEO4J_PASSWORD secrets (optional NEO4J_USERNAME,
+# NEO4J_DATABASE, GRAPH_SYNC_SECRET). Returns 501 until secrets are set.
+[functions.graph-sync]
+verify_jwt = true
+
 # Send SMS Hook (Supabase Auth -> MSG91). Supabase Auth calls it; it is
 # authenticated by the hook's Standard Webhooks signature, not a user JWT.
 [functions.send-sms-msg91]

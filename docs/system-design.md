@@ -170,3 +170,29 @@ feature is wired to the real backend; nothing is deleted, only relocated/rewired
 - [ ] Rate limits on auth and expensive functions
 - [ ] Account deletion + data export (Play Store policy)
 - [ ] Privacy policy URL + data safety form
+
+## 13. Social graph layer (GraphQL + Neo4j projection)
+
+- **Source of truth remains Postgres** (`follows`, `profiles`, `user_blocks`,
+  `user_mutes`, `user_restricts`). Nothing in this layer writes to base tables.
+- **GraphQL (pg_graphql 1.6.3, schema `graphql`)**: exposes the existing tables
+  plus three read-only, `security_invoker` views (`007_social_graph.sql`) so
+  RLS still applies to the querying role:
+  - `profileStatsCollection` (`ProfileStats`): `followers_count`,
+    `following_count`, `connections_count` (mutual follows) per profile.
+  - `connectionCollection` (`Connection`): one row per (user, mutual connection).
+  - `followSuggestionCollection` (`FollowSuggestion`): second-degree suggestions
+    ranked by mutual count, excluding blocked/muted/restricted accounts.
+  - Endpoint: `POST /graphql/v1` (apikey + user JWT). Filter fields use
+    snake_case (`filter: { user_id: { eq: "<uuid>" } }`).
+- **Neo4j Aura projection (`graph-sync` Edge Function)**: service_role JWT required;
+  full snapshot rebuild of the `:SanairoUser` subgraph (`FOLLOWS`, `BLOCKS`,
+  `MUTES`, `RESTRICTS`) from Postgres. Gated on `NEO4J_URI` + `NEO4J_PASSWORD`
+  secrets; returns `501 { configured: false, missing: [...] }` and changes
+  nothing until both are set. Optional `NEO4J_USERNAME`, `NEO4J_DATABASE`,
+  `GRAPH_SYNC_SECRET`.
+- **Apache AGE**: not available on hosted Supabase Postgres (attempt returns
+  `extension "age" is not available`); pg_graphql + views cover the graph
+  queries in-database.
+- **Known gap**: there is no follow-request table or flow in the schema today;
+  "requests" are not part of the existing database.
