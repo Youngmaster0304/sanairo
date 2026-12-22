@@ -310,3 +310,15 @@ Goal: make every surface feel premium, alive and worth returning to — through 
 - P1 Auth: aurora dark auth experience, segmented email/phone toggle, styled inputs/Google button; wire real password reset (send email + recovery screen + update password).
 - P1 Onboarding + sheets + toast + desktop rail + Button/EmptyState polish.
 - P1 Bump 1.6.3 (package.json, build.gradle versionName 1.6.3 / versionCode 31, AccountSheet fallback), lint/build, emulator screenshots for feed/explore/profile/reels/auth/onboarding, deploy gh-pages, rebuild APK, release v1.6.3, push main. Verify no regressions in existing flows.
+
+## Phase 25 — Friendlier onboarding + editable fields (v1.6.4)  [DONE — shipped cbcbea6 / gh-pages 240ae75 / release v1.6.4]
+
+Goal: make first-run onboarding approachable and skippable, and make the "change anytime" promise real.
+
+- P0 New `src/lib/interests.ts`: shared popular fields, grouped field list, goal suggestions, max 12, and per-user dismissal flag (`sanairo.onboardingDismissed.<userId>`).
+- P0 Rewrote `OnboardingModal` as a 2-step wizard: Step 1 fields (3 popular pre-selected, live search, custom field quick-add, optional browse-all, inline errors, always-visible action bar), Step 2 daily goal (suggestion cards, custom goal up to 60 chars, recap of picks, inline errors, "Start Productive Browsing"). "Skip for now" and close mark dismissed; save awaits real persistence and verifies interests before closing.
+- P0 `EditProfileModal`: "Your fields" editor (popular + custom chips, browse all, max 12, open-sync from store) and goal maxLength 60; saves `interests` with profile.
+- P1 `App.tsx` onboarding effect respects per-user dismissal; only opens for empty-interests users without the flag.
+- P1 Removed backdrop-blur from `BottomSheetModal` / onboarding sheet for Android smoothness; bumped version 1.6.4 / versionCode 32.
+- Verified on emulator (two temp users, deleted after): empty-pick + empty-goal inline errors, search "design" -> Design, browse all 38 fields, custom "Astrobiology", save persisted `interests: [AI, Technology, Design, Astrobiology]` + goal "1 hour deep work daily", skip path, no re-open after reload for both. Edit profile sheet shows Your fields with 3 selected and closes cleanly. DB back to 19 profiles / 9 follows / 0 follow_requests.
+- Shipped: web bundle index-DxgSOKnu.js live; APK 9,638,116 bytes; release v1.6.4.
