@@ -22,55 +22,87 @@ export const Header: React.FC = () => {
   // Real unread count — no placeholder numbers
   const unreadNotifications = notifications.filter((n) => !(n as { read?: boolean | null }).read).length;
 
+  const badgeRing = isDarkMode ? 'ring-[#0B0D13]' : 'ring-white';
+
   return (
     <header
-      className={`sticky top-0 z-30 px-4 py-3 border-b lg:hidden ${activeTab === 'feed' ? '' : 'hidden'} ${
-        isDarkMode ? 'bg-[#0D0D0D] border-white/10' : 'bg-white border-gray-200'
+      className={`sticky top-0 z-30 border-b px-4 pb-3 pt-3 backdrop-blur-2xl lg:hidden ${
+        activeTab === 'feed' ? '' : 'hidden'
+      } ${
+        isDarkMode
+          ? 'border-white/[0.06] bg-[#090B10]/80'
+          : 'border-black/[0.05] bg-white/80'
       }`}
     >
-      <div className="max-w-md lg:max-w-[640px] mx-auto flex items-center justify-between">
+      <div className="mx-auto flex max-w-md items-center justify-between lg:max-w-[640px]">
         {/* Wide screens have the brand in the sidebar; the header carries the
             current section name instead, so nothing is said twice. */}
-        <h2 className={`hidden lg:block text-xl font-semibold ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
+        <h2 className={`hidden text-xl font-bold lg:block ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
           {title}
         </h2>
 
-        {/* Placeholder for left space to keep logo centered perfectly */}
-        <div className="w-16 lg:hidden"></div>
+        {/* Spacer balances the two action buttons so the wordmark stays centred */}
+        <div className="w-[88px] lg:hidden" />
 
         {/* Brand Logo — mark + wordmark */}
-        <div className="flex-1 flex justify-center items-center gap-2 lg:hidden">
-          <img src={logoUrl} alt="" className="h-7 w-7 rounded-lg" />
-          <h1 className={`text-2xl font-serif font-bold tracking-tight ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
+        <div className="flex flex-1 items-center justify-center gap-2.5 lg:hidden">
+          <div className="relative">
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-[11px] bg-[#0095F6]/45 blur-md animate-glow-pulse"
+            />
+            <img
+              src={logoUrl}
+              alt=""
+              className={`relative h-8 w-8 rounded-[10px] object-cover shadow-lg ring-1 ${
+                isDarkMode ? 'ring-white/20' : 'ring-black/10'
+              }`}
+            />
+          </div>
+          <h1
+            className={`font-serif text-[27px] font-bold italic leading-none tracking-tight ${
+              isDarkMode ? 'text-white' : 'text-slate-900'
+            }`}
+          >
             Sanairo
           </h1>
         </div>
 
         {/* Top Right Actions */}
-        <div className="flex items-center gap-5 w-16 justify-end">
-          {/* Notifications */}
+        <div className="flex w-[88px] items-center justify-end gap-2">
           <button
             onClick={() => setNotificationsOpen(true)}
-            className={`relative transition-opacity hover:opacity-70 ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}
+            className={`ripple-host relative flex h-10 w-10 items-center justify-center rounded-full border transition-all active:scale-95 ${
+              isDarkMode
+                ? 'border-white/[0.08] bg-white/[0.04] text-white hover:bg-white/[0.09]'
+                : 'border-black/[0.06] bg-slate-50 text-slate-900 hover:bg-slate-100'
+            }`}
             aria-label="Notifications"
           >
-            <Heart className="w-[26px] h-[26px] stroke-[1.5]" />
+            <Heart className="h-[22px] w-[22px] stroke-[1.7]" />
             {unreadNotifications > 0 && (
-              <span className="absolute -top-1 -right-1.5 bg-[#FF3040] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border-[1.5px] border-[#0D0D0D]">
+              <span
+                className={`absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#FF3040] px-1 text-[10px] font-bold text-white ring-2 ${badgeRing}`}
+              >
                 {unreadNotifications > 9 ? '9+' : unreadNotifications}
               </span>
             )}
           </button>
 
-          {/* Direct messages */}
           <button
             onClick={() => setMessagesOpen(true)}
-            className={`relative transition-opacity hover:opacity-70 ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}
+            className={`ripple-host relative flex h-10 w-10 items-center justify-center rounded-full border transition-all active:scale-95 ${
+              isDarkMode
+                ? 'border-white/[0.08] bg-white/[0.04] text-white hover:bg-white/[0.09]'
+                : 'border-black/[0.06] bg-slate-50 text-slate-900 hover:bg-slate-100'
+            }`}
             aria-label="Messages"
           >
-            <MessageCircle className="w-[26px] h-[26px] stroke-[1.5]" />
+            <MessageCircle className="h-[22px] w-[22px] stroke-[1.7]" />
             {unreadMessages > 0 && (
-              <span className={`absolute -top-1 -right-1.5 bg-[#0095F6] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border-[1.5px] ${isDarkMode ? 'border-[#0D0D0D]' : 'border-white'}`}>
+              <span
+                className={`absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#0095F6] px-1 text-[10px] font-bold text-white ring-2 ${badgeRing}`}
+              >
                 {unreadMessages > 9 ? '9+' : unreadMessages}
               </span>
             )}

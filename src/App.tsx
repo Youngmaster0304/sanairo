@@ -30,27 +30,30 @@ import { TagChip } from './components/ui/TagChip';
 import { contentTags } from './constants/theme';
 
 import { useAuthStore } from './stores/useAuthStore';
-import { AuthScreens } from './components/auth/AuthScreens';
+import { AuthScreens, ResetPasswordScreen } from './components/auth/AuthScreens';
 import { IntroSplash } from './components/intro/IntroSplash';
 
 import { useUIStore } from './stores/useUIStore';
 import { useTimerStore } from './stores/useTimerStore';
 import { useFeedStore } from './stores/useFeedStore';
-import { useDiscoverStore } from './stores/useDiscoverStore';
-import { Sparkles, Compass, Flame, Users, Calendar, BookOpen } from 'lucide-react';
+import { ArrowRight, Check, Compass, Plus, Sparkles, Timer, Users } from 'lucide-react';
 import { useFeedPosts, useStories } from './hooks/useSupabase';
 import { StoryViewer } from './components/stories/StoryViewer';
+import { EmptyState } from './components/ui/EmptyState';
 
 /**
  * Feed tab. Mounted only when the user is authenticated, so the feed query
  * never runs (and caches an empty result) before the session is restored.
  */
 const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenComments }) => {
-  const { activeTagFilter } = useFeedStore();
+  const { activeTagFilter, setTagFilter } = useFeedStore();
   const { data: posts = [], isLoading: isLoadingPosts } = useFeedPosts();
   const sharedPostId = useUIStore((s) => s.sharedPostId);
   const setSharedPostId = useUIStore((s) => s.setSharedPostId);
   const showToast = useUIStore((s) => s.showToast);
+  const isDarkMode = useUIStore((s) => s.isDarkMode);
+  const setActiveTab = useUIStore((s) => s.setActiveTab);
+  const setComposerOpen = useUIStore((s) => s.setComposerOpen);
 
   const filteredPosts = activeTagFilter
     ? posts.filter((p) => p.content_tags?.includes(activeTagFilter))
@@ -77,33 +80,92 @@ const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenCom
   }, [sharedPostId, posts.length, setSharedPostId, showToast]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:space-y-5">
       {/* Stories: 24h rings above the feed */}
       <StoryRow />
 
       {/* Feed Posts */}
-      <div className="space-y-4">
+      <div className="space-y-4 lg:space-y-5">
         {isLoadingPosts && posts.length === 0 && <FeedSkeleton count={2} />}
+
         {!isLoadingPosts && posts.length === 0 && (
-          <div className="py-16 text-center text-gray-400 text-sm">
-            Your feed is quiet. Follow people or share your first post to get started.
+          <div className="px-4">
+            <EmptyState
+              icon={<Sparkles className="h-7 w-7" />}
+              eyebrow="Your feed"
+              title="A calmer feed starts here"
+              description="Follow a few people or share your first post. Sanairo only shows what you choose — no endless algorithmic noise."
+              hints={[
+                { icon: <Users className="h-3.5 w-3.5" />, label: 'People you follow' },
+                { icon: <Sparkles className="h-3.5 w-3.5" />, label: 'Topics you pick' },
+                { icon: <Timer className="h-3.5 w-3.5" />, label: 'Focus tools' },
+              ]}
+              primaryAction={{
+                label: 'Explore communities',
+                icon: <Compass className="h-4 w-4" />,
+                onClick: () => setActiveTab('discover'),
+              }}
+              secondaryAction={{
+                label: 'Share your first post',
+                icon: <Plus className="h-4 w-4" />,
+                onClick: () => setComposerOpen(true),
+              }}
+            />
           </div>
         )}
+
+        {!isLoadingPosts && posts.length > 0 && filteredPosts.length === 0 && activeTagFilter && (
+          <div className="px-4">
+            <EmptyState
+              compact
+              icon={<Sparkles className="h-6 w-6" />}
+              eyebrow="Filter"
+              title={`No ${activeTagFilter} posts yet`}
+              description="Nothing in your feed carries this topic right now. Clear the filter to see everything."
+              primaryAction={{ label: 'Show all posts', onClick: () => setTagFilter(null) }}
+            />
+          </div>
+        )}
+
         {filteredPosts.map((post) => (
           <PostCard key={post.id} post={post} onOpenComments={onOpenComments} />
         ))}
+
+        {!isLoadingPosts && filteredPosts.length > 0 && (
+          <div className="flex flex-col items-center gap-1.5 px-6 pb-4 pt-5 text-center">
+            <div className="mb-1 flex h-11 w-11 items-center justify-center rounded-full border border-[#0095F6]/30 bg-[#0095F6]/10 text-[#4DAFFF]">
+              <Check className="h-5 w-5" strokeWidth={2.4} />
+            </div>
+            <p className={`font-display text-sm font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+              You're all caught up
+            </p>
+            <p className={`max-w-[260px] text-xs leading-relaxed ${isDarkMode ? 'text-[#8D97AA]' : 'text-slate-500'}`}>
+              That's the end of your feed for now. Take a breath, or turn the next few minutes into focus time.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('focus')}
+              className={`ripple-host mt-2 inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
+                isDarkMode
+                  ? 'border-white/10 bg-white/[0.04] text-white hover:bg-white/[0.08]'
+                  : 'border-black/[0.08] bg-white text-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              Start a focus session
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
 };
 
 export const App: React.FC = () => {
-  const { user, isAuthenticated, initialized, init } = useAuthStore();
+  const { user, isAuthenticated, initialized, isPasswordRecovery, init } = useAuthStore();
   const { activeTab, isDarkMode, setOnboardingOpen, setActiveTab, sharedPostId, setSharedPostId, publicProfileUsername, setPublicProfileUsername, storyAuthorId, setStoryAuthorId } = useUIStore();
   const { data: allStories = [] } = useStories();
   const authorStories = storyAuthorId ? allStories.filter((s) => s.author_id === storyAuthorId) : [];
-  const { activeSubTab, setActiveSubTab } = useDiscoverStore();
-
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null);
   const [sharedUsername, setSharedUsername] = useState<string | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
@@ -236,10 +298,16 @@ export const App: React.FC = () => {
   // hasn't saved interests yet (fresh signups + seeded accounts alike).
   // Completing it persists interests, which flips this condition off.
   useEffect(() => {
-    if (initialized && isAuthenticated && user && (!user.interests || user.interests.length === 0)) {
+    if (
+      initialized &&
+      isAuthenticated &&
+      !isPasswordRecovery &&
+      user &&
+      (!user.interests || user.interests.length === 0)
+    ) {
       setOnboardingOpen(true);
     }
-  }, [initialized, isAuthenticated, user, setOnboardingOpen]);
+  }, [initialized, isAuthenticated, isPasswordRecovery, user, setOnboardingOpen]);
 
   // Passive-browse nudge: after 10 minutes of browsing without a running focus
   // session, surface the habit nudge. The counter resets each time it fires, so
@@ -291,6 +359,11 @@ export const App: React.FC = () => {
     return <IntroSplash />;
   }
 
+  // Landing from a password-reset email: set the new password before any app UI.
+  if (isPasswordRecovery) {
+    return <ResetPasswordScreen />;
+  }
+
   if (!isAuthenticated) {
     return <AuthScreens />;
   }
@@ -315,7 +388,13 @@ export const App: React.FC = () => {
     : `com.sanairo.app://${sharedTarget}`;
 
   return (
-    <div className={`min-h-screen pb-24 lg:pb-0 lg:pl-[76px] xl:pl-[76px] font-body ${isDarkMode ? 'bg-[#0D0D0D] text-[#F5F5F5]' : 'bg-white text-black'}`}>
+    <div className={`relative isolate min-h-screen overflow-x-clip pb-28 font-body lg:pb-0 lg:pl-[76px] xl:pl-[76px] ${isDarkMode ? 'bg-[#080A0F] text-[#F5F5F5]' : 'bg-[#F5F7FB] text-slate-900'}`}>
+      {/* Ambient brand light behind every surface */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 -z-10 ${isDarkMode ? 'app-aurora' : 'app-aurora-light'}`}
+      />
+
       {/* Wide screens get a persistent rail instead of the bottom bar */}
       <DesktopSidebar />
 
@@ -332,7 +411,7 @@ export const App: React.FC = () => {
       {activeTab !== 'reels' && (
       <div className="mx-auto flex w-full justify-center gap-16 lg:px-6">
       <main
-        className={`w-full max-w-md px-4 animate-fade-in lg:pt-6 lg:px-0 ${activeTab === 'feed' || activeTab === 'profile' ? 'lg:max-w-[470px]' : 'lg:max-w-[600px] xl:max-w-[630px]'}`}
+        className={`w-full max-w-md min-w-0 animate-fade-in lg:px-0 lg:pt-6 ${activeTab === 'feed' || activeTab === 'profile' ? 'lg:max-w-[470px]' : 'lg:max-w-[600px] xl:max-w-[630px]'}`}
         key={activeTab}
       >
         {/* ========================================================================= */}
@@ -346,7 +425,7 @@ export const App: React.FC = () => {
         {/* TAB 2: DISCOVER (EXPLORE) SURFACE */}
         {/* ========================================================================= */}
         {activeTab === 'discover' && (
-          <div className="py-2">
+          <div className="py-1">
              <ExploreView />
           </div>
         )}
@@ -355,8 +434,14 @@ export const App: React.FC = () => {
         {/* TAB 3: FOCUS SURFACE */}
         {/* ========================================================================= */}
         {activeTab === 'focus' && (
-          <div className="space-y-6 py-4">
-            <h2 className={`text-2xl font-bold font-display ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>Focus</h2>
+          <div className="space-y-6 px-4 py-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#4DAFFF]">Deep work</p>
+              <h2 className={`mt-1 font-display text-[30px] font-bold leading-none ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Focus</h2>
+              <p className={`mt-2 text-[13px] ${isDarkMode ? 'text-[#8D97AA]' : 'text-slate-500'}`}>
+                One timer. One task. Everything else can wait.
+              </p>
+            </div>
             <TimerRing />
             <WeeklyHabitChart />
           </div>

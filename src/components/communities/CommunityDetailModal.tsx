@@ -67,7 +67,7 @@ export const CommunityDetailModal: React.FC<Props> = ({ community, onClose, onOp
             <div className="mt-4 flex items-center justify-between">
               <p className={`text-sm font-bold ${ink}`}>Group events</p>
               {canPost && (
-                <button type="button" onClick={() => setCreateEventOpen(true)} className="flex items-center gap-1.5 rounded-full bg-[#0095F6] px-3 py-1.5 text-xs font-bold text-[#0D0D0D]">
+                <button type="button" onClick={() => setCreateEventOpen(true)} className="flex items-center gap-1.5 rounded-full bg-[#0095F6] px-3 py-1.5 text-xs font-bold text-white">
                   <CalendarPlus className="h-3.5 w-3.5" /> Host event
                 </button>
               )}

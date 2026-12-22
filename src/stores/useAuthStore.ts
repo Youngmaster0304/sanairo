@@ -28,6 +28,14 @@ interface AuthStore {
   sendPhoneOtp: (phone: string) => Promise<boolean>;
   /** Verify `token` (6-digit code) for `phone`; creates a session on success */
   verifyPhoneOtp: (phone: string, token: string) => Promise<boolean>;
+  /** True after the user opens a password-recovery link, until the new password is saved */
+  isPasswordRecovery: boolean;
+  /** Email a password-reset link that returns to the app */
+  requestPasswordReset: (email: string) => Promise<boolean>;
+  /** Save the new password from the recovery session */
+  updatePassword: (password: string) => Promise<boolean>;
+  /** Leave the recovery screen without changing the password */
+  finishPasswordRecovery: () => void;
   signOut: () => Promise<void>;
   clearError: () => void;
 
@@ -51,6 +59,8 @@ function humanizeAuthError(err: AuthError): string {
     return 'Too many attempts. Please wait a minute and try again.';
   if (msg.includes('username')) return 'That username is already taken. Try another.';
   if (msg.includes('Signups not allowed')) return 'Signups are currently disabled.';
+  if (msg.includes('Auth session missing') || msg.includes('session missing') || msg.includes('expired'))
+    return 'This reset link has expired. Request a new one and try again.';
   // Phone / SMS
   if (/MSG91 is not configured/i.test(msg)) return 'SMS sending isn\'t configured yet. Please use email sign-in or try again later.';
   if (/MSG91 (rejected|error)/i.test(msg)) return "Couldn't send your verification code. Check your number and try again in a minute.";
@@ -107,8 +117,19 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   initialized: false,
   isLoading: false,
   error: null,
+  isPasswordRecovery: false,
 
   init: async () => {
+    // A recovery link lands on the app with `type=recovery` (implicit flow)
+    // before supabase-js swaps the URL for a session. Remember it in case the
+    // PASSWORD_RECOVERY event fired before our listener below was attached.
+    try {
+      const landing = `${window.location.search}${window.location.hash}`;
+      if (/[?#&]type=recovery(?:&|$)/.test(landing)) {
+        set({ isPasswordRecovery: true });
+      }
+    } catch { /* non-browser */ }
+
     // Restore an existing session (survives reload / app restart). A hung
     // storage/refresh call must still let the app render the login screen.
     try {
@@ -131,6 +152,10 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     // app then sits on "Please wait…" until it is restarted. The profile read is
     // therefore deferred out of the callback entirely.
     supabase.auth.onAuthStateChange((event: string, session: Session | null) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        set({ isPasswordRecovery: true, error: null });
+        return;
+      }
       if (event === 'SIGNED_OUT') {
         set({ user: null, isAuthenticated: false });
         return;
@@ -324,6 +349,54 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     }
   },
 
+  requestPasswordReset: async (email) => {
+    set({ isLoading: true, error: null });
+    try {
+      const baseUrl = import.meta.env.BASE_URL || '/';
+      // On Android the email link opens in the browser, so it must return to
+      // the public web app (https://localhost is dead outside the WebView).
+      const publicUrl = (import.meta.env.VITE_PUBLIC_APP_URL as string | undefined)?.trim()
+        || 'https://youngmaster0304.github.io/sanairo';
+      const redirectTo = Capacitor.isNativePlatform()
+        ? `${publicUrl.replace(/\/+$/, '')}/`
+        : `${window.location.origin}${baseUrl}`;
+      const { error } = await withAuthTimeout(
+        supabase.auth.resetPasswordForEmail(email, { redirectTo }),
+      );
+      if (error) {
+        set({ isLoading: false, error: humanizeAuthError(error) });
+        return false;
+      }
+      set({ isLoading: false });
+      return true;
+    } catch {
+      set({ isLoading: false, error: NETWORK_ERROR });
+      return false;
+    }
+  },
+
+  updatePassword: async (password) => {
+    if (password.length < 6) {
+      set({ error: 'Password must be at least 6 characters.' });
+      return false;
+    }
+    set({ isLoading: true, error: null });
+    try {
+      const { error } = await withAuthTimeout(supabase.auth.updateUser({ password }));
+      if (error) {
+        set({ isLoading: false, error: humanizeAuthError(error) });
+        return false;
+      }
+      set({ isLoading: false, isPasswordRecovery: false });
+      return true;
+    } catch {
+      set({ isLoading: false, error: NETWORK_ERROR });
+      return false;
+    }
+  },
+
+  finishPasswordRecovery: () => set({ isPasswordRecovery: false, error: null }),
+
   signOut: async () => {
     await supabase.auth.signOut();
     set({ user: null, isAuthenticated: false });
@@ -360,3 +433,13 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     await get().updateProfile({ interests, productivity_goal: goal });
   },
 }));
+
+// Registered at module load (before init() awaits anything) so a recovery
+// event emitted while the Supabase client is booting is never missed.
+if (typeof window !== 'undefined') {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      useAuthStore.setState({ isPasswordRecovery: true, error: null });
+    }
+  });
+}

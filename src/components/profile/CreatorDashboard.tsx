@@ -74,7 +74,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({ open, onClos
   const soft = isDarkMode ? 'text-[#9A9A9A]' : 'text-gray-500';
   const card = isDarkMode ? 'bg-[#262626]' : 'bg-[#F0F0F0]';
   const hairline = isDarkMode ? 'border-white/10' : 'border-gray-200';
-  const pageBg = isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white';
+  const pageBg = isDarkMode ? 'bg-[#080A0F]' : 'bg-[#F5F7FB]';
 
   const sortedPosts = useMemo(() => {
     const list = [...(stats?.topPosts || [])];

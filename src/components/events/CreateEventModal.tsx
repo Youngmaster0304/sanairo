@@ -256,7 +256,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             type="button"
             onClick={submit}
             disabled={createEvent.isPending || uploading}
-            className="flex-1 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50"
+            className="flex-1 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-white disabled:opacity-50"
           >
             {createEvent.isPending ? 'Creating…' : 'Create event'}
           </button>

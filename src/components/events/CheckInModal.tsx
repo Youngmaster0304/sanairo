@@ -172,7 +172,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ eventId, eventTitle,
                 type="button"
                 onClick={() => void submit(code)}
                 disabled={!code.trim() || checkIn.isPending}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-white disabled:opacity-50"
               >
                 <ScanLine className="h-4 w-4" /> {checkIn.isPending ? 'Checking…' : 'Check in'}
               </button>

@@ -115,7 +115,7 @@ export const EditPostModal: React.FC<EditPostModalProps> = ({ post, open, onClos
               onClick={addCustom}
               disabled={!customInput.trim()}
               aria-label="Add custom tag"
-              className="flex shrink-0 items-center gap-1 rounded-full bg-[#0095F6] px-3 py-2 text-xs font-bold text-[#0D0D0D] disabled:opacity-40"
+              className="flex shrink-0 items-center gap-1 rounded-full bg-[#0095F6] px-3 py-2 text-xs font-bold text-white disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" /> Add
             </button>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Play, Volume2, VolumeX, Repeat2 as RepeatIcon } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Play, Volume2, VolumeX, Repeat2 as RepeatIcon, Sparkles } from 'lucide-react';
 import { PostWithAuthor } from '../../types';
 import { useStories, useToggleLike, useToggleSave } from '../../hooks/useSupabase';
 import { useUIStore } from '../../stores/useUIStore';
@@ -52,6 +52,10 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
   const isCarousel = mediaItems.length > 1;
   const isVideo = mediaItems[0]?.media_type === 'video';
   const poster = isVideo && post.media_url ? videoPosterUrl(post.media_url) : null;
+
+  const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-slate-900';
+  const soft = isDarkMode ? 'text-[#8D97AA]' : 'text-slate-500';
+  const faint = isDarkMode ? 'text-[#667085]' : 'text-slate-400';
 
   const handleLike = () => {
     toggleLike.mutate({ postId: post.id, isLiked: !!post.is_liked_by_user });
@@ -170,44 +174,33 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
     navTimerRef.current = window.setTimeout(goToReel, 320);
   };
 
-
-
-  /** Tap the video to play/pause; a big play badge shows while paused. */
-  const togglePlayback = async () => {
-    const el = videoRef.current;
-    if (!el) return;
-    try {
-      if (el.paused) {
-        userPausedRef.current = false;
-        await tryPlay();
-        setIsPlaying(true);
-      } else {
-        userPausedRef.current = true;
-        el.pause();
-        setIsPlaying(false);
-      }
-    } catch {
-      setIsPlaying(false);
-    }
-  };
-
   return (
     <article
       data-post-id={post.id}
-      className={`pb-4 mb-2 scroll-mt-20 transition-colors duration-500 ${isHighlighted ? 'ring-2 ring-[#0095F6] ring-offset-2 ring-offset-transparent rounded-lg' : ''} ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}
+      className={`group/card relative mb-3 scroll-mt-24 overflow-hidden transition-shadow duration-500 lg:mb-5 lg:rounded-[26px] lg:ring-1 lg:shadow-[0_34px_90px_-56px_rgba(0,0,0,0.95)] ${
+        isDarkMode
+          ? 'bg-[#0B0E15]/90 lg:ring-white/[0.06]'
+          : 'bg-white shadow-[0_24px_70px_-52px_rgba(15,23,42,0.4)] lg:ring-black/[0.05]'
+      } ${
+        isHighlighted
+          ? 'ring-2 ring-[#0095F6] lg:ring-2 shadow-[0_0_0_4px_rgba(0,149,246,0.18)]'
+          : ''
+      }`}
       // Skip layout/paint for cards far outside the viewport: this is what
       // keeps the feed smooth when a user has scrolled through dozens of posts.
       style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 640px' }}
     >
       {post.reposted_by && (
-        <div className={`flex items-center gap-1.5 px-3 pt-2.5 text-[11px] font-semibold ${isDarkMode ? 'text-[#9A9A9A]' : 'text-gray-500'}`}>
-          <RepeatIcon className="h-3.5 w-3.5" />
+        <div className={`flex items-center gap-1.5 px-4 pt-3 text-[11px] font-semibold ${soft}`}>
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0095F6]/12 text-[#4DAFFF]">
+            <RepeatIcon className="h-3 w-3" />
+          </span>
           Reposted by {post.reposted_by.username}
         </div>
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2 px-4 py-3">
         <button
           type="button"
           onClick={() => {
@@ -215,36 +208,50 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
             else setPublicProfileUsername(post.author.username);
           }}
           aria-label={`View ${post.author.username}'s profile`}
-          className="ripple-host flex items-center gap-2.5 rounded-lg p-0.5 text-left"
+          className="ripple-host group/author flex min-w-0 items-center gap-3 rounded-full py-0.5 pr-3 text-left"
         >
-          <div className={`w-[34px] h-[34px] rounded-full overflow-hidden ${isDarkMode ? 'bg-[#1A1A1A]' : 'bg-gray-200'}`}>
-            {post.author.avatar_url ? (
-              <img src={post.author.avatar_url} alt={post.author.username} className="w-full h-full object-cover" />
-            ) : (
-              // A stranger's stock face reads as a bug; the initial does not.
-              <span className={`w-full h-full flex items-center justify-center text-[13px] font-bold ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
-                {(post.author.username || 'S').slice(0, 1).toUpperCase()}
-              </span>
-            )}
+          <div
+            className={`relative shrink-0 rounded-full p-[2px] transition-transform duration-200 group-active/author:scale-95 ${
+              authorHasStory ? 'story-ring story-glow' : isDarkMode ? 'bg-white/[0.12]' : 'bg-slate-200'
+            }`}
+          >
+            <div className={`rounded-full p-[2px] ${isDarkMode ? 'bg-[#0B0E15]' : 'bg-white'}`}>
+              <div className={`h-[42px] w-[42px] overflow-hidden rounded-full ${isDarkMode ? 'bg-[#171C27]' : 'bg-slate-100'}`}>
+                {post.author.avatar_url ? (
+                  <img src={post.author.avatar_url} alt={post.author.username} className="h-full w-full object-cover" />
+                ) : (
+                  // A stranger's stock face reads as a bug; the initial does not.
+                  <span className={`flex h-full w-full items-center justify-center text-sm font-bold ${ink}`}>
+                    {(post.author.username || 'S').slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
-          <div className="flex flex-col justify-center">
-            <span className={`font-semibold text-sm leading-none ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
+          <div className="flex min-w-0 flex-col justify-center gap-1">
+            <span className={`truncate text-[14px] font-bold leading-none tracking-[-0.01em] ${ink}`}>
               {post.author.username}
             </span>
-            {post.author.productivity_goal && (
-              <span className="text-[11px] text-gray-500 leading-none mt-1">
+            {post.author.productivity_goal ? (
+              <span className={`flex items-center gap-1 truncate text-[11px] leading-none ${soft}`}>
+                <Sparkles className="h-3 w-3 shrink-0 text-[#4DAFFF]" aria-hidden="true" />
                 {post.author.productivity_goal}
               </span>
+            ) : (
+              <span className={`text-[11px] leading-none ${faint}`}>Sanairo creator</span>
             )}
           </div>
         </button>
 
         <button
+          type="button"
           onClick={() => setActionsOpen(true)}
           aria-label="More options"
-          className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} p-1`}
+          className={`ripple-host flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95 ${
+            isDarkMode ? 'text-[#C7D2E3] hover:bg-white/[0.06] hover:text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
         >
-          <MoreHorizontal className="w-[20px] h-[20px]" />
+          <MoreHorizontal className="h-5 w-5" />
         </button>
       </div>
 
@@ -258,13 +265,13 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
           style={!isCarousel && imgAspect ? { aspectRatio: String(imgAspect) } : undefined}
         >
           {mediaFailed ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#111111] px-6 text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#121826] to-[#0A0D14] px-6 text-center">
               <span className="text-sm font-medium text-[#9A9A9A]">This media couldn’t be loaded</span>
               <a
                 href={mediaItems[0].url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-semibold text-[#0095F6] underline"
+                className="text-xs font-semibold text-[#4DAFFF] underline"
                 onClick={(e) => e.stopPropagation()}
               >
                 Open original
@@ -309,14 +316,16 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                   </div>
                 ))}
               </div>
-              <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+              <span className="pointer-events-none absolute right-3 top-3 rounded-full border border-white/10 bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
                 {carouselIndex + 1}/{mediaItems.length}
               </span>
-              <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+              <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1.5 backdrop-blur-sm">
                 {mediaItems.map((_, i) => (
                   <span
                     key={i}
-                    className={`h-1.5 w-1.5 rounded-full ${i === carouselIndex ? 'bg-white' : 'bg-white/40'}`}
+                    className={`h-1.5 rounded-full transition-all duration-200 ${
+                      i === carouselIndex ? 'w-4 bg-white' : 'w-1.5 bg-white/45'
+                    }`}
                   />
                 ))}
               </div>
@@ -351,7 +360,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                   pointer logic (movement-tolerant, unlike click on phones) */}
               {!isPlaying && (
                 <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm">
+                  <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-black/45 shadow-[0_12px_36px_-10px_rgba(0,0,0,0.8)] backdrop-blur-md">
                     <Play className="h-7 w-7 translate-x-[1px] fill-white text-white" />
                   </span>
                 </span>
@@ -361,7 +370,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                 onClick={handleMuteToggle}
                 aria-label={isMuted ? 'Unmute video' : 'Mute video'}
                 aria-pressed={!isMuted}
-                className="ripple-host absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-2 text-[11px] font-semibold text-white backdrop-blur-sm"
+                className="ripple-host absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-2 text-[11px] font-semibold text-white backdrop-blur-md transition-transform active:scale-95"
               >
                 {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                 {isMuted ? 'Sound off' : 'Sound on'}
@@ -400,75 +409,97 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
       )}
 
       {/* Action Icon Row */}
-      <div className="flex items-center justify-between px-3 pt-3 pb-2">
-        <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between px-3 pt-3">
+        <div className="flex items-center gap-0.5">
           <button
+            type="button"
             onClick={handleLike}
             aria-label={post.is_liked_by_user ? 'Unlike post' : 'Like post'}
-            className={`transition-all active:scale-125 ${
-              post.is_liked_by_user ? 'text-[#FF3040]' : isDarkMode ? 'text-[#F5F5F5]' : 'text-black'
+            className={`ripple-host flex h-10 w-10 items-center justify-center rounded-full transition-all duration-150 hover:bg-[#FF3040]/10 active:scale-90 ${
+              post.is_liked_by_user ? 'text-[#FF3040]' : ink
             }`}
           >
             <Heart
-              className={`w-[26px] h-[26px] stroke-[1.5] ${post.is_liked_by_user ? 'fill-[#FF3040]' : ''}`}
+              className={`h-[25px] w-[25px] transition-transform duration-200 ${
+                post.is_liked_by_user ? 'scale-105 fill-[#FF3040] stroke-[1.8]' : 'stroke-[1.7]'
+              }`}
             />
           </button>
 
           <button
+            type="button"
             onClick={() => onOpenComments(post.id)}
             aria-label="Open comments"
-            className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} hover:opacity-70 transition-opacity`}
+            className={`ripple-host flex h-10 w-10 items-center justify-center rounded-full transition-all duration-150 hover:bg-[#0095F6]/10 hover:text-[#4DAFFF] active:scale-90 ${ink}`}
           >
-            <MessageCircle className="w-[26px] h-[26px] stroke-[1.5] transform -scale-x-100" />
+            <MessageCircle className="h-[25px] w-[25px] -scale-x-100 stroke-[1.7]" />
           </button>
 
           <button
+            type="button"
             onClick={handleShare}
             aria-label="Share post"
-            className={`${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'} hover:opacity-70 transition-opacity`}
+            className={`ripple-host flex h-10 w-10 items-center justify-center rounded-full transition-all duration-150 hover:bg-[#0095F6]/10 hover:text-[#4DAFFF] active:scale-90 ${ink}`}
           >
-            <Share2 className="w-[26px] h-[26px] stroke-[1.5]" />
+            <Share2 className="h-[24px] w-[24px] stroke-[1.7]" />
           </button>
         </div>
 
         <button
+          type="button"
           onClick={() => {
             toggleSave.mutate({ postId: post.id, isSaved: !!post.is_saved_by_user });
             showToast(post.is_saved_by_user ? 'Removed from saved' : 'Saved');
           }}
           aria-label={post.is_saved_by_user ? 'Remove from saved' : 'Save post'}
           aria-pressed={!!post.is_saved_by_user}
-          className={`transition-opacity hover:opacity-70 ${
-            post.is_saved_by_user ? 'text-[#0095F6]' : isDarkMode ? 'text-[#F5F5F5]' : 'text-black'
+          className={`ripple-host flex h-10 w-10 items-center justify-center rounded-full transition-all duration-150 hover:bg-[#0095F6]/10 active:scale-90 ${
+            post.is_saved_by_user ? 'text-[#4DAFFF]' : ink
           }`}
         >
-          <Bookmark className={`w-[26px] h-[26px] stroke-[1.5] ${post.is_saved_by_user ? 'fill-[#0095F6]' : ''}`} />
+          <Bookmark className={`h-[24px] w-[24px] stroke-[1.7] ${post.is_saved_by_user ? 'fill-[#0095F6]' : ''}`} />
         </button>
       </div>
 
-      {/* Likes & Caption */}
-      <div className="px-3">
-        <p className={`font-semibold text-sm mb-1 ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
-          {post.like_count.toLocaleString()} likes
+      {/* Likes, Caption & Meta */}
+      <div className="px-4 pb-4 pt-1">
+        <p className={`text-[13px] font-bold tracking-[-0.01em] ${ink}`}>
+          {post.like_count.toLocaleString()} {post.like_count === 1 ? 'like' : 'likes'}
         </p>
 
         {post.caption && (
-          <p className={`text-sm leading-relaxed ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
-            <span className="font-semibold mr-1.5">{post.author.username}</span>
+          <p className={`mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed ${isDarkMode ? 'text-[#DCE3EE]' : 'text-slate-700'}`}>
+            <span className={`mr-1.5 font-bold ${ink}`}>{post.author.username}</span>
             {post.caption}
           </p>
         )}
 
+        {post.content_tags && post.content_tags.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {post.content_tags.slice(0, 5).map((tag) => (
+              <span
+                key={tag}
+                className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
+                  isDarkMode ? 'bg-[#0095F6]/10 text-[#6FBEFF]' : 'bg-[#0095F6]/8 text-[#0077D4]'
+                }`}
+              >
+                #{tag.replace(/^#/, '')}
+              </span>
+            ))}
+          </div>
+        )}
+
         {post.comment_count > 0 && (
           <button
+            type="button"
             onClick={() => onOpenComments(post.id)}
-            className="text-[13px] text-gray-500 mt-1 hover:text-black transition-colors"
+            className={`mt-1.5 block text-[13px] font-medium transition-colors hover:text-[#4DAFFF] ${soft}`}
           >
-            View all {post.comment_count} comments
+            View all {post.comment_count} {post.comment_count === 1 ? 'comment' : 'comments'}
           </button>
         )}
 
-        <p className="text-[10px] text-gray-400 mt-1.5 uppercase tracking-wide">
+        <p className={`mt-2 text-[10px] font-semibold uppercase tracking-[0.14em] ${faint}`}>
           {timeAgo(post.created_at)}
         </p>
       </div>

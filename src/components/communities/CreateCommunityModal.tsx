@@ -75,7 +75,7 @@ export const CreateCommunityModal: React.FC<{ onClose: () => void }> = ({ onClos
         </div>
         <div className={`flex shrink-0 gap-2 border-t px-4 py-3 ${hairline}`}>
           <button type="button" onClick={onClose} className={`flex-1 rounded-xl py-3 text-sm font-semibold ${isDarkMode ? 'bg-white/10 text-[#F5F5F5]' : 'bg-gray-100 text-black'}`}>Cancel</button>
-          <button type="button" onClick={submit} disabled={createCommunity.isPending || uploading} className="flex-1 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50">{createCommunity.isPending ? 'Creating…' : 'Create community'}</button>
+          <button type="button" onClick={submit} disabled={createCommunity.isPending || uploading} className="flex-1 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-white disabled:opacity-50">{createCommunity.isPending ? 'Creating…' : 'Create community'}</button>
         </div>
       </div>
     </div>

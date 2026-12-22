@@ -297,3 +297,16 @@ Scope decision (user-confirmed, 2026-12-02):
 - Posts: own-post menu gains Edit post (caption+tags+custom tags sheet; author-scoped update) and Delete post (confirmation view; author-scoped delete). Stories: own-story viewer gains ⋯ options — Edit caption and Delete story (confirmation), both author-scoped with RLS policies verified.
 - Verified emulator stage20 4/4 (empty-caption publish + custom tag), stage22 12/12 (publish→edit→delete post; story create→edit caption→delete). Regression on this build: stage10 24/24, stage12 12/12, stage13 9/9, stage14 12/12, stage15 9/9, stage16 11/11, stage17 10/10, stage18 13/13, stage19 6/6 (individual reruns after state cleanups; cross-stage state flakes documented).
 - Release: v1.3.11 (versionCode 14). AI feature suggestions delivered to user (not implemented): AI tag/caption suggestions in composer, auto alt-text, smart intake classification reuse, reels auto-captions, focus digest.
+
+## Phase 24 — UI upgrade (v1.6.3)  [IN PROGRESS]
+
+Goal: make every surface feel premium, alive and worth returning to — through craft (type, depth, imagery, motion, clear empty states) and real utility, not dark patterns; keeps "productive, not addictive" and real-data-only rules.
+
+- P0 Design foundation: new type pairing (Sora display + Plus Jakarta Sans body, Playfair wordmark kept), ambient aurora shell, glass header/nav, floating bottom bar (same 5 tabs + aria-labels), blue-gradient story rings, CSS motion/reduced-motion, focus-visible rings, remove leftover gold hovers.
+- P0 Feed: refined PostCard (header, media, actions, caption/tags, desktop card), rich skeleton, branded empty feed state + "caught up" end card with Focus CTA.
+- P0 Explore: hero header + search, segment row, topic chips, upgraded community cards; inviting Communities empty state with create CTA (Explore stays Communities-only).
+- P0 Profile: gradient hero header, stat tiles, primary/secondary actions, styled Follow requests + dashboard entry, labelled tabs, richer grid tiles with reel badge, per-tab empty states.
+- P0 Reels: poster/fallback gradient (no black screen), glass action cluster, top "Reels" chip, CTA empty state.
+- P1 Auth: aurora dark auth experience, segmented email/phone toggle, styled inputs/Google button; wire real password reset (send email + recovery screen + update password).
+- P1 Onboarding + sheets + toast + desktop rail + Button/EmptyState polish.
+- P1 Bump 1.6.3 (package.json, build.gradle versionName 1.6.3 / versionCode 31, AccountSheet fallback), lint/build, emulator screenshots for feed/explore/profile/reels/auth/onboarding, deploy gh-pages, rebuild APK, release v1.6.3, push main. Verify no regressions in existing flows.

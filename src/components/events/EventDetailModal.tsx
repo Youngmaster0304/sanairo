@@ -137,7 +137,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
               <button
                 type="button"
                 onClick={() => setTicketOpen(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-[#0D0D0D]"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-white"
               >
                 <TicketIcon className="h-4 w-4" /> View ticket
               </button>
@@ -181,7 +181,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
               type="button"
               onClick={handleRsvp}
               disabled={rsvp.isPending || full}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-[#0D0D0D] disabled:opacity-50"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0095F6] py-3 text-sm font-bold text-white disabled:opacity-50"
             >
               <TicketIcon className="h-4 w-4" />
               {full ? 'Event is full' : rsvp.isPending ? 'Saving your spot…' : 'Get a free ticket'}
@@ -196,7 +196,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
                 <button
                   type="button"
                   onClick={() => setCheckInOpen(true)}
-                  className="flex items-center gap-1.5 rounded-full bg-[#0095F6] px-3 py-1.5 text-xs font-bold text-[#0D0D0D]"
+                  className="flex items-center gap-1.5 rounded-full bg-[#0095F6] px-3 py-1.5 text-xs font-bold text-white"
                 >
                   <ScanLine className="h-3.5 w-3.5" /> Check in
                 </button>

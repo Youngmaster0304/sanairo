@@ -9,13 +9,14 @@ export default {
     extend: {
       colors: {
         brand: {
-          black: '#0D0D0D',
-          gold: '#F5B700',
+          black: '#080A0F',
+          blue: '#0095F6',
+          gold: '#0095F6',
           pink: '#FF2E88',
         },
         surface: {
-          dark: '#1A1A1A',
-          card: '#161616',
+          dark: '#10131B',
+          card: '#0D1017',
           light: '#FFFFFF',
         },
         sanairo: {
@@ -26,29 +27,33 @@ export default {
         }
       },
       fontFamily: {
-        display: ['Poppins', 'sans-serif'],
-        title: ['Poppins', 'sans-serif'],
-        body: ['Inter', 'sans-serif'],
-        sans: ['Inter', 'sans-serif'],
+        display: ['Sora', 'sans-serif'],
+        title: ['Sora', 'sans-serif'],
+        body: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
         serif: ['"Playfair Display"', 'serif'],
       },
       borderRadius: {
-        'card': '16px',
-        'sheet': '24px',
+        'card': '20px',
+        'sheet': '28px',
       },
       animation: {
         'pulse-subtle': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'bounce-short': 'bounce 0.5s ease-in-out 1',
-        'heart-pop': 'pop 0.3s ease-out',
-        // Used across screens but previously undefined, so screens cut in hard.
-        'fade-in': 'fadeIn 180ms ease-out both',
-        'slide-up': 'slideUp 260ms cubic-bezier(0.16, 1, 0.3, 1) both',
-        'sheet-up': 'sheetUp 280ms cubic-bezier(0.16, 1, 0.3, 1) both',
+        'heart-pop': 'pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)',
+        // Used across screens; defined so screens never cut in hard.
+        'fade-in': 'fadeIn 220ms ease-out both',
+        'slide-up': 'slideUp 300ms cubic-bezier(0.16, 1, 0.3, 1) both',
+        'sheet-up': 'sheetUp 300ms cubic-bezier(0.16, 1, 0.3, 1) both',
+        'fade-up': 'fadeUp 460ms cubic-bezier(0.16, 1, 0.3, 1) both',
+        'pop-in': 'popIn 440ms cubic-bezier(0.34, 1.56, 0.64, 1) both',
+        'float-slow': 'floatSlow 8s ease-in-out infinite',
+        'glow-pulse': 'glowPulse 3.6s ease-in-out infinite',
       },
       keyframes: {
         pop: {
-          '0%': { transform: 'scale(0.8)', opacity: '0.5' },
-          '50%': { transform: 'scale(1.2)' },
+          '0%': { transform: 'scale(0.6)', opacity: '0' },
+          '55%': { transform: 'scale(1.18)', opacity: '1' },
           '100%': { transform: 'scale(1)', opacity: '1' },
         },
         fadeIn: {
@@ -56,12 +61,28 @@ export default {
           '100%': { opacity: '1' },
         },
         slideUp: {
-          '0%': { opacity: '0', transform: 'translateY(14px)' },
+          '0%': { opacity: '0', transform: 'translateY(16px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
         sheetUp: {
           '0%': { transform: 'translateY(100%)' },
           '100%': { transform: 'translateY(0)' },
+        },
+        fadeUp: {
+          '0%': { opacity: '0', transform: 'translateY(14px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        popIn: {
+          '0%': { opacity: '0', transform: 'scale(0.9)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        floatSlow: {
+          '0%, 100%': { transform: 'translate3d(0, 0, 0) scale(1)' },
+          '50%': { transform: 'translate3d(0, -14px, 0) scale(1.04)' },
+        },
+        glowPulse: {
+          '0%, 100%': { opacity: '0.55' },
+          '50%': { opacity: '1' },
         },
       }
     },

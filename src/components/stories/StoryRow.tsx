@@ -80,37 +80,51 @@ export const StoryRow: React.FC = () => {
   };
 
   return (
-    <div className={`pt-2 pb-3 border-b ${isDarkMode ? 'bg-[#0D0D0D] border-white/10' : 'bg-white border-gray-100'}`}>
-      <div className="flex items-center gap-4 overflow-x-auto no-scrollbar px-4">
+    <div
+      className={`relative border-b ${
+        isDarkMode ? 'border-white/[0.06] bg-transparent' : 'border-black/[0.05] bg-transparent'
+      }`}
+    >
+      <div className="no-scrollbar flex items-start gap-4 overflow-x-auto px-4 pb-3 pt-3">
         {buckets.map((bucket) => {
           const hasStories = bucket.stories.length > 0;
           const latest = bucket.stories[bucket.stories.length - 1];
 
           return (
-            <div key={bucket.key} className="flex flex-col items-center gap-1 min-w-[70px]">
+            <div key={bucket.key} className="flex min-w-[72px] flex-col items-center gap-1.5">
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => openStory(bucket)}
                   aria-label={bucket.isMe ? 'Your story' : `${bucket.username}'s story`}
-                  className={`block p-[3px] rounded-full ${
-                    bucket.isMe
-                      ? 'bg-transparent border border-gray-300'
-                      : hasStories
-                        ? 'bg-gradient-to-tr from-yellow-400 to-pink-500'
-                        : 'bg-transparent border border-gray-300'
+                  className={`block rounded-full p-[2.5px] transition-transform duration-200 active:scale-95 ${
+                    hasStories
+                      ? 'story-ring story-glow'
+                      : isDarkMode
+                        ? 'bg-white/[0.12]'
+                        : 'bg-slate-200'
                   }`}
                 >
-                  <div className={`w-[64px] h-[64px] rounded-full border-2 overflow-hidden ${isDarkMode ? 'border-[#0D0D0D] bg-[#1A1A1A]' : 'border-white bg-gray-100'}`}>
-                    {bucket.isMe && latest && latest.media_type === 'image' ? (
-                      <img src={latest.media_url} alt="Your story" className="w-full h-full object-cover" />
-                    ) : bucket.avatarUrl ? (
-                      <img src={bucket.avatarUrl} alt={bucket.username} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className={`w-full h-full flex items-center justify-center text-lg font-bold ${isDarkMode ? 'bg-[#1A1A1A] text-[#9A9A9A]' : 'bg-gray-200 text-gray-500'}`}>
-                        {bucket.username.slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
+                  <div className={`rounded-full p-[2px] ${isDarkMode ? 'bg-[#0A0C13]' : 'bg-[#F5F7FB]'}`}>
+                    <div
+                      className={`h-[62px] w-[62px] overflow-hidden rounded-full ${
+                        isDarkMode ? 'bg-[#161B26]' : 'bg-slate-100'
+                      }`}
+                    >
+                      {bucket.isMe && latest && latest.media_type === 'image' ? (
+                        <img src={latest.media_url} alt="Your story" className="h-full w-full object-cover" />
+                      ) : bucket.avatarUrl ? (
+                        <img src={bucket.avatarUrl} alt={bucket.username} className="h-full w-full object-cover" />
+                      ) : (
+                        <div
+                          className={`flex h-full w-full items-center justify-center text-xl font-bold ${
+                            isDarkMode ? 'bg-[#161B26] text-[#7C869A]' : 'bg-slate-200 text-slate-500'
+                          }`}
+                        >
+                          {bucket.username.slice(0, 1).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </button>
 
@@ -119,13 +133,19 @@ export const StoryRow: React.FC = () => {
                     type="button"
                     onClick={() => setComposerOpen(true)}
                     aria-label="Add to your story"
-                    className={`absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#0095F6] text-white border-2 flex items-center justify-center shadow ${isDarkMode ? 'border-[#0D0D0D]' : 'border-white'}`}
+                    className={`ripple-host absolute -bottom-0.5 -right-0.5 flex h-[24px] w-[24px] items-center justify-center rounded-full brand-gradient text-white shadow-[0_6px_16px_-4px_rgba(0,149,246,0.9)] ring-2 ${
+                      isDarkMode ? 'ring-[#0A0C13]' : 'ring-[#F5F7FB]'
+                    }`}
                   >
-                    <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                    <Plus className="h-3.5 w-3.5 stroke-[3]" />
                   </button>
                 )}
               </div>
-              <span className={`text-[11px] font-medium truncate max-w-[74px] text-center ${isDarkMode ? 'text-[#F5F5F5]' : 'text-black'}`}>
+              <span
+                className={`max-w-[74px] truncate text-center text-[11px] leading-none ${
+                  hasStories ? 'font-semibold' : 'font-medium'
+                } ${isDarkMode ? 'text-[#E7ECF5]' : 'text-slate-700'}`}
+              >
                 {bucket.isMe ? 'Your story' : bucket.username}
               </span>
             </div>

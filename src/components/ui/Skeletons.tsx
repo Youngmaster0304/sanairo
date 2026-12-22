@@ -32,23 +32,31 @@ export const Skeleton: React.FC<SkeletonProps> = ({ className = '', circle = fal
 export const PostCardSkeleton: React.FC = () => {
   const isDarkMode = useUIStore((s) => s.isDarkMode);
   return (
-    <div className={`pb-4 mb-2 ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`} aria-hidden="true">
-      <div className="flex items-center gap-2.5 px-3 py-2.5">
-        <Skeleton circle className="w-[34px] h-[34px]" />
+    <div
+      className={`pb-4 mb-2 lg:mb-5 lg:overflow-hidden lg:rounded-[24px] lg:border ${
+        isDarkMode ? 'lg:border-white/[0.06] lg:bg-[#10131B]' : 'lg:border-black/[0.05] lg:bg-white'
+      }`}
+      aria-hidden="true"
+    >
+      <div className="flex items-center gap-2.5 px-4 py-3">
+        <Skeleton circle className="w-[38px] h-[38px]" />
         <div className="flex flex-col gap-1.5">
           <Skeleton className="h-3 w-28" />
           <Skeleton className="h-2.5 w-20" />
         </div>
+        <Skeleton circle className="ml-auto h-8 w-8" />
       </div>
-      <Skeleton className="w-full aspect-square rounded-none" />
-      <div className="flex items-center gap-4 px-3 pt-3">
-        <Skeleton className="h-6 w-6" />
-        <Skeleton className="h-6 w-6" />
-        <Skeleton className="h-6 w-6" />
+      <Skeleton className="w-full aspect-[4/5] rounded-none" />
+      <div className="flex items-center gap-4 px-4 pt-3.5">
+        <Skeleton circle className="h-7 w-7" />
+        <Skeleton circle className="h-7 w-7" />
+        <Skeleton circle className="h-7 w-7" />
+        <Skeleton circle className="ml-auto h-7 w-7" />
       </div>
-      <div className="px-3 pt-2 space-y-1.5">
+      <div className="px-4 pt-3 space-y-2">
         <Skeleton className="h-3 w-24" />
         <Skeleton className="h-3 w-56" />
+        <Skeleton className="h-2.5 w-16" />
       </div>
     </div>
   );

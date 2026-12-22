@@ -46,31 +46,37 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm transition-opacity duration-300 animate-fadeIn md:items-center md:p-6">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-md transition-opacity duration-300 animate-fadeIn md:items-center md:p-6">
       <div
         className="fixed inset-0"
         onClick={onClose}
       />
 
-      <div className="relative z-10 w-full max-w-lg bg-[#161616] border-t border-white/10 rounded-t-[24px] p-5 shadow-2xl max-h-[85vh] overflow-y-auto overscroll-contain no-scrollbar animate-slideUp md:rounded-[24px] md:border">
+      <div className="relative z-10 max-h-[88vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-white/[0.09] bg-[#0C0F16]/95 p-5 shadow-[0_-20px_70px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl no-scrollbar animate-slideUp md:rounded-[28px] md:border md:border-white/[0.08]">
+        {/* Soft brand light at the top edge */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-10 top-0 h-24 rounded-full bg-[#0095F6]/15 blur-3xl"
+        />
         {/* Handle bar */}
-        <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4" />
+        <div className="relative mx-auto mb-4 h-1.5 w-12 rounded-full bg-white/20" />
 
         {title && (
-          <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
-            <h3 className="text-lg font-semibold text-[#F5F5F5] font-display">{title}</h3>
+          <div className="relative mb-4 flex items-center justify-between border-b border-white/[0.08] pb-3">
+            <h3 className="font-display text-lg font-bold text-[#F5F5F5]">{title}</h3>
             <button
               onClick={onClose}
               aria-label="Close"
-              className="p-1 text-[#9A9A9A] hover:text-white rounded-full hover:bg-white/5 transition-colors"
+              className="ripple-host rounded-full p-1.5 text-[#9A9A9A] transition-colors hover:bg-white/[0.06] hover:text-white"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         )}
 
-        {children}
+        <div className="relative">{children}</div>
       </div>
-    </div>
-  , document.body);
+    </div>,
+    document.body
+  );
 };

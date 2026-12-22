@@ -249,7 +249,7 @@ export const PostComposerModal: React.FC = () => {
             <button
               onClick={handleTakePhoto}
               disabled={isCapturing}
-              className="w-full flex items-center justify-center gap-2 bg-[#0095F6] hover:bg-[#E5AB00] text-white font-bold py-4 rounded-xl shadow-md transition-colors active:scale-[0.98] disabled:opacity-60"
+              className="ripple-host w-full flex items-center justify-center gap-2 brand-gradient hover:brightness-110 text-white font-bold py-4 rounded-2xl shadow-[0_16px_34px_-16px_rgba(0,149,246,0.95)] ring-1 ring-white/15 transition-all active:scale-[0.98] disabled:opacity-60"
             >
               <Camera className="w-5 h-5" />
               <span>{isCapturing ? 'Opening camera…' : 'Take photo'}</span>
@@ -392,7 +392,7 @@ export const PostComposerModal: React.FC = () => {
                 onClick={addCustomTag}
                 disabled={!customTagInput.trim()}
                 aria-label="Add custom tag"
-                className="flex shrink-0 items-center gap-1 rounded-full bg-[#0095F6] px-3 py-2 text-xs font-bold text-[#0D0D0D] disabled:opacity-40"
+                className="flex shrink-0 items-center gap-1 rounded-full bg-[#0095F6] px-3 py-2 text-xs font-bold text-white disabled:opacity-40"
               >
                 <Plus className="h-3.5 w-3.5" /> Add
               </button>
