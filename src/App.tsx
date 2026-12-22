@@ -26,6 +26,7 @@ import { ContentWarningModal } from './components/moderation/ContentWarningModal
 import { SuspendedScreen } from './components/moderation/SuspendedScreen';
 import { UnderReviewModal } from './components/moderation/UnderReviewModal';
 import { OnboardingModal } from './components/onboarding/OnboardingModal';
+import { isOnboardingDismissed } from './lib/interests';
 import { TagChip } from './components/ui/TagChip';
 import { contentTags } from './constants/theme';
 
@@ -297,13 +298,16 @@ export const App: React.FC = () => {
   // First-run personalization: open onboarding for any signed-in user who
   // hasn't saved interests yet (fresh signups + seeded accounts alike).
   // Completing it persists interests, which flips this condition off.
+  // Skipping or closing the sheet records a per-user device flag so we never
+  // nag; choices stay editable later in Edit profile.
   useEffect(() => {
     if (
       initialized &&
       isAuthenticated &&
       !isPasswordRecovery &&
       user &&
-      (!user.interests || user.interests.length === 0)
+      (!user.interests || user.interests.length === 0) &&
+      !isOnboardingDismissed(user.id)
     ) {
       setOnboardingOpen(true);
     }

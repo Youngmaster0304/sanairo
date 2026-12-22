@@ -52,7 +52,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         onClick={onClose}
       />
 
-      <div className="relative z-10 max-h-[88vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-white/[0.09] bg-[#0C0F16]/95 p-5 shadow-[0_-20px_70px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl no-scrollbar animate-slideUp md:rounded-[28px] md:border md:border-white/[0.08]">
+      <div className="relative z-10 max-h-[88vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-white/[0.09] bg-[#0C0F16] p-5 shadow-[0_-20px_70px_-20px_rgba(0,0,0,0.9)] no-scrollbar animate-slideUp md:rounded-[28px] md:border md:border-white/[0.08]">
         {/* Soft brand light at the top edge */}
         <div
           aria-hidden="true"
