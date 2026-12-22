@@ -298,7 +298,7 @@ Scope decision (user-confirmed, 2026-12-02):
 - Verified emulator stage20 4/4 (empty-caption publish + custom tag), stage22 12/12 (publish→edit→delete post; story create→edit caption→delete). Regression on this build: stage10 24/24, stage12 12/12, stage13 9/9, stage14 12/12, stage15 9/9, stage16 11/11, stage17 10/10, stage18 13/13, stage19 6/6 (individual reruns after state cleanups; cross-stage state flakes documented).
 - Release: v1.3.11 (versionCode 14). AI feature suggestions delivered to user (not implemented): AI tag/caption suggestions in composer, auto alt-text, smart intake classification reuse, reels auto-captions, focus digest.
 
-## Phase 24 — UI upgrade (v1.6.3)  [IN PROGRESS]
+## Phase 24 — UI upgrade (v1.6.3)  [DONE — shipped c2c65ad / gh-pages e463b2e / release v1.6.3]
 
 Goal: make every surface feel premium, alive and worth returning to — through craft (type, depth, imagery, motion, clear empty states) and real utility, not dark patterns; keeps "productive, not addictive" and real-data-only rules.
 
