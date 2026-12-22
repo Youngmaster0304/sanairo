@@ -199,5 +199,20 @@ feature is wired to the real backend; nothing is deleted, only relocated/rewired
 - **Apache AGE**: not available on hosted Supabase Postgres (attempt returns
   `extension "age" is not available`); pg_graphql + views cover the graph
   queries in-database.
-- **Known gap**: there is no follow-request table or flow in the schema today;
-  "requests" are not part of the existing database.
+- **Follow requests + private accounts** (`011_follow_requests.sql`): `profiles.is_private`
+  hides an account's posts/stories from non-followers via RLS. `follow_requests`
+  holds pending requests (RLS: requester/target only). `request_follow(target)`
+  follows public accounts immediately and files a request for private ones;
+  `accept_follow_request(requester)` / `decline_follow_request(requester)` are
+  target-only SECURITY DEFINER RPCs. New `follow_request` notification type +
+  trigger. UI: "Private account" switch in Edit profile, "Requested" button on
+  public profiles, Follow-requests row on own profile, Accept/Decline actions in
+  Notifications -> Social.
+- **Database hygiene** (`009_db_hygiene.sql`, `010_rls_initplan.sql`):
+  pinned `search_path = ''` on trigger/helper functions, revoked API EXECUTE on
+  internal trigger functions, covering indexes on every foreign key, `pg_net`
+  installed in `extensions`, and all RLS policies rewritten to
+  `(select auth.uid())` so auth is evaluated once per statement. Apply with
+  `node scripts/apply-migration.cjs <file>`.
+- **Neo4j projection scope**: follows/blocks/mutes/restricts only; pending
+  `follow_requests` stay Postgres-only until accepted.

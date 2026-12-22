@@ -223,6 +223,17 @@ Migrations in `supabase/migrations/`:
 | `001_initial_schema.sql` | All tables, RLS policies, triggers (counters, profile auto-create, notification fan-out) |
 | `002_storage_buckets.sql` | Storage buckets + object-level RLS (uid-scoped writes) |
 | `003_grants.sql` | GRANTs — schema had RLS but zero grants, causing `42501` |
+| `003_direct_messages.sql` | DM conversations, participants, messages + RPCs |
+| `004_content_moderation.sql`, `005_review_hold.sql` | Moderation queue, content warnings, pending-review hold |
+| `006_stories_comment_engagement.sql` | Stories / story views, comment likes + replies, saves |
+| `007_social_graph.sql` | `pg_graphql` + read-only graph views (stats, connections, suggestions) |
+| `009_db_hygiene.sql` | Function `search_path` pinning, EXECUTE revokes, covering FK indexes |
+| `010_rls_initplan.sql` | RLS policies rewritten to `(select auth.uid())` (evaluated once per statement) |
+| `011_follow_requests.sql` | Private accounts, `follow_requests` table/RLS, request-follow/accept/decline RPCs |
+
+`node scripts/apply-migration.cjs supabase/migrations/<file>.sql` applies one
+migration to the hosted project via the Management API
+(`SUPABASE_ACCESS_TOKEN` required).
 
 Tables: `profiles`, `posts`, `comments`, `likes`, `follows`, `feed_cache`, `focus_sessions`, `habit_interventions`, `courses`/`lessons`/`course_progress`, `communities`/`community_members`, `events`/`event_rsvps`, `subscriptions`, `notifications`, `moderation_queue`, monetization tables.
 

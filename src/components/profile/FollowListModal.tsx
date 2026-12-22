@@ -79,7 +79,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({ userId, kind, 
                         toggleFollow.mutate(
                           { authorId: profile.id, isFollowing },
                           {
-                            onSuccess: () => showToast(isFollowing ? `Unfollowed @${profile.username}` : `Following @${profile.username}`),
+                            onSuccess: (result: string) => showToast(result === 'requested' ? 'Follow request sent' : result === 'cancelled' ? `Request to @${profile.username} cancelled` : isFollowing ? `Unfollowed @${profile.username}` : `Following @${profile.username}`),
                             onError: () => showToast('Could not update follow'),
                           }
                         )

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Flame, Heart, Users } from 'lucide-react';
+import { Check, Flame, Heart, Users, X } from 'lucide-react';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { ListSkeleton } from '../ui/Skeletons';
 import { useUIStore } from '../../stores/useUIStore';
-import { useNotifications, useMarkNotificationRead } from '../../hooks/useSupabase';
+import { useNotifications, useMarkNotificationRead, useRespondFollowRequest } from '../../hooks/useSupabase';
 import { timeAgo } from '../../lib/time';
 
 type Group = 'focus' | 'social' | 'community';
@@ -11,7 +11,7 @@ type Group = 'focus' | 'social' | 'community';
 // Grouping mirrors the three tabs; types come from the notifications.type check
 const GROUP_TYPES: Record<Group, string[]> = {
   focus: ['habit_nudge'],
-  social: ['like', 'comment', 'follow'],
+  social: ['like', 'comment', 'follow', 'follow_request'],
   community: ['event_reminder', 'community_invite', 'course_update'],
 };
 
@@ -29,6 +29,8 @@ function describe(n: NotificationRow): { title: string; body: string } {
   switch (n.type) {
     case 'follow':
       return { title: `${p.follower_username || 'Someone'} started following you`, body: 'Say hi and welcome them to your circle.' };
+    case 'follow_request':
+      return { title: `${p.requester_username || 'Someone'} requested to follow you`, body: 'Your account is private. Accept to let them see your posts.' };
     case 'like':
       return { title: `${p.liker_username || 'Someone'} liked your post`, body: p.post_id ? 'Tap to view the conversation.' : '' };
     case 'comment':
@@ -47,11 +49,12 @@ function describe(n: NotificationRow): { title: string; body: string } {
 }
 
 export const NotificationsModal: React.FC = () => {
-  const { isNotificationsOpen, setNotificationsOpen } = useUIStore();
+  const { isNotificationsOpen, setNotificationsOpen, showToast } = useUIStore();
   const [activeGroup, setActiveGroup] = useState<Group>('focus');
 
   const { data: notifications = [], isLoading } = useNotifications();
   const markRead = useMarkNotificationRead();
+  const respond = useRespondFollowRequest();
 
   const visible = (notifications as NotificationRow[]).filter(
     (n) => n.type && GROUP_TYPES[activeGroup].includes(n.type)
@@ -123,29 +126,73 @@ export const NotificationsModal: React.FC = () => {
           {visible.map((n) => {
             const { title, body } = describe(n);
             const unread = !n.read;
+            const requesterId = n.type === 'follow_request' ? String(n.payload?.requester_id || '') : '';
+            const handleRespond = (action: 'accept' | 'decline') => {
+              if (!requesterId || respond.isPending) return;
+              respond.mutate(
+                { requesterId, action },
+                {
+                  onSuccess: ({ accepted }) => {
+                    if (unread) markRead.mutate(n.id);
+                    showToast(
+                      action === 'decline'
+                        ? 'Follow request declined'
+                        : accepted
+                          ? 'Follow request accepted'
+                          : 'Request is no longer pending'
+                    );
+                  },
+                  onError: () => showToast('Could not update that request. Try again.'),
+                }
+              );
+            };
             return (
-              <button
+              <div
                 key={n.id}
-                onClick={() => {
-                  if (unread) markRead.mutate(n.id);
-                }}
-                className={`w-full text-left p-3 rounded-xl border transition-all ${
+                className={`w-full rounded-xl border p-3 transition-all ${
                   unread
                     ? `bg-[#1A1A1A] ${a.border} ${a.glow}`
                     : 'bg-[#161616] border-white/5 opacity-80'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1">
-                  <span className={`text-xs font-bold ${a.text} font-display`}>{title}</span>
-                  <span className="text-[10px] text-[#9A9A9A]">{timeAgo(n.created_at)}</span>
-                </div>
-                {body && (
-                  <p className="text-xs text-[#F5F5F5]/90 leading-relaxed font-body">{body}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (unread) markRead.mutate(n.id);
+                  }}
+                  className="w-full text-left"
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className={`text-xs font-bold ${a.text} font-display`}>{title}</span>
+                    <span className="text-[10px] text-[#9A9A9A]">{timeAgo(n.created_at)}</span>
+                  </div>
+                  {body && (
+                    <p className="text-xs text-[#F5F5F5]/90 leading-relaxed font-body">{body}</p>
+                  )}
+                </button>
+                {requesterId && (
+                  <div className="mt-2.5 flex gap-2">
+                    <button
+                      type="button"
+                      disabled={respond.isPending}
+                      onClick={() => handleRespond('accept')}
+                      className="ripple-host flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#0095F6] py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                    >
+                      <Check className="h-3.5 w-3.5" /> Accept
+                    </button>
+                    <button
+                      type="button"
+                      disabled={respond.isPending}
+                      onClick={() => handleRespond('decline')}
+                      className="ripple-host flex flex-1 items-center justify-center gap-1 rounded-lg bg-white/10 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                    >
+                      <X className="h-3.5 w-3.5" /> Decline
+                    </button>
+                  </div>
                 )}
-              </button>
+              </div>
             );
-          })}
-        </div>
+          })}        </div>
       </div>
     </BottomSheetModal>
   );

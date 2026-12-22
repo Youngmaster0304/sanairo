@@ -30,6 +30,8 @@ export interface Profile {
   role: UserRole;
   productivity_goal: string | null;
   is_internal: boolean;
+  /** When true, only accepted followers can see this account's posts and stories. */
+  is_private?: boolean;
   warning_count: number;
   is_banned: boolean;
   created_at: string;

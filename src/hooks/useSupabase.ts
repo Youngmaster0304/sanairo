@@ -864,11 +864,11 @@ export function useFollowState(authorId: string | null | undefined) {
   return useQuery({
     queryKey: ['follow-state', authorId],
     enabled: !!authorId,
-    queryFn: async (): Promise<{ isFollowing: boolean; followers: number }> => {
-      if (!authorId) return { isFollowing: false, followers: 0 };
+    queryFn: async (): Promise<{ isFollowing: boolean; followers: number; requested: boolean }> => {
+      if (!authorId) return { isFollowing: false, followers: 0, requested: false };
       const { data: { user } } = await supabase.auth.getUser();
 
-      const [{ count }, { data: mine }] = await Promise.all([
+      const [{ count }, { data: mine }, { data: pending }] = await Promise.all([
         supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', authorId),
         user
           ? supabase
@@ -878,11 +878,75 @@ export function useFollowState(authorId: string | null | undefined) {
               .eq('following_id', authorId)
               .maybeSingle()
           : Promise.resolve({ data: null }),
+        user && user.id !== authorId
+          ? supabase
+              .from('follow_requests')
+              .select('requester_id')
+              .eq('requester_id', user.id)
+              .eq('target_id', authorId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
       ]);
 
-      return { isFollowing: !!mine, followers: count || 0 };
+      return { isFollowing: !!mine, followers: count || 0, requested: !!pending };
     },
     staleTime: 30_000,
+  });
+}
+
+export interface FollowRequestEntry {
+  requester: Profile;
+  created_at: string;
+}
+
+/** Pending follow requests addressed to the signed-in user (private accounts). */
+export function useFollowRequests() {
+  return useQuery({
+    queryKey: ['follow-requests'],
+    queryFn: async (): Promise<FollowRequestEntry[]> => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return [];
+      const { data: rows, error } = await supabase
+        .from('follow_requests')
+        .select('requester_id, created_at')
+        .eq('target_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (error || !rows || rows.length === 0) return [];
+      const ids = rows.map((r: any) => r.requester_id);
+      const { data: profiles } = await supabase.from('profiles').select('*').in('id', ids);
+      const byId = new Map((profiles || []).map((p: any) => [p.id, p as Profile]));
+      return rows
+        .map((r: any) => {
+          const requester = byId.get(r.requester_id);
+          return requester ? { requester, created_at: r.created_at } : null;
+        })
+        .filter(Boolean) as FollowRequestEntry[];
+    },
+    staleTime: 15_000,
+  });
+}
+
+export function useRespondFollowRequest() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ requesterId, action }: { requesterId: string; action: 'accept' | 'decline' }) => {
+      const { data, error } = await supabase.rpc(
+        action === 'accept' ? 'accept_follow_request' : 'decline_follow_request',
+        { p_requester: requesterId }
+      );
+      if (error) throw error;
+      return { accepted: action === 'accept' && data === true };
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['follow-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['follow-state'] });
+      queryClient.invalidateQueries({ queryKey: ['follow-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['follow-list'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+    },
   });
 }
 
@@ -1053,7 +1117,15 @@ export function useToggleFollow() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ authorId, isFollowing }: { authorId: string; isFollowing: boolean }) => {
+    mutationFn: async ({
+      authorId,
+      isFollowing,
+      isRequested,
+    }: {
+      authorId: string;
+      isFollowing: boolean;
+      isRequested?: boolean;
+    }): Promise<'following' | 'requested' | 'unfollowed' | 'cancelled'> => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
       if (user.id === authorId) throw new Error('You cannot follow yourself');
@@ -1065,15 +1137,28 @@ export function useToggleFollow() {
           .eq('follower_id', user.id)
           .eq('following_id', authorId);
         if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from('follows')
-          .insert({ follower_id: user.id, following_id: authorId });
-        if (error) throw error;
+        return 'unfollowed';
       }
+      if (isRequested) {
+        // Cancel a pending request to a private account.
+        const { error } = await supabase
+          .from('follow_requests')
+          .delete()
+          .eq('requester_id', user.id)
+          .eq('target_id', authorId);
+        if (error) throw error;
+        return 'cancelled';
+      }
+      // request_follow follows public accounts immediately and files a
+      // pending request for private accounts.
+      const { data, error } = await supabase.rpc('request_follow', { p_target: authorId });
+      if (error) throw error;
+      return data === 'requested' ? 'requested' : 'following';
     },
     onSettled: (_r, _e, vars) => {
       queryClient.invalidateQueries({ queryKey: ['follow-state', vars.authorId] });
+      queryClient.invalidateQueries({ queryKey: ['follow-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
       queryClient.invalidateQueries({ queryKey: ['posts'] });
       queryClient.invalidateQueries({ queryKey: ['follow-counts'] });
       queryClient.invalidateQueries({ queryKey: ['follow-list'] });

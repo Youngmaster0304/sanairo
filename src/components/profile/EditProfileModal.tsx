@@ -23,6 +23,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ open, onClos
   const [displayName, setDisplayName] = useState(user?.display_name || '');
   const [bio, setBio] = useState(user?.bio || '');
   const [goal, setGoal] = useState(user?.productivity_goal || '');
+  const [isPrivate, setIsPrivate] = useState(!!user?.is_private);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState(user?.avatar_url || null);
@@ -59,6 +60,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ open, onClos
         display_name: displayName.trim() || user.username,
         bio: bio.trim(),
         productivity_goal: goal.trim(),
+        is_private: isPrivate,
       });
       showToast('Profile updated');
       onClose();
@@ -142,6 +144,25 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ open, onClos
             className={`w-full rounded-xl border-none px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-gray-400 ${field}`}
           />
         </label>
+
+        <div className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 ${isDarkMode ? 'bg-white/5' : 'bg-[#F5F5F5]'}`}>
+          <div className="min-w-0">
+            <p className={`text-sm font-semibold ${ink}`}>Private account</p>
+            <p className="text-[11px] text-[#9A9A9A]">Only accepted followers can see your posts and stories.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isPrivate}
+            aria-label="Private account"
+            onClick={() => setIsPrivate((v) => !v)}
+            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${isPrivate ? 'bg-[#0095F6]' : isDarkMode ? 'bg-white/15' : 'bg-gray-300'}`}
+          >
+            <span
+              className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${isPrivate ? 'translate-x-[22px]' : 'translate-x-0.5'}`}
+            />
+          </button>
+        </div>
 
         <div className="flex gap-2 pt-1">
           <button

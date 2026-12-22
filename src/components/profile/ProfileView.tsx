@@ -1,13 +1,14 @@
 import React, { useRef, useState } from 'react';
-import { PlusSquare, Menu, Grid, Bookmark, Film, Repeat2, Plus } from 'lucide-react';
+import { PlusSquare, Menu, Grid, Bookmark, Film, Repeat2, Plus, Lock } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useCreatorStats, useFeedPosts, useFollowCounts, useSavedPosts } from '../../hooks/useSupabase';
+import { useCreatorStats, useFeedPosts, useFollowCounts, useFollowRequests, useSavedPosts } from '../../hooks/useSupabase';
 import { uploadAvatar } from '../../lib/storage';
 import { useUIStore } from '../../stores/useUIStore';
 import { EditProfileModal } from './EditProfileModal';
 import { AccountSheet } from './AccountSheet';
 import { CreatorDashboard } from './CreatorDashboard';
 import { FollowListModal } from './FollowListModal';
+import { FollowRequestsModal } from './FollowRequestsModal';
 import { shareProfile } from '../../lib/share';
 import { videoPosterUrl } from '../../lib/feedMedia';
 
@@ -22,10 +23,12 @@ export const ProfileView: React.FC = () => {
   const { data: posts = [] } = useFeedPosts();
   const { data: savedPosts = [] } = useSavedPosts();
   const { data: followCounts } = useFollowCounts(user?.id);
+  const { data: followRequests = [] } = useFollowRequests();
   const { data: creatorStats } = useCreatorStats(user?.id);
   const [activeTab, setActiveTab] = useState<'posts' | 'reels' | 'reposts' | 'saved'>('posts');
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const [followListKind, setFollowListKind] = useState<'followers' | 'following' | null>(null);
+  const [requestsOpen, setRequestsOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -80,7 +83,10 @@ export const ProfileView: React.FC = () => {
       {/* Profile Header */}
       <div className={`flex items-center justify-between px-4 py-3 ${isDarkMode ? 'bg-[#0D0D0D]' : 'bg-white'}`}>
         <div className="flex items-center gap-3">
-          <h2 className={`text-xl font-bold tracking-tight ${ink}`}>{user.username}</h2>
+          <h2 className={`flex items-center gap-1.5 text-xl font-bold tracking-tight ${ink}`}>
+            {user.username}
+            {user.is_private && <Lock className="h-4 w-4" aria-label="Private account" />}
+          </h2>
         </div>
         <div className="flex items-center gap-5">
           <button
@@ -187,6 +193,23 @@ export const ProfileView: React.FC = () => {
         </button>
       </div>
 
+      {/* Pending follow requests (private accounts only) */}
+      {followRequests.length > 0 && (
+        <div className="px-4 pt-3">
+          <button
+            type="button"
+            onClick={() => setRequestsOpen(true)}
+            aria-label={`${followRequests.length} pending follow requests`}
+            className={`ripple-host flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left transition-opacity active:opacity-80 ${isDarkMode ? 'bg-[#0095F6]/15' : 'bg-[#0095F6]/10'}`}
+          >
+            <span className={`text-[15px] font-semibold ${ink}`}>Follow requests</span>
+            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#0095F6] px-1.5 text-xs font-bold text-white">
+              {followRequests.length}
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Creator dashboard entry */}
       <div className="px-4 pt-3">
         <button
@@ -261,6 +284,7 @@ export const ProfileView: React.FC = () => {
       <EditProfileModal open={editOpen} onClose={() => setEditOpen(false)} />
       <AccountSheet open={accountOpen} onClose={() => setAccountOpen(false)} />
       <CreatorDashboard open={dashboardOpen} onClose={() => setDashboardOpen(false)} onOpenAccount={() => setAccountOpen(true)} />
+      <FollowRequestsModal open={requestsOpen} onClose={() => setRequestsOpen(false)} />
       <FollowListModal
         userId={user.id}
         kind={followListKind ?? 'followers'}

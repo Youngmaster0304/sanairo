@@ -1,5 +1,5 @@
 import React, { useId, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Share2, Lock, ChevronDown, Star, VolumeX, EyeOff, UserPlus } from 'lucide-react';
+import { ArrowLeft, Share2, Lock, ChevronDown, Star, VolumeX, EyeOff, UserPlus, Clock3 } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import {
@@ -143,7 +143,10 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
                   )}
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className={`truncate text-base font-bold ${ink}`}>{profile.username}</p>
+                  <p className={`flex items-center gap-1 truncate text-base font-bold ${ink}`}>
+                    <span className="truncate">{profile.username}</span>
+                    {profile.is_private && <Lock className="h-4 w-4 shrink-0" aria-label="Private account" />}
+                  </p>
                   <p className={`truncate text-xs ${soft}`}>{profile.display_name || 'Sanairo Member'}</p>
                   <div className={`mt-1.5 flex gap-4 text-xs ${soft}`}>
                     <span>
@@ -175,18 +178,42 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
                   ) : (
                     <button
                       type="button"
+                      disabled={toggleFollow.isPending}
                       onClick={() =>
                         toggleFollow.mutate(
-                          { authorId: profile.id, isFollowing: false },
                           {
-                            onSuccess: () => showToast(`Following @${profile.username}`),
-                            onError: () => showToast('Could not follow. Try again.'),
+                            authorId: profile.id,
+                            isFollowing: false,
+                            isRequested: !!followState?.requested,
+                          },
+                          {
+                            onSuccess: (result) =>
+                              showToast(
+                                result === 'requested'
+                                  ? 'Follow request sent'
+                                  : result === 'cancelled'
+                                    ? 'Follow request cancelled'
+                                    : `Following @${profile.username}`
+                              ),
+                            onError: () => showToast('Could not update follow. Try again.'),
                           }
                         )
                       }
-                      className="ripple-host flex flex-1 items-center justify-center rounded-lg bg-[#0095F6] py-2 text-sm font-bold text-white"
+                      className={`ripple-host flex flex-1 items-center justify-center gap-1 rounded-lg py-2 text-sm font-bold disabled:opacity-60 ${
+                        followState?.requested
+                          ? isDarkMode
+                            ? 'bg-white/10 text-white'
+                            : 'bg-gray-100 text-black'
+                          : 'bg-[#0095F6] text-white'
+                      }`}
                     >
-                      Follow
+                      {followState?.requested ? (
+                        <>
+                          Requested <Clock3 className="h-3.5 w-3.5" />
+                        </>
+                      ) : (
+                        'Follow'
+                      )}
                     </button>
                   )}
                   <button
@@ -213,7 +240,11 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
               )}
 
               {posts.length === 0 ? (
-                <p className={`px-4 py-12 text-center text-sm ${soft}`}>No posts yet</p>
+                <p className={`px-4 py-12 text-center text-sm ${soft}`}>
+                  {profile.is_private && !followState?.isFollowing && !isMe
+                    ? 'This account is private. Follow to see their posts.'
+                    : 'No posts yet'}
+                </p>
               ) : (
                 <div className="grid grid-cols-3 gap-0.5">
                   {posts.map((post) => (
