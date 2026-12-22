@@ -3,7 +3,7 @@ import { Check, Flame, Heart, Users, X } from 'lucide-react';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { ListSkeleton } from '../ui/Skeletons';
 import { useUIStore } from '../../stores/useUIStore';
-import { useNotifications, useMarkNotificationRead, useRespondFollowRequest } from '../../hooks/useSupabase';
+import { useFollowRequests, useNotifications, useMarkNotificationRead, useRespondFollowRequest } from '../../hooks/useSupabase';
 import { timeAgo } from '../../lib/time';
 
 type Group = 'focus' | 'social' | 'community';
@@ -55,6 +55,8 @@ export const NotificationsModal: React.FC = () => {
   const { data: notifications = [], isLoading } = useNotifications();
   const markRead = useMarkNotificationRead();
   const respond = useRespondFollowRequest();
+  const { data: pendingRequests = [] } = useFollowRequests();
+  const pendingRequesters = new Set(pendingRequests.map((r) => r.requester.id));
 
   const visible = (notifications as NotificationRow[]).filter(
     (n) => n.type && GROUP_TYPES[activeGroup].includes(n.type)
@@ -126,7 +128,11 @@ export const NotificationsModal: React.FC = () => {
           {visible.map((n) => {
             const { title, body } = describe(n);
             const unread = !n.read;
-            const requesterId = n.type === 'follow_request' ? String(n.payload?.requester_id || '') : '';
+            // Show Accept/Decline only while the request is still pending; once
+            // accepted or declined the buttons disappear everywhere.
+            const rawRequesterId = String(n.payload?.requester_id || '');
+            const requesterId =
+              n.type === 'follow_request' && pendingRequesters.has(rawRequesterId) ? rawRequesterId : '';
             const handleRespond = (action: 'accept' | 'decline') => {
               if (!requesterId || respond.isPending) return;
               respond.mutate(
