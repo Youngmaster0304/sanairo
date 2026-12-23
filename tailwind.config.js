@@ -27,8 +27,8 @@ export default {
         }
       },
       fontFamily: {
-        display: ['Sora', 'sans-serif'],
-        title: ['Sora', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        title: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
         body: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
         sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
         serif: ['"Playfair Display"', 'serif'],

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { X } from 'lucide-react';
 import logoUrl from './assets/logo.png';
@@ -13,9 +13,6 @@ import { CommentModal } from './components/feed/CommentModal';
 import { Toast } from './components/ui/Toast';
 import { FeedSkeleton } from './components/ui/Skeletons';
 import { useTabScrollMemory } from './hooks/useTabScrollMemory';
-import { TimerRing } from './components/focus/TimerRing';
-import { WeeklyHabitChart } from './components/focus/WeeklyHabitChart';
-import { HabitNudgeModal } from './components/focus/HabitNudgeModal';
 import { ExploreView } from './components/explore/ExploreView';
 import { ReelsView } from './components/reels/ReelsView';
 import { PostComposerModal } from './components/create/PostComposerModal';
@@ -35,9 +32,8 @@ import { AuthScreens, ResetPasswordScreen } from './components/auth/AuthScreens'
 import { IntroSplash } from './components/intro/IntroSplash';
 
 import { useUIStore } from './stores/useUIStore';
-import { useTimerStore } from './stores/useTimerStore';
 import { useFeedStore } from './stores/useFeedStore';
-import { ArrowRight, Check, Compass, Plus, Sparkles, Timer, Users } from 'lucide-react';
+import { Check, Compass, Plus, Sparkles, Users } from 'lucide-react';
 import { useFeedPosts, useStories } from './hooks/useSupabase';
 import { StoryViewer } from './components/stories/StoryViewer';
 import { EmptyState } from './components/ui/EmptyState';
@@ -53,8 +49,8 @@ const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenCom
   const setSharedPostId = useUIStore((s) => s.setSharedPostId);
   const showToast = useUIStore((s) => s.showToast);
   const isDarkMode = useUIStore((s) => s.isDarkMode);
-  const setActiveTab = useUIStore((s) => s.setActiveTab);
   const setComposerOpen = useUIStore((s) => s.setComposerOpen);
+  const setActiveTab = useUIStore((s) => s.setActiveTab);
 
   const filteredPosts = activeTagFilter
     ? posts.filter((p) => p.content_tags?.includes(activeTagFilter))
@@ -99,10 +95,10 @@ const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenCom
               hints={[
                 { icon: <Users className="h-3.5 w-3.5" />, label: 'People you follow' },
                 { icon: <Sparkles className="h-3.5 w-3.5" />, label: 'Topics you pick' },
-                { icon: <Timer className="h-3.5 w-3.5" />, label: 'Focus tools' },
+                { icon: <Compass className="h-3.5 w-3.5" />, label: 'Communities' },
               ]}
               primaryAction={{
-                label: 'Explore communities',
+                label: 'Find people',
                 icon: <Compass className="h-4 w-4" />,
                 onClick: () => setActiveTab('discover'),
               }}
@@ -140,21 +136,30 @@ const FeedTab: React.FC<{ onOpenComments: (id: string) => void }> = ({ onOpenCom
             <p className={`font-display text-sm font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
               You're all caught up
             </p>
-            <p className={`max-w-[260px] text-xs leading-relaxed ${isDarkMode ? 'text-[#8D97AA]' : 'text-slate-500'}`}>
-              That's the end of your feed for now. Take a breath, or turn the next few minutes into focus time.
+            <p className={`max-w-[260px] text-xs leading-relaxed ${isDarkMode ? 'text-[#A8A8A8]' : 'text-slate-500'}`}>
+              That's the end of your feed for now. Find someone new to follow or share something of your own.
             </p>
-            <button
-              type="button"
-              onClick={() => setActiveTab('focus')}
-              className={`ripple-host mt-2 inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
-                isDarkMode
-                  ? 'border-white/10 bg-white/[0.04] text-white hover:bg-white/[0.08]'
-                  : 'border-black/[0.08] bg-white text-slate-800 hover:bg-slate-50'
-              }`}
-            >
-              Start a focus session
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('discover')}
+                className={`ripple-host inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
+                  isDarkMode
+                    ? 'border-white/10 bg-white/[0.04] text-white hover:bg-white/[0.08]'
+                    : 'border-black/[0.08] bg-white text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                Find people
+              </button>
+              <button
+                type="button"
+                onClick={() => setComposerOpen(true)}
+                className="ripple-host inline-flex items-center gap-1.5 rounded-full bg-[#0095F6] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0084DA]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                New post
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -313,51 +318,6 @@ export const App: React.FC = () => {
     }
   }, [initialized, isAuthenticated, isPasswordRecovery, user, setOnboardingOpen]);
 
-  // Passive-browse nudge: after 10 minutes of browsing without a running focus
-  // session, surface the habit nudge. The counter resets each time it fires, so
-  // a dismissed nudge can come back after another 10 minutes of browsing.
-  const browseSecondsRef = useRef(0);
-  const { triggerHabitNudge } = useTimerStore();
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    browseSecondsRef.current = 0;
-    const interval = setInterval(() => {
-      const timer = useTimerStore.getState();
-      // Don't accumulate while a focus session runs or a nudge is on screen
-      if (timer.status === 'running' || timer.showNudgeModal) return;
-      browseSecondsRef.current += 5;
-      if (browseSecondsRef.current >= 600) {
-        browseSecondsRef.current = 0;
-        triggerHabitNudge(
-          "You've reached your passive scroll target for this session. Take 3 deep breaths before returning."
-        );
-      }
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [isAuthenticated, triggerHabitNudge]);
-
-  // 30-minute attention guard: continuous time in reels or chats triggers the
-  // same mindful-pause nudge used by the feed, once per 30-minute block.
-  const attentionSecondsRef = useRef(0);
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    attentionSecondsRef.current = 0;
-    const interval = setInterval(() => {
-      const ui = useUIStore.getState();
-      const timer = useTimerStore.getState();
-      const inAttentionSurface = ui.activeTab === 'reels' || ui.isMessagesOpen;
-      if (!inAttentionSurface || timer.showNudgeModal) return;
-      attentionSecondsRef.current += 5;
-      if (attentionSecondsRef.current >= 1800) {
-        attentionSecondsRef.current = 0;
-        triggerHabitNudge(
-          "You've spent 30 minutes in reels and chats. Step away from the screen, stretch, and take three slow breaths."
-        );
-      }
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [isAuthenticated, triggerHabitNudge]);
-
   if (!initialized || !introElapsed) {
     // Session restore + brand intro (dolphin animation)
     return <IntroSplash />;
@@ -392,13 +352,7 @@ export const App: React.FC = () => {
     : `com.sanairo.app://${sharedTarget}`;
 
   return (
-    <div className={`relative isolate min-h-screen overflow-x-clip pb-28 font-body lg:pb-0 lg:pl-[76px] xl:pl-[76px] ${isDarkMode ? 'bg-[#080A0F] text-[#F5F5F5]' : 'bg-[#F5F7FB] text-slate-900'}`}>
-      {/* Ambient brand light behind every surface */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 -z-10 ${isDarkMode ? 'app-aurora' : 'app-aurora-light'}`}
-      />
-
+    <div className={`relative isolate min-h-screen overflow-x-clip pb-28 font-body lg:pb-0 lg:pl-[76px] xl:pl-[76px] ${isDarkMode ? 'bg-[#0A0A0B] text-[#F5F5F5]' : 'bg-[#FAFAFA] text-slate-900'}`}>
       {/* Wide screens get a persistent rail instead of the bottom bar */}
       <DesktopSidebar />
 
@@ -435,24 +389,7 @@ export const App: React.FC = () => {
         )}
 
         {/* ========================================================================= */}
-        {/* TAB 3: FOCUS SURFACE */}
-        {/* ========================================================================= */}
-        {activeTab === 'focus' && (
-          <div className="space-y-6 px-4 py-4">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#4DAFFF]">Deep work</p>
-              <h2 className={`mt-1 font-display text-[30px] font-bold leading-none ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Focus</h2>
-              <p className={`mt-2 text-[13px] ${isDarkMode ? 'text-[#8D97AA]' : 'text-slate-500'}`}>
-                One timer. One task. Everything else can wait.
-              </p>
-            </div>
-            <TimerRing />
-            <WeeklyHabitChart />
-          </div>
-        )}
-
-        {/* ========================================================================= */}
-        {/* TAB 4: PROFILE SURFACE */}
+        {/* TAB 3: PROFILE SURFACE */}
         {/* ========================================================================= */}
         {activeTab === 'profile' && <ProfileView />}
       </main>
@@ -491,7 +428,6 @@ export const App: React.FC = () => {
       <MessagesModal />
       <ContentWarningModal />
       <UnderReviewModal />
-      <HabitNudgeModal />
       <OnboardingModal />
       {sharedUsername && (
         <PublicProfileModal username={sharedUsername} onClose={() => setSharedUsername(null)} />

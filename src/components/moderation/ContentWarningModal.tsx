@@ -14,7 +14,7 @@ export const ContentWarningModal: React.FC = () => {
   const remaining = count === null ? null : Math.max(0, 3 - count);
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 px-6 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 px-6">
       <div className="w-full max-w-sm rounded-2xl bg-[#141414] p-6 text-center text-white shadow-2xl">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#FF3040]/15">
           <ShieldAlert className="h-8 w-8 text-[#FF3040]" />

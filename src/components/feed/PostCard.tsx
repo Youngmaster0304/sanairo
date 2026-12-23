@@ -54,7 +54,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
   const poster = isVideo && post.media_url ? videoPosterUrl(post.media_url) : null;
 
   const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-slate-900';
-  const soft = isDarkMode ? 'text-[#8D97AA]' : 'text-slate-500';
+  const soft = isDarkMode ? 'text-[#A8A8A8]' : 'text-slate-500';
   const faint = isDarkMode ? 'text-[#667085]' : 'text-slate-400';
 
   const handleLike = () => {
@@ -179,7 +179,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
       data-post-id={post.id}
       className={`group/card relative mb-3 scroll-mt-24 overflow-hidden transition-shadow duration-500 lg:mb-5 lg:rounded-[26px] lg:ring-1 lg:shadow-[0_34px_90px_-56px_rgba(0,0,0,0.95)] ${
         isDarkMode
-          ? 'bg-[#0B0E15]/90 lg:ring-white/[0.06]'
+          ? 'bg-[#0A0A0B] lg:ring-white/[0.06]'
           : 'bg-white shadow-[0_24px_70px_-52px_rgba(15,23,42,0.4)] lg:ring-black/[0.05]'
       } ${
         isHighlighted
@@ -212,10 +212,10 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
         >
           <div
             className={`relative shrink-0 rounded-full p-[2px] transition-transform duration-200 group-active/author:scale-95 ${
-              authorHasStory ? 'story-ring story-glow' : isDarkMode ? 'bg-white/[0.12]' : 'bg-slate-200'
+              authorHasStory ? 'story-ring' : isDarkMode ? 'bg-white/[0.12]' : 'bg-slate-200'
             }`}
           >
-            <div className={`rounded-full p-[2px] ${isDarkMode ? 'bg-[#0B0E15]' : 'bg-white'}`}>
+            <div className={`rounded-full p-[2px] ${isDarkMode ? 'bg-[#0A0A0B]' : 'bg-white'}`}>
               <div className={`h-[42px] w-[42px] overflow-hidden rounded-full ${isDarkMode ? 'bg-[#171C27]' : 'bg-slate-100'}`}>
                 {post.author.avatar_url ? (
                   <img src={post.author.avatar_url} alt={post.author.username} className="h-full w-full object-cover" />
@@ -265,7 +265,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
           style={!isCarousel && imgAspect ? { aspectRatio: String(imgAspect) } : undefined}
         >
           {mediaFailed ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#121826] to-[#0A0D14] px-6 text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#18181B] px-6 text-center">
               <span className="text-sm font-medium text-[#9A9A9A]">This media couldn’t be loaded</span>
               <a
                 href={mediaItems[0].url}
@@ -316,10 +316,10 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                   </div>
                 ))}
               </div>
-              <span className="pointer-events-none absolute right-3 top-3 rounded-full border border-white/10 bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+              <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
                 {carouselIndex + 1}/{mediaItems.length}
               </span>
-              <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1.5 backdrop-blur-sm">
+              <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1.5">
                 {mediaItems.map((_, i) => (
                   <span
                     key={i}
@@ -360,7 +360,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                   pointer logic (movement-tolerant, unlike click on phones) */}
               {!isPlaying && (
                 <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-black/45 shadow-[0_12px_36px_-10px_rgba(0,0,0,0.8)] backdrop-blur-md">
+                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/55">
                     <Play className="h-7 w-7 translate-x-[1px] fill-white text-white" />
                   </span>
                 </span>
@@ -370,7 +370,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
                 onClick={handleMuteToggle}
                 aria-label={isMuted ? 'Unmute video' : 'Mute video'}
                 aria-pressed={!isMuted}
-                className="ripple-host absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-2 text-[11px] font-semibold text-white backdrop-blur-md transition-transform active:scale-95"
+                className="ripple-host absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-2 text-[11px] font-semibold text-white transition-transform active:scale-95"
               >
                 {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                 {isMuted ? 'Sound off' : 'Sound on'}
@@ -480,7 +480,7 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
               <span
                 key={tag}
                 className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
-                  isDarkMode ? 'bg-[#0095F6]/10 text-[#6FBEFF]' : 'bg-[#0095F6]/8 text-[#0077D4]'
+                  isDarkMode ? 'bg-[#0095F6]/10 text-[#0095F6]' : 'bg-[#0095F6]/8 text-[#0077D4]'
                 }`}
               >
                 #{tag.replace(/^#/, '')}

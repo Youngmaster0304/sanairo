@@ -99,7 +99,7 @@ export const StoryRow: React.FC = () => {
                   aria-label={bucket.isMe ? 'Your story' : `${bucket.username}'s story`}
                   className={`block rounded-full p-[2.5px] transition-transform duration-200 active:scale-95 ${
                     hasStories
-                      ? 'story-ring story-glow'
+                      ? 'story-ring'
                       : isDarkMode
                         ? 'bg-white/[0.12]'
                         : 'bg-slate-200'
@@ -133,7 +133,7 @@ export const StoryRow: React.FC = () => {
                     type="button"
                     onClick={() => setComposerOpen(true)}
                     aria-label="Add to your story"
-                    className={`ripple-host absolute -bottom-0.5 -right-0.5 flex h-[24px] w-[24px] items-center justify-center rounded-full brand-gradient text-white shadow-[0_6px_16px_-4px_rgba(0,149,246,0.9)] ring-2 ${
+                    className={`ripple-host absolute -bottom-0.5 -right-0.5 flex h-[24px] w-[24px] items-center justify-center rounded-full bg-[#0095F6] text-white ring-2 ${
                       isDarkMode ? 'ring-[#0A0C13]' : 'ring-[#F5F7FB]'
                     }`}
                   >

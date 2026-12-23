@@ -39,8 +39,11 @@ interface AuthStore {
   signOut: () => Promise<void>;
   clearError: () => void;
 
-  /** Local profile edits — mirror DB writes (profiles table is the source of truth) */
-  updateProfile: (data: Partial<Profile>) => Promise<void>;
+  /**
+   * Persist profile edits (profiles table is the source of truth).
+   * Resolves with a user-safe error message, or null when the save succeeded.
+   */
+  updateProfile: (data: Partial<Profile>) => Promise<string | null>;
   /** Re-read the profile row (used after moderation changes warning/ban state) */
   refreshProfile: () => Promise<void>;
   /** Persist onboarding choices (interests + daily goal) to the profile */
@@ -57,6 +60,10 @@ function humanizeAuthError(err: AuthError): string {
   if (msg.includes('Password should be at least')) return 'Password must be at least 6 characters.';
   if (msg.includes('rate limit') || msg.includes('For security purposes'))
     return 'Too many attempts. Please wait a minute and try again.';
+  if (/profiles_username|username.*(taken|exists|unique)|duplicate key/i.test(msg))
+    return 'That username is already taken. Try another.';
+  if (/database error saving new user/i.test(msg))
+    return 'Could not create your account. That username may already be taken — try another.';
   if (msg.includes('username')) return 'That username is already taken. Try another.';
   if (msg.includes('Signups not allowed')) return 'Signups are currently disabled.';
   if (msg.includes('Auth session missing') || msg.includes('session missing') || msg.includes('expired'))
@@ -406,20 +413,36 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   updateProfile: async (data) => {
     const current = get().user;
-    if (!current) return;
+    if (!current) return 'You need to be signed in to do that.';
+    const payload: Partial<Profile> = { ...data };
+    if (typeof payload.username === 'string') {
+      payload.username = payload.username.trim().toLowerCase();
+    }
     // Optimistic update; revert on failure
-    set({ user: { ...current, ...data } });
+    set({ user: { ...current, ...payload } });
     const { error } = await supabase
       .from('profiles')
-      .update(data)
+      .update(payload)
       .eq('id', current.id);
     if (error) {
-      set({ user: current, error: 'Could not save profile changes.' });
-      return;
+      set({ user: current });
+      let message = 'Could not save profile changes.';
+      const code = (error as { code?: string }).code;
+      const text = `${error.message || ''} ${(error as { details?: string }).details || ''}`;
+      if (code === '23505' || /duplicate key|unique/i.test(text)) {
+        message = 'That username is already taken. Try another.';
+      } else if (code === '23514' || /profiles_username_format|check constraint/i.test(text)) {
+        message = 'Usernames are 3–24 characters using lowercase letters, numbers, dots and underscores.';
+      } else if (/row-level security|permission/i.test(text)) {
+        message = 'You can only change your own profile.';
+      }
+      set({ error: message });
+      return message;
     }
     // Refresh updated_at from server
     const fresh = await fetchProfile(current.id);
     if (fresh) set({ user: fresh });
+    return null;
   },
 
   refreshProfile: async () => {
@@ -430,7 +453,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   },
 
   completeOnboarding: async (interests, goal) => {
-    await get().updateProfile({ interests, productivity_goal: goal });
+    const failure = await get().updateProfile({ interests, productivity_goal: goal });
+    if (failure) throw new Error(failure);
   },
 }));
 

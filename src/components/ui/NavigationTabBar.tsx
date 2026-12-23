@@ -4,13 +4,16 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { TabType } from '../../types';
 
+/**
+ * Bottom navigation on phones: a flat, full-width bar with five destinations
+ * (Home, Explore, Create, Reels, Profile) and a solid #0095F6 accent.
+ */
 export const NavigationTabBar: React.FC = () => {
   const { activeTab, setActiveTab, setComposerOpen, isDarkMode } = useUIStore();
   const { user } = useAuthStore();
 
-  const inactiveClass = isDarkMode ? 'text-[#7C869A]' : 'text-slate-500';
-  const activeClass = isDarkMode ? 'text-[#4DAFFF]' : 'text-[#0077D4]';
-  const activeBg = isDarkMode ? 'bg-[#0095F6]/12' : 'bg-[#0095F6]/10';
+  const inactiveClass = isDarkMode ? 'text-[#8E8E8E]' : 'text-[#737373]';
+  const activeClass = isDarkMode ? 'text-[#F5F5F5]' : 'text-[#111111]';
 
   const handleTabClick = (tab: TabType) => {
     // Story viewers and sheets cover the bar visually; a tap that reaches a
@@ -48,63 +51,52 @@ export const NavigationTabBar: React.FC = () => {
         onClick={() => handleTabClick(tab)}
         aria-label={label}
         aria-current={isActive ? 'page' : undefined}
-        className={`tab-press ripple-host relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[18px] px-1 py-2 ${
-          isActive ? `${activeClass} ${activeBg}` : inactiveClass
-        }`}
+        className={`tab-press ripple-host relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1.5 ${isActive ? activeClass : inactiveClass}`}
       >
         {icon}
-        <span className={`text-[10px] font-semibold leading-none ${isActive ? activeClass : inactiveClass}`}>
-          {label}
-        </span>
-        <span
-          className={`absolute bottom-1 h-1 w-1 rounded-full bg-current transition-opacity duration-200 ${
-            isActive ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
+        <span className="text-[10px] font-medium leading-none">{label}</span>
       </button>
     );
   };
 
+  const iconStroke = (active: boolean) => (active ? 'stroke-[2.2px]' : 'stroke-[1.7px]');
+
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.7rem,env(safe-area-inset-bottom))] pt-1 safe-bottom lg:hidden"
+      className={`fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] safe-bottom lg:hidden ${
+        isDarkMode ? 'border-white/[0.1] bg-[#0A0A0B]' : 'border-black/[0.1] bg-white'
+      }`}
     >
-      <div
-        className={`mx-auto flex max-w-[420px] items-center justify-between gap-0.5 rounded-[26px] border p-1.5 shadow-[0_20px_55px_-14px_rgba(0,0,0,0.85)] backdrop-blur-2xl ${
-          isDarkMode
-            ? 'border-white/[0.09] bg-[#0D1017]/90'
-            : 'border-black/[0.07] bg-white/90'
-        }`}
-      >
+      <div className="mx-auto flex max-w-[640px] items-center justify-around px-1 pt-1.5">
         {tabButton(
           'feed',
-          'Feed',
-          <Home className={`h-[23px] w-[23px] ${activeTab === 'feed' ? 'stroke-[2.4px]' : 'stroke-[1.7px]'}`} />,
+          'Home',
+          <Home className={`h-[24px] w-[24px] ${iconStroke(activeTab === 'feed')}`} />,
         )}
 
         {tabButton(
           'discover',
           'Explore',
-          <Search className={`h-[23px] w-[23px] ${activeTab === 'discover' ? 'stroke-[2.4px]' : 'stroke-[1.7px]'}`} />,
+          <Search className={`h-[24px] w-[24px] ${iconStroke(activeTab === 'discover')}`} />,
         )}
 
         <button
           type="button"
           onClick={() => handleTabClick('create')}
           aria-label="Create Post"
-          className="tab-press ripple-host flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5"
+          className="tab-press ripple-host flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1.5"
         >
-          <span className="brand-gradient flex h-9 w-9 items-center justify-center rounded-[14px] text-white shadow-[0_10px_24px_-8px_rgba(0,149,246,0.95)] ring-1 ring-white/20 transition-transform active:scale-90">
-            <Plus className="h-[21px] w-[21px] stroke-[2.6px]" />
+          <span className="flex h-[24px] w-[24px] items-center justify-center rounded-lg bg-[#0095F6] text-white">
+            <Plus className="h-[18px] w-[18px] stroke-[2.6px]" />
           </span>
-          <span className={`text-[10px] font-semibold leading-none ${inactiveClass}`}>Create</span>
+          <span className={`text-[10px] font-medium leading-none ${inactiveClass}`}>Create</span>
         </button>
 
         {tabButton(
           'reels',
           'Reels',
-          <Film className={`h-[23px] w-[23px] ${activeTab === 'reels' ? 'stroke-[2.4px]' : 'stroke-[1.7px]'}`} />,
+          <Film className={`h-[24px] w-[24px] ${iconStroke(activeTab === 'reels')}`} />,
         )}
 
         <button
@@ -112,13 +104,17 @@ export const NavigationTabBar: React.FC = () => {
           onClick={() => handleTabClick('profile')}
           aria-label="Profile"
           aria-current={activeTab === 'profile' ? 'page' : undefined}
-          className={`tab-press ripple-host relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[18px] px-1 py-2 ${
-            activeTab === 'profile' ? `${activeClass} ${activeBg}` : inactiveClass
+          className={`tab-press ripple-host relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1.5 ${
+            activeTab === 'profile' ? activeClass : inactiveClass
           }`}
         >
-          <div
-            className={`h-[26px] w-[26px] overflow-hidden rounded-full border-2 ${
-              activeTab === 'profile' ? 'border-[#0095F6] shadow-[0_0_14px_rgba(0,149,246,0.5)]' : 'border-white/20'
+          <span
+            className={`h-[25px] w-[25px] overflow-hidden rounded-full ${
+              activeTab === 'profile'
+                ? 'ring-2 ring-[#0095F6]'
+                : isDarkMode
+                  ? 'ring-1 ring-white/25'
+                  : 'ring-1 ring-black/15'
             }`}
           >
             {user?.avatar_url ? (
@@ -126,23 +122,16 @@ export const NavigationTabBar: React.FC = () => {
             ) : (
               // Initial instead of a stock photo: a stranger's face in your own
               // tab bar reads as a bug.
-              <div
-                className={`flex h-full w-full items-center justify-center text-[12px] font-bold ${
-                  isDarkMode ? 'bg-[#1A2130] text-[#EAF2FF]' : 'bg-slate-200 text-slate-800'
+              <span
+                className={`flex h-full w-full items-center justify-center text-[11px] font-bold ${
+                  isDarkMode ? 'bg-[#262626] text-[#F5F5F5]' : 'bg-slate-200 text-slate-700'
                 }`}
               >
                 {(user?.username || 'S').slice(0, 1).toUpperCase()}
-              </div>
+              </span>
             )}
-          </div>
-          <span className={`text-[10px] font-semibold leading-none ${activeTab === 'profile' ? activeClass : inactiveClass}`}>
-            Profile
           </span>
-          <span
-            className={`absolute bottom-1 h-1 w-1 rounded-full bg-current transition-opacity duration-200 ${
-              activeTab === 'profile' ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
+          <span className="text-[10px] font-medium leading-none">Profile</span>
         </button>
       </div>
     </nav>

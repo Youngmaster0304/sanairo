@@ -1157,6 +1157,7 @@ export function useToggleFollow() {
     },
     onSettled: (_r, _e, vars) => {
       queryClient.invalidateQueries({ queryKey: ['follow-state', vars.authorId] });
+      queryClient.invalidateQueries({ queryKey: ['profile-search'] });
       queryClient.invalidateQueries({ queryKey: ['follow-requests'] });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
       queryClient.invalidateQueries({ queryKey: ['posts'] });
@@ -1803,124 +1804,6 @@ export function useMarkNotificationRead() {
 }
 
 // ============================================================================
-// Focus Sessions Query
-// ============================================================================
-
-export function useFocusSessions() {
-  return useQuery({
-    queryKey: ['focus_sessions'],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return [];
-
-      const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-
-      const { data, error } = await supabase
-        .from('focus_sessions')
-        .select('*')
-        .eq('user_id', user.id)
-        .gte('started_at', weekAgo)
-        .order('started_at', { ascending: false });
-
-      if (error || !data) return [];
-      return data;
-    },
-    staleTime: 30_000,
-  });
-}
-
-/** Persist a completed focus session and refresh stats */
-export function useSaveFocusSession() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({
-      sessionType,
-      startedAt,
-      durationSeconds,
-    }: {
-      sessionType: 'pomodoro' | 'deep_work' | 'app_limit';
-      startedAt: string;
-      durationSeconds: number;
-    }) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      const { error } = await supabase.from('focus_sessions').insert({
-        user_id: user.id,
-        started_at: startedAt,
-        ended_at: new Date().toISOString(),
-        duration_seconds: durationSeconds,
-        session_type: sessionType,
-        completed: true,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['focus_sessions'] });
-    },
-  });
-}
-
-export interface FocusStats {
-  minutesToday: number;
-  sessionsToday: number;
-  streakDays: number;
-}
-
-/**
- * Real focus stats derived from focus_sessions (last 90 days):
- * minutes/sessions today + consecutive-day streak ending today or yesterday.
- */
-export function useFocusStats() {
-  return useQuery({
-    queryKey: ['focus_stats'],
-    queryFn: async (): Promise<FocusStats> => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return { minutesToday: 0, sessionsToday: 0, streakDays: 0 };
-
-      const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
-      const { data } = await supabase
-        .from('focus_sessions')
-        .select('started_at, duration_seconds, completed')
-        .eq('user_id', user.id)
-        .gte('started_at', since)
-        .eq('completed', true);
-
-      const rows = data || [];
-      const startOfToday = new Date();
-      startOfToday.setHours(0, 0, 0, 0);
-
-      let minutesToday = 0;
-      let sessionsToday = 0;
-      const dayKeys = new Set<string>();
-
-      for (const r of rows) {
-        const d = new Date(r.started_at);
-        const dayKey = d.toDateString();
-        dayKeys.add(dayKey);
-        if (d >= startOfToday) {
-          sessionsToday += 1;
-          minutesToday += Math.round((r.duration_seconds || 0) / 60);
-        }
-      }
-
-      // Streak: walk back from today (or yesterday if today has no session yet)
-      let streakDays = 0;
-      const cursor = new Date(startOfToday);
-      if (!dayKeys.has(cursor.toDateString())) cursor.setDate(cursor.getDate() - 1);
-      while (dayKeys.has(cursor.toDateString())) {
-        streakDays += 1;
-        cursor.setDate(cursor.getDate() - 1);
-      }
-
-      return { minutesToday, sessionsToday, streakDays };
-    },
-    staleTime: 30_000,
-  });
-}
-
-// ============================================================================
 // Events RSVP
 // ============================================================================
 
@@ -2071,59 +1954,74 @@ export function useGrowthCircles() {
   });
 }
 
+
 // ============================================================================
-// Habit Nudges — recorded via the `habit-engine` Edge Function
-// (habit_interventions is service-role write by design; no client INSERT policy)
+// Usernames + People search (Explore)
 // ============================================================================
 
-type NudgeTrigger = 'scroll_time_exceeded' | 'late_night_usage' | 'break_reminder';
-type NudgeResponse = 'nudged' | 'dismissed' | 'session_ended';
-
-async function callHabitEngine<T>(body: Record<string, unknown>): Promise<T | null> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return null;
-
-  const res = await fetch(`${supabaseUrl}/functions/v1/habit-engine`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${session.access_token}`,
-      apikey: supabaseAnonKey,
-    },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) return null;
-  return res.json();
+/** True when no other profile owns this handle (case-insensitive). */
+export async function isUsernameAvailable(username: string, exceptUserId?: string): Promise<boolean> {
+  let query = supabase
+    .from('profiles')
+    .select('id')
+    .ilike('username', username.trim().toLowerCase())
+    .limit(2);
+  if (exceptUserId) query = query.neq('id', exceptUserId);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data || []).length === 0;
 }
 
-/** Report a nudge the UI just displayed; returns its intervention id. */
-export function useRecordNudge() {
-  return useMutation({
-    mutationFn: async (triggerType: NudgeTrigger) => {
-      const data = await callHabitEngine<{ intervention_id: string | null }>({
-        action: 'record_nudge',
-        trigger_type: triggerType,
-      });
-      return data?.intervention_id ?? null;
-    },
-  });
+export interface PeopleSearchResult {
+  profile: Profile;
+  isFollowing: boolean;
+  isRequested: boolean;
 }
 
-/** Report how the user answered a nudge (dismissed vs. started focusing). */
-export function useRespondNudge() {
-  return useMutation({
-    mutationFn: async ({
-      interventionId,
-      response,
-    }: {
-      interventionId: string;
-      response: NudgeResponse;
-    }) => {
-      await callHabitEngine({
-        action: 'respond_nudge',
-        intervention_id: interventionId,
-        response,
-      });
+/**
+ * Find people on Sanairo by @username, display name or bio. Internal system
+ * accounts are never listed; the viewer is excluded so every row can be
+ * followed.
+ */
+export function useProfileSearch(search: string) {
+  const userId = useAuthStore((s) => s.user?.id);
+  const cleaned = search
+    .trim()
+    .replace(/^@+/, '')
+    .replace(/[%,()\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return useQuery({
+    queryKey: ['profile-search', userId, cleaned.toLowerCase()],
+    enabled: !!userId,
+    queryFn: async (): Promise<PeopleSearchResult[]> => {
+      let query = supabase
+        .from('profiles')
+        .select('*')
+        .eq('is_internal', false)
+        .neq('id', userId!)
+        .order('username', { ascending: true })
+        .limit(50);
+      if (cleaned) {
+        query = query.or(
+          `username.ilike.%${cleaned}%,display_name.ilike.%${cleaned}%,bio.ilike.%${cleaned}%`,
+        );
+      }
+      const [{ data: profiles, error }, { data: follows }, { data: requests }] = await Promise.all([
+        query,
+        supabase.from('follows').select('following_id').eq('follower_id', userId!),
+        supabase.from('follow_requests').select('target_id').eq('requester_id', userId!),
+      ]);
+      if (error) throw error;
+      const following = new Set((follows || []).map((f) => f.following_id as string));
+      const requested = new Set((requests || []).map((r) => r.target_id as string));
+      return ((profiles || []) as Profile[]).map((profile) => ({
+        profile,
+        isFollowing: following.has(profile.id),
+        isRequested: requested.has(profile.id),
+      }));
     },
+    staleTime: 15_000,
   });
 }

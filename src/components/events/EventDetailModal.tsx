@@ -70,14 +70,14 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, onClo
           {event.cover_url ? (
             <img src={event.cover_url} alt="" className="h-44 w-full object-cover" />
           ) : (
-            <div className="h-24 w-full bg-gradient-to-br from-[#0095F6]/70 via-[#FF2E88]/50 to-[#7A5CFF]/60" />
+            <div className="h-24 w-full bg-[#262626]" />
           )}
           <div className="absolute right-3 top-3 flex gap-2">
             <button
               type="button"
               onClick={onClose}
               aria-label="Close event"
-              className="rounded-full bg-black/55 p-2 text-white backdrop-blur"
+              className="rounded-full bg-black/60 p-2 text-white"
             >
               <X className="h-4 w-4" />
             </button>

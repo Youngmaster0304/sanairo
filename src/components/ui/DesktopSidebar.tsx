@@ -4,7 +4,6 @@ import {
   Search,
   PlusSquare,
   Film,
-  Timer,
   LogOut,
   Sun,
   Moon,
@@ -74,10 +73,10 @@ export const DesktopSidebar: React.FC = () => {
 
   return (
     <aside
-      className={`group fixed left-0 top-0 z-40 hidden h-screen w-[76px] flex-col border-r px-2 py-5 backdrop-blur-xl transition-[width] duration-200 hover:w-[248px] lg:flex ${
+      className={`group fixed left-0 top-0 z-40 hidden h-screen w-[76px] flex-col border-r px-2 py-5 transition-[width] duration-200 hover:w-[248px] lg:flex ${
         isDarkMode
-          ? 'border-white/[0.06] bg-[#090B10]/90'
-          : 'border-black/[0.06] bg-white/90'
+          ? 'border-white/[0.08] bg-[#0A0A0B]'
+          : 'border-black/[0.07] bg-white'
       }`}
     >
       <button
@@ -103,7 +102,6 @@ export const DesktopSidebar: React.FC = () => {
         {item('Search', Search, () => go('discover'), { active: activeTab === 'discover' })}
         {item('Notifications', Heart, () => setNotificationsOpen(true))}
         {item('Create', PlusSquare, () => setComposerOpen(true))}
-        {item('Focus', Timer, () => go('focus'), { active: activeTab === 'focus' })}
         {item('Profile', User, () => go('profile'), { active: activeTab === 'profile' })}
       </nav>
 
@@ -135,7 +133,7 @@ export const DesktopSidebar: React.FC = () => {
           </div>
           <div className="min-w-0 flex-1">
             <p className={`hidden truncate text-xs font-semibold group-hover:block ${ink}`}>{user?.username || 'Sanairo'}</p>
-            <p className="hidden truncate text-[10px] text-[#8D97AA] group-hover:block">{user?.display_name || 'Member'}</p>
+            <p className="hidden truncate text-[10px] text-[#A8A8A8] group-hover:block">{user?.display_name || 'Member'}</p>
           </div>
           <button
             type="button"
@@ -143,7 +141,7 @@ export const DesktopSidebar: React.FC = () => {
             aria-label="Log out"
             title="Log out"
             className={`hidden shrink-0 rounded-lg p-1.5 group-hover:block ${
-              isDarkMode ? 'text-[#8D97AA] hover:bg-white/10 hover:text-white' : 'text-slate-500 hover:bg-slate-200'
+              isDarkMode ? 'text-[#A8A8A8] hover:bg-white/10 hover:text-white' : 'text-slate-500 hover:bg-slate-200'
             }`}
           >
             <LogOut className="h-4 w-4" />

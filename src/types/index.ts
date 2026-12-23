@@ -1,7 +1,7 @@
 ﻿export * from '../../lib/types';
 import { Post, Profile, Course, Community, Event, EventTicket, Notification } from '../../lib/types';
 
-export type TabType = 'feed' | 'discover' | 'create' | 'focus' | 'reels' | 'profile';
+export type TabType = 'feed' | 'discover' | 'create' | 'reels' | 'profile';
 
 export interface GrowthCircleFriend {
   id: string;

@@ -23,9 +23,8 @@ interface EmptyStateProps {
 }
 
 /**
- * Shared, branded empty state. Empty screens are the first thing a new user
- * sees, so they explain the value and offer one clear next step instead of a
- * dead line of grey text.
+ * Shared empty state: one plain card that explains the screen and offers one
+ * clear next step. Flat surface, hairline border, solid blue action.
  */
 export const EmptyState: React.FC<EmptyStateProps> = ({
   icon,
@@ -43,53 +42,40 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 
   return (
     <div
-      className={`card-sheen relative isolate overflow-hidden rounded-[28px] border text-center ${
+      className={`relative overflow-hidden rounded-2xl border text-center ${
         compact ? 'px-4 py-8' : 'px-5 py-9'
       } ${
         isDarkMode
-          ? 'border-white/[0.08] bg-[#0E1118]/80 shadow-[0_30px_80px_-50px_rgba(0,0,0,0.9)]'
-          : 'border-black/[0.06] bg-white shadow-[0_24px_60px_-40px_rgba(15,23,42,0.35)]'
+          ? 'border-white/[0.08] bg-[#121214]'
+          : 'border-black/[0.08] bg-white'
       } ${className}`}
     >
-      {/* Ambient blue halo */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-56 w-72 -translate-x-1/2 rounded-full bg-[#0095F6]/20 blur-[70px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -right-10 -z-10 h-48 w-48 rounded-full bg-[#7C5CFF]/15 blur-[70px]"
-      />
-
       {art ? (
         <div className="mb-4 flex justify-center">{art}</div>
       ) : icon ? (
-        <div className="relative mx-auto mb-4 flex h-16 w-16 items-center justify-center">
-          <span className="absolute inset-0 rounded-[22px] bg-[#0095F6]/25 blur-xl" aria-hidden="true" />
-          <span className="brand-gradient relative flex h-16 w-16 items-center justify-center rounded-[22px] text-white shadow-[0_16px_36px_-14px_rgba(0,149,246,0.9)] ring-1 ring-white/20">
-            {icon}
-          </span>
+        <div className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0095F6] text-white ${compact ? 'h-12 w-12' : ''}`}>
+          {icon}
         </div>
       ) : null}
 
       {eyebrow && (
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.24em] text-[#4DAFFF]">
+        <p className={`mb-1.5 text-[11px] font-semibold uppercase tracking-wider ${isDarkMode ? 'text-[#A8A8A8]' : 'text-slate-500'}`}>
           {eyebrow}
         </p>
       )}
 
       <h3
-        className={`font-display font-bold leading-tight ${
-          compact ? 'text-lg' : 'text-[22px]'
-        } ${isDarkMode ? 'text-white' : 'text-slate-900'}`}
+        className={`font-bold leading-tight ${compact ? 'text-[17px]' : 'text-[20px]'} ${
+          isDarkMode ? 'text-[#F5F5F5]' : 'text-[#111111]'
+        }`}
       >
         {title}
       </h3>
 
       {description && (
         <p
-          className={`mx-auto mt-2 max-w-[300px] text-[13px] leading-relaxed ${
-            isDarkMode ? 'text-[#98A2B3]' : 'text-slate-500'
+          className={`mx-auto mt-2 max-w-[320px] text-[13px] leading-relaxed ${
+            isDarkMode ? 'text-[#A8A8A8]' : 'text-slate-500'
           }`}
         >
           {description}
@@ -101,13 +87,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           {hints.map((hint) => (
             <span
               key={hint.label}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
-                isDarkMode
-                  ? 'border-white/[0.07] bg-white/[0.04] text-[#C7D2E3]'
-                  : 'border-black/[0.05] bg-slate-50 text-slate-600'
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium ${
+                isDarkMode ? 'bg-white/[0.06] text-[#D4D4D4]' : 'bg-[#F5F5F5] text-slate-600'
               }`}
             >
-              {hint.icon && <span className="text-[#4DAFFF]">{hint.icon}</span>}
+              {hint.icon}
               {hint.label}
             </span>
           ))}
@@ -120,7 +104,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <button
               type="button"
               onClick={primaryAction.onClick}
-              className="ripple-host inline-flex items-center justify-center gap-2 rounded-full brand-gradient px-5 py-2.5 text-sm font-bold text-white shadow-[0_14px_34px_-14px_rgba(0,149,246,0.9)] transition-transform active:scale-[0.97]"
+              className="ripple-host inline-flex items-center justify-center gap-2 rounded-lg bg-[#0095F6] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0084DA] active:scale-[0.98]"
             >
               {primaryAction.icon}
               {primaryAction.label}
@@ -130,10 +114,10 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <button
               type="button"
               onClick={secondaryAction.onClick}
-              className={`ripple-host inline-flex items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-colors active:scale-[0.97] ${
+              className={`ripple-host inline-flex items-center justify-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] ${
                 isDarkMode
-                  ? 'border-white/10 bg-white/[0.04] text-white hover:bg-white/[0.08]'
-                  : 'border-black/[0.08] bg-white text-slate-800 hover:bg-slate-50'
+                  ? 'border-white/15 bg-transparent text-[#F5F5F5] hover:bg-white/[0.06]'
+                  : 'border-black/15 bg-white text-[#111111] hover:bg-slate-50'
               }`}
             >
               {secondaryAction.icon}

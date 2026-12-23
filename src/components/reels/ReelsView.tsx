@@ -55,7 +55,7 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
   if (isLoading && reels.length === 0) {
     return (
       <div
-        className="flex h-[calc(100vh-4rem)] flex-col items-center justify-center gap-3 bg-[radial-gradient(60%_45%_at_50%_35%,rgba(0,149,246,0.18),transparent_70%),#06080D]"
+        className="flex h-[calc(100vh-4rem)] flex-col items-center justify-center gap-3 bg-[#0A0A0B]"
         aria-busy="true"
         aria-label="Loading reels"
       >
@@ -67,18 +67,13 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
 
   if (reels.length === 0) {
     return (
-      <div className="relative isolate flex h-[calc(100vh-4rem)] flex-col items-center justify-center gap-3 overflow-hidden bg-[radial-gradient(70%_50%_at_50%_25%,rgba(0,149,246,0.22),transparent_70%),#06080D] px-8 text-center">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-[#7C5CFF]/20 blur-[80px]"
-        />
+      <div className="relative isolate flex h-[calc(100vh-4rem)] flex-col items-center justify-center gap-3 overflow-hidden bg-[#0A0A0B] px-8 text-center">
         <div className="relative mb-2 flex h-20 w-20 items-center justify-center">
-          <span className="absolute inset-0 rounded-[26px] bg-[#0095F6]/40 blur-xl" aria-hidden="true" />
-          <span className="brand-gradient relative flex h-20 w-20 items-center justify-center rounded-[26px] text-white shadow-[0_20px_44px_-16px_rgba(0,149,246,0.95)] ring-1 ring-white/25">
+          <span className="relative flex h-20 w-20 items-center justify-center rounded-2xl bg-[#0095F6] text-white">
             <Film className="h-9 w-9" />
           </span>
         </div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#6FBEFF]">Reels</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#0095F6]">Reels</p>
         <h2 className="font-display text-[22px] font-bold leading-tight text-white">Bring your ideas to life</h2>
         <p className="max-w-[280px] text-[13px] leading-relaxed text-white/60">
           Share a short video — a quick tip, a process, or something you just learned. It will show up here.
@@ -87,7 +82,7 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
           <button
             type="button"
             onClick={() => setComposerOpen(true)}
-            className="ripple-host inline-flex items-center gap-2 rounded-full brand-gradient px-5 py-2.5 text-sm font-bold text-white shadow-[0_16px_34px_-14px_rgba(0,149,246,0.95)] ring-1 ring-white/20 transition-transform active:scale-[0.97]"
+            className="ripple-host inline-flex items-center gap-2 rounded-lg bg-[#0095F6] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0084DA] active:scale-[0.97]"
           >
             <Plus className="h-4 w-4 stroke-[2.6]" />
             Create a reel
@@ -205,8 +200,8 @@ const ReelItem: React.FC<{
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/70 to-transparent" />
 
       {/* Top chrome */}
-      <div className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white/95 backdrop-blur-md">
-        <Film className="h-3.5 w-3.5 text-[#6FBEFF]" />
+      <div className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white/95">
+        <Film className="h-3.5 w-3.5 text-[#0095F6]" />
         Reels
       </div>
 
@@ -217,13 +212,13 @@ const ReelItem: React.FC<{
             onClick={onToggleMute}
             aria-label={muted ? 'Unmute reel' : 'Mute reel'}
             aria-pressed={!muted}
-            className="ripple-host absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md transition-transform active:scale-90"
+            className="ripple-host absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition-transform active:scale-90"
           >
             {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
           </button>
           {muted && (
             <div className="pointer-events-none absolute inset-x-0 bottom-[36%] flex justify-center">
-              <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3.5 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md">
+              <span className="flex items-center gap-1.5 rounded-full bg-black/55 px-3.5 py-2 text-xs font-semibold text-white">
                 <VolumeX className="h-4 w-4" />
                 Tap for sound
               </span>
@@ -241,7 +236,7 @@ const ReelItem: React.FC<{
             </div>
           </div>
           <span className="text-[13.5px] font-bold tracking-[-0.01em]">{post.author.username}</span>
-          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/70 backdrop-blur-sm">
+          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/70">
             {timeAgo(post.created_at)}
           </span>
         </div>
@@ -280,7 +275,7 @@ const ReelItem: React.FC<{
             {post.content_tags.slice(0, 3).map((tag) => (
               <span
                 key={tag}
-                className="rounded-full border border-white/10 bg-white/15 px-2 py-0.5 text-[10px] font-semibold backdrop-blur-md"
+                className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold"
               >
                 #{tag.replace(/^#/, '')}
               </span>
@@ -297,7 +292,7 @@ const ReelItem: React.FC<{
           aria-label="Like reel"
           className="flex flex-col items-center gap-1"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 shadow-[0_10px_26px_-10px_rgba(0,0,0,0.9)] backdrop-blur-md transition-transform active:scale-90">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 transition-transform active:scale-90">
             <Heart
               className={`h-[23px] w-[23px] transition-transform ${
                 post.is_liked_by_user ? 'scale-110 fill-[#FF2E88] stroke-[#FF2E88]' : 'fill-transparent stroke-[1.9]'
@@ -313,7 +308,7 @@ const ReelItem: React.FC<{
           aria-label="Comment on reel"
           className="flex flex-col items-center gap-1"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 shadow-[0_10px_26px_-10px_rgba(0,0,0,0.9)] backdrop-blur-md transition-transform active:scale-90">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 transition-transform active:scale-90">
             <MessageCircle className="h-[22px] w-[22px] stroke-[1.9]" />
           </span>
           <span className="text-[11px] font-bold [text-shadow:0_1px_4px_rgba(0,0,0,0.7)]">{post.comment_count || 0}</span>
@@ -329,7 +324,7 @@ const ReelItem: React.FC<{
           aria-label="Share reel"
           className="flex flex-col items-center gap-1"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 shadow-[0_10px_26px_-10px_rgba(0,0,0,0.9)] backdrop-blur-md transition-transform active:scale-90">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 transition-transform active:scale-90">
             <Share2 className="h-[20px] w-[20px] stroke-[1.9]" />
           </span>
           <span className="text-[10.5px] font-semibold [text-shadow:0_1px_4px_rgba(0,0,0,0.7)]">Share</span>
@@ -345,7 +340,7 @@ const ReelItem: React.FC<{
           aria-pressed={!!post.is_saved_by_user}
           className="flex flex-col items-center gap-1"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 shadow-[0_10px_26px_-10px_rgba(0,0,0,0.9)] backdrop-blur-md transition-transform active:scale-90">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 transition-transform active:scale-90">
             <Bookmark
               className={`h-[21px] w-[21px] stroke-[1.9] ${
                 post.is_saved_by_user ? 'fill-[#0095F6] stroke-[#0095F6]' : ''
@@ -361,7 +356,7 @@ const ReelItem: React.FC<{
           aria-label="More reel options"
           className="flex flex-col items-center gap-1"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 shadow-[0_10px_26px_-10px_rgba(0,0,0,0.9)] backdrop-blur-md transition-transform active:scale-90">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 transition-transform active:scale-90">
             <MoreHorizontal className="h-[21px] w-[21px]" />
           </span>
           <span className="text-[10.5px] font-semibold [text-shadow:0_1px_4px_rgba(0,0,0,0.7)]">More</span>

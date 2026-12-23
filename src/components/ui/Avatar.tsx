@@ -10,6 +10,7 @@ interface AvatarProps {
   onClick?: () => void;
 }
 
+/** Round profile photo with a plain hairline, or a solid blue ring for stories. */
 export const Avatar: React.FC<AvatarProps> = ({
   src,
   alt = 'Avatar',
@@ -31,43 +32,35 @@ export const Avatar: React.FC<AvatarProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`relative inline-block cursor-pointer group ${
-        onClick ? 'active:scale-95 transition-transform' : ''
-      }`}
+      className={`relative inline-block shrink-0 ${onClick ? 'cursor-pointer transition-transform active:scale-95' : ''}`}
     >
-      {/* Optional Gold Streak Ring / Gradient Ring */}
       {hasStreakRing && (
         <div
-          className={`absolute -inset-1 rounded-full bg-gradient-to-tr ${
-            hasUnseen ? 'from-[#0095F6] via-[#FF2E88] to-[#0095F6] animate-pulse' : 'from-[#0095F6] to-[#0095F6]/40'
-          } p-[2px]`}
+          className={`absolute -inset-[3px] rounded-full ${
+            hasUnseen ? 'bg-[#0095F6]' : 'bg-[#0095F6]/45'
+          }`}
         />
       )}
 
       <div
-        className={`${sizes[size]} relative rounded-full overflow-hidden bg-[#1A1A1A] border border-white/10 flex items-center justify-center font-semibold text-[#0095F6]`}
+        className={`${sizes[size]} relative flex items-center justify-center overflow-hidden rounded-full border border-black/[0.08] bg-[#DBDBDB] font-semibold text-[#555555]`}
       >
         {src ? (
           <img
             src={src}
             alt={alt}
-            className="w-full h-full object-cover"
+            className="h-full w-full object-cover"
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = 'none';
             }}
           />
         ) : (
-          <span className="text-[#0095F6]">{initial}</span>
+          <span>{initial}</span>
         )}
       </div>
-
-      {/* Streak Badge */}
-      {streakDays !== undefined && streakDays > 0 && (
-        <div className="absolute -bottom-1 -right-1 bg-[#0095F6] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-[#0D0D0D] flex items-center gap-0.5 shadow-md">
-          <span>🔥</span>
-          <span>{streakDays}</span>
-        </div>
-      )}
+      {hasStreakRing && streakDays ? (
+        <span className="sr-only">{streakDays} day streak</span>
+      ) : null}
     </div>
   );
 };

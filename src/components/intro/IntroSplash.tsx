@@ -7,7 +7,7 @@ import logoUrl from '../../assets/logo.png';
  * (and for a minimum beat so the animation is never cut off).
  */
 export const IntroSplash: React.FC = () => (
-  <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[#06080D] app-aurora">
+  <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[#0A0A0B]">
     {/* Water ripples behind the mark */}
     <div className="relative flex h-52 w-52 items-center justify-center">
       <span className="intro-ring" />
@@ -17,7 +17,7 @@ export const IntroSplash: React.FC = () => (
       <img
         src={logoUrl}
         alt="Sanairo dolphin"
-        className="intro-dolphin h-28 w-28 rounded-full shadow-[0_0_64px_rgba(0,149,246,0.45)] ring-1 ring-white/20"
+        className="intro-dolphin h-28 w-28 rounded-full ring-1 ring-white/15"
       />
     </div>
 
@@ -25,7 +25,7 @@ export const IntroSplash: React.FC = () => (
       SANAIRO
     </h1>
 
-    <p className="intro-tag mt-3 text-[11px] uppercase tracking-[0.32em] text-[#8D97AA]">
+    <p className="intro-tag mt-3 text-[11px] uppercase tracking-[0.32em] text-[#8E8E8E]">
       Productive, not addictive
     </p>
 

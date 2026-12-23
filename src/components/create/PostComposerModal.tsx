@@ -220,7 +220,7 @@ export const PostComposerModal: React.FC = () => {
       {/* Step 1: Select media */}
       {step === 'select' && (
         <div className="flex-1 flex flex-col items-center justify-center px-6">
-          <div className="w-28 h-28 rounded-full bg-gradient-to-tr from-[#FF2E88] to-[#0095F6] flex items-center justify-center mb-8 shadow-xl">
+          <div className="mb-8 flex h-28 w-28 items-center justify-center rounded-full bg-[#0095F6]/10">
             <Camera className="w-14 h-14 text-white stroke-[1.5]" />
           </div>
 
@@ -249,7 +249,7 @@ export const PostComposerModal: React.FC = () => {
             <button
               onClick={handleTakePhoto}
               disabled={isCapturing}
-              className="ripple-host w-full flex items-center justify-center gap-2 brand-gradient hover:brightness-110 text-white font-bold py-4 rounded-2xl shadow-[0_16px_34px_-16px_rgba(0,149,246,0.95)] ring-1 ring-white/15 transition-all active:scale-[0.98] disabled:opacity-60"
+              className="ripple-host flex w-full items-center justify-center gap-2 rounded-xl bg-[#0095F6] py-4 font-semibold text-white transition-colors hover:bg-[#0084DA] active:scale-[0.98] disabled:opacity-60"
             >
               <Camera className="w-5 h-5" />
               <span>{isCapturing ? 'Opening camera…' : 'Take photo'}</span>

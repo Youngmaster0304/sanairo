@@ -21,8 +21,8 @@ export const CommunitiesView: React.FC = () => {
               alt={c.name}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#1A1A1A] via-transparent to-transparent" />
-            <span className="absolute top-2 right-2 text-[10px] uppercase font-bold tracking-wider bg-black/60 backdrop-blur-sm text-[#0095F6] px-2 py-0.5 rounded-full border border-white/10">
+            <div className="absolute inset-0 bg-black/30" />
+            <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
               {c.category}
             </span>
           </div>

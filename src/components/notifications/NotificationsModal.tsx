@@ -1,16 +1,14 @@
 import React, { useState } from 'react';
-import { Check, Flame, Heart, Users, X } from 'lucide-react';
+import { Check, Heart, Users, X } from 'lucide-react';
 import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { ListSkeleton } from '../ui/Skeletons';
 import { useUIStore } from '../../stores/useUIStore';
 import { useFollowRequests, useNotifications, useMarkNotificationRead, useRespondFollowRequest } from '../../hooks/useSupabase';
 import { timeAgo } from '../../lib/time';
 
-type Group = 'focus' | 'social' | 'community';
+type Group = 'social' | 'community';
 
-// Grouping mirrors the three tabs; types come from the notifications.type check
 const GROUP_TYPES: Record<Group, string[]> = {
-  focus: ['habit_nudge'],
   social: ['like', 'comment', 'follow', 'follow_request'],
   community: ['event_reminder', 'community_invite', 'course_update'],
 };
@@ -50,7 +48,7 @@ function describe(n: NotificationRow): { title: string; body: string } {
 
 export const NotificationsModal: React.FC = () => {
   const { isNotificationsOpen, setNotificationsOpen, showToast } = useUIStore();
-  const [activeGroup, setActiveGroup] = useState<Group>('focus');
+  const [activeGroup, setActiveGroup] = useState<Group>('social');
 
   const { data: notifications = [], isLoading } = useNotifications();
   const markRead = useMarkNotificationRead();
@@ -63,8 +61,7 @@ export const NotificationsModal: React.FC = () => {
   );
 
   const accent: Record<Group, { text: string; border: string; glow: string }> = {
-    focus: { text: 'text-[#0095F6]', border: 'border-[#0095F6]/40', glow: 'gold-glow' },
-    social: { text: 'text-[#FF2E88]', border: 'border-[#FF2E88]/40', glow: 'pink-glow' },
+    social: { text: 'text-[#0095F6]', border: 'border-[#0095F6]/40', glow: '' },
     community: { text: 'text-[#3DDC84]', border: 'border-[#3DDC84]/40', glow: '' },
   };
   const a = accent[activeGroup];
@@ -78,18 +75,6 @@ export const NotificationsModal: React.FC = () => {
       <div className="space-y-4">
         {/* Grouped Sub-tab Segmented Control */}
         <div className="flex items-center justify-around bg-[#1A1A1A] p-1 rounded-full border border-white/10 text-xs font-semibold">
-          <button
-            onClick={() => setActiveGroup('focus')}
-            className={`flex-1 py-1.5 rounded-full flex items-center justify-center gap-1.5 transition-all ${
-              activeGroup === 'focus'
-                ? 'bg-[#0095F6] text-white font-bold shadow'
-                : 'text-[#9A9A9A] hover:text-white'
-            }`}
-          >
-            <Flame className="w-3.5 h-3.5 fill-current" />
-            <span>Focus & Habit</span>
-          </button>
-
           <button
             onClick={() => setActiveGroup('social')}
             className={`flex-1 py-1.5 rounded-full flex items-center justify-center gap-1.5 transition-all ${

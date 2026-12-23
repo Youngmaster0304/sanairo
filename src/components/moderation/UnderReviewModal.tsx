@@ -14,7 +14,7 @@ export const UnderReviewModal: React.FC = () => {
   if (!reviewNotice) return null;
 
   return (
-    <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/80 backdrop-blur-sm px-5 animate-fadeIn">
+    <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/80 px-5 animate-fadeIn">
       <div className="w-full max-w-sm bg-[#161616] border border-white/10 rounded-2xl p-6 shadow-2xl">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-10 h-10 rounded-full bg-[#0095F6]/15 flex items-center justify-center">

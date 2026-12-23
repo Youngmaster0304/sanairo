@@ -47,9 +47,9 @@ export const CommunityDetailModal: React.FC<Props> = ({ community, onClose, onOp
       <div className="fixed inset-0 z-[75] flex items-end justify-center bg-black/70 md:items-center md:p-6">
         <div className={`flex max-h-[92vh] w-full max-w-[620px] flex-col overflow-hidden rounded-t-3xl md:rounded-3xl ${panel}`}>
           <div className="relative shrink-0">
-            {community.cover_url ? <img src={community.cover_url} alt="" className="h-36 w-full object-cover" /> : <div className="h-24 w-full bg-gradient-to-br from-[#0095F6]/70 via-[#FF2E88]/50 to-[#7A5CFF]/60" />}
-            <button type="button" onClick={onClose} aria-label="Close community" className="absolute right-3 top-3 rounded-full bg-black/55 p-2 text-white backdrop-blur"><X className="h-4 w-4" /></button>
-            {community.category && <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0095F6] backdrop-blur">{community.category}</span>}
+            {community.cover_url ? <img src={community.cover_url} alt="" className="h-36 w-full object-cover" /> : <div className="h-24 w-full bg-[#262626]" />}
+            <button type="button" onClick={onClose} aria-label="Close community" className="absolute right-3 top-3 rounded-full bg-black/60 p-2 text-white"><X className="h-4 w-4" /></button>
+            {community.category && <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0095F6]">{community.category}</span>}
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 pb-4">

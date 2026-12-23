@@ -27,7 +27,7 @@ export const GrowthCirclesRow: React.FC = () => {
             key={story.id}
             className="flex flex-col items-center gap-1 min-w-[70px] cursor-pointer group"
           >
-            <div className={`p-[3px] rounded-full ${'isMe' in story && story.isMe ? 'bg-transparent border border-gray-300' : 'bg-gradient-to-tr from-yellow-400 to-pink-500'}`}>
+            <div className={`p-[3px] rounded-full ${'isMe' in story && story.isMe ? 'bg-transparent border border-gray-300' : 'bg-[#0095F6]'}`}>
               <div className="w-[64px] h-[64px] rounded-full border-2 border-white overflow-hidden bg-white">
                 <img src={story.avatar_url || undefined} alt={story.username} className="w-full h-full object-cover" />
               </div>

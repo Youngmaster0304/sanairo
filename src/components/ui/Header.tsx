@@ -9,10 +9,9 @@ export const Header: React.FC = () => {
   const { setNotificationsOpen, setMessagesOpen, isDarkMode, activeTab } = useUIStore();
 
   const titles: Record<string, string> = {
-    feed: 'Feed',
+    feed: 'Home',
     discover: 'Explore',
     reels: 'Reels',
-    focus: 'Focus',
     profile: 'Profile',
   };
   const title = titles[activeTab] || 'Sanairo';
@@ -22,67 +21,57 @@ export const Header: React.FC = () => {
   // Real unread count — no placeholder numbers
   const unreadNotifications = notifications.filter((n) => !(n as { read?: boolean | null }).read).length;
 
-  const badgeRing = isDarkMode ? 'ring-[#0B0D13]' : 'ring-white';
+  const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-[#111111]';
+  const soft = isDarkMode ? 'text-[#A8A8A8]' : 'text-slate-500';
+  const badgeRing = isDarkMode ? 'ring-[#0A0A0B]' : 'ring-white';
 
   return (
     <header
-      className={`sticky top-0 z-30 border-b px-4 pb-3 pt-3 backdrop-blur-2xl lg:hidden ${
+      className={`sticky top-0 z-30 border-b px-4 pb-2.5 pt-2.5 lg:hidden ${
         activeTab === 'feed' ? '' : 'hidden'
       } ${
         isDarkMode
-          ? 'border-white/[0.06] bg-[#090B10]/80'
-          : 'border-black/[0.05] bg-white/80'
+          ? 'border-white/[0.08] bg-[#0A0A0B]'
+          : 'border-black/[0.08] bg-white'
       }`}
     >
       <div className="mx-auto flex max-w-md items-center justify-between lg:max-w-[640px]">
         {/* Wide screens have the brand in the sidebar; the header carries the
             current section name instead, so nothing is said twice. */}
-        <h2 className={`hidden text-xl font-bold lg:block ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+        <h2 className={`hidden text-xl font-bold lg:block ${ink}`}>
           {title}
         </h2>
 
         {/* Spacer balances the two action buttons so the wordmark stays centred */}
         <div className="w-[88px] lg:hidden" />
 
-        {/* Brand Logo — mark + wordmark */}
-        <div className="flex flex-1 items-center justify-center gap-2.5 lg:hidden">
-          <div className="relative">
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 rounded-[11px] bg-[#0095F6]/45 blur-md animate-glow-pulse"
-            />
-            <img
-              src={logoUrl}
-              alt=""
-              className={`relative h-8 w-8 rounded-[10px] object-cover shadow-lg ring-1 ${
-                isDarkMode ? 'ring-white/20' : 'ring-black/10'
-              }`}
-            />
-          </div>
-          <h1
-            className={`font-serif text-[27px] font-bold italic leading-none tracking-tight ${
-              isDarkMode ? 'text-white' : 'text-slate-900'
+        {/* Brand wordmark */}
+        <div className="flex flex-1 items-center justify-center gap-2 lg:hidden">
+          <img
+            src={logoUrl}
+            alt=""
+            className={`h-8 w-8 rounded-lg object-cover ring-1 ${
+              isDarkMode ? 'ring-white/10' : 'ring-black/10'
             }`}
-          >
+          />
+          <h1 className={`font-serif text-[27px] font-bold italic leading-none tracking-tight ${ink}`}>
             Sanairo
           </h1>
         </div>
 
         {/* Top Right Actions */}
-        <div className="flex w-[88px] items-center justify-end gap-2">
+        <div className="flex w-[88px] items-center justify-end gap-1">
           <button
             onClick={() => setNotificationsOpen(true)}
-            className={`ripple-host relative flex h-10 w-10 items-center justify-center rounded-full border transition-all active:scale-95 ${
-              isDarkMode
-                ? 'border-white/[0.08] bg-white/[0.04] text-white hover:bg-white/[0.09]'
-                : 'border-black/[0.06] bg-slate-50 text-slate-900 hover:bg-slate-100'
+            className={`ripple-host relative flex h-10 w-10 items-center justify-center rounded-full transition-colors active:scale-95 ${
+              isDarkMode ? 'text-[#F5F5F5] hover:bg-white/[0.08]' : 'text-[#111111] hover:bg-black/[0.05]'
             }`}
             aria-label="Notifications"
           >
-            <Heart className="h-[22px] w-[22px] stroke-[1.7]" />
+            <Heart className="h-[23px] w-[23px] stroke-[1.8]" />
             {unreadNotifications > 0 && (
               <span
-                className={`absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#FF3040] px-1 text-[10px] font-bold text-white ring-2 ${badgeRing}`}
+                className={`absolute right-1 top-1 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#FF3040] px-1 text-[9.5px] font-bold text-white ring-2 ${badgeRing}`}
               >
                 {unreadNotifications > 9 ? '9+' : unreadNotifications}
               </span>
@@ -91,17 +80,15 @@ export const Header: React.FC = () => {
 
           <button
             onClick={() => setMessagesOpen(true)}
-            className={`ripple-host relative flex h-10 w-10 items-center justify-center rounded-full border transition-all active:scale-95 ${
-              isDarkMode
-                ? 'border-white/[0.08] bg-white/[0.04] text-white hover:bg-white/[0.09]'
-                : 'border-black/[0.06] bg-slate-50 text-slate-900 hover:bg-slate-100'
+            className={`ripple-host relative flex h-10 w-10 items-center justify-center rounded-full transition-colors active:scale-95 ${
+              isDarkMode ? 'text-[#F5F5F5] hover:bg-white/[0.08]' : 'text-[#111111] hover:bg-black/[0.05]'
             }`}
             aria-label="Messages"
           >
-            <MessageCircle className="h-[22px] w-[22px] stroke-[1.7]" />
+            <MessageCircle className="h-[23px] w-[23px] stroke-[1.8]" />
             {unreadMessages > 0 && (
               <span
-                className={`absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#0095F6] px-1 text-[10px] font-bold text-white ring-2 ${badgeRing}`}
+                className={`absolute right-1 top-1 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#0095F6] px-1 text-[9.5px] font-bold text-white ring-2 ${badgeRing}`}
               >
                 {unreadMessages > 9 ? '9+' : unreadMessages}
               </span>

@@ -11,13 +11,12 @@ export const Toast: React.FC = () => {
   if (!toast) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[104px] z-[90] flex justify-center px-6">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[88px] z-[90] flex justify-center px-6 lg:bottom-8">
       <div
         role="status"
         aria-live="polite"
-        className="flex max-w-full items-center gap-2 truncate rounded-full border border-white/10 bg-[#0E121B]/95 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_18px_50px_-14px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-fade-up"
+        className="flex max-w-full items-center gap-2 truncate rounded-lg bg-[#262626] px-4 py-2.5 text-sm font-medium text-white shadow-lg animate-fade-up"
       >
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full brand-gradient shadow-[0_0_10px_rgba(0,149,246,0.9)]" aria-hidden="true" />
         <span className="truncate">{toast}</span>
       </div>
     </div>

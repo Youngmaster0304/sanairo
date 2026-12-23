@@ -280,7 +280,7 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, onClose }) =>
               type="button"
               onClick={handleReply}
               aria-label={`Message ${authorName}`}
-              className="ripple-host min-w-0 flex-1 rounded-full border border-white/50 px-4 py-2.5 text-left text-sm text-white/90 backdrop-blur-sm"
+              className="ripple-host min-w-0 flex-1 rounded-full border border-white/50 bg-black/35 px-4 py-2.5 text-left text-sm text-white/90"
             >
               Send message…
             </button>

@@ -14,16 +14,16 @@ export const Card: React.FC<CardProps> = ({
   ...props
 }) => {
   const borderStyles = {
-    gold: 'border border-[#0095F6]/50 gold-glow',
-    pink: 'border border-[#FF2E88]/50 pink-glow',
-    none: 'border border-white/5',
+    gold: 'border border-[#0095F6]/40',
+    pink: 'border border-[#ED4956]/40',
+    none: 'border border-black/[0.08]',
   };
 
   return (
     <div
       className={twMerge(
         clsx(
-          'bg-[#1A1A1A] rounded-card p-4 transition-all duration-200',
+          'bg-white rounded-xl p-4',
           borderStyles[borderAccent],
           className
         )

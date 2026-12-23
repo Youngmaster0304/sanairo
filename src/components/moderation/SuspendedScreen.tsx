@@ -8,7 +8,7 @@ export const SuspendedScreen: React.FC = () => {
   const { signOut, user } = useAuthStore();
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#080A0F] px-8 text-center text-white">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#0A0A0B] px-8 text-center text-white">
       <img src={logoUrl} alt="Sanairo" className="mb-8 h-14 w-14 rounded-xl" />
       <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[#FF3040]/15">
         <ShieldOff className="h-10 w-10 text-[#FF3040]" />

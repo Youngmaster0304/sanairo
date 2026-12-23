@@ -1,5 +1,5 @@
 import React from 'react';
-import { MessageCircle, Sparkles, ArrowUpRight } from 'lucide-react';
+import { MessageCircle, ArrowUpRight } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useSuggestedProfiles, useToggleFollow } from '../../hooks/useSupabase';
@@ -16,52 +16,46 @@ export const DesktopRightRail: React.FC = () => {
   const { data: suggestions = [] } = useSuggestedProfiles(5);
   const toggleFollow = useToggleFollow();
 
-  const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-slate-900';
-  const soft = isDarkMode ? 'text-[#8D97AA]' : 'text-slate-500';
-  const hairline = isDarkMode ? 'border-white/[0.07]' : 'border-black/[0.06]';
-  const panel = isDarkMode
-    ? 'border-white/[0.07] bg-[#0E1118]/70 backdrop-blur-xl'
-    : 'border-black/[0.06] bg-white/80 backdrop-blur-xl';
+  const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-[#111111]';
+  const soft = isDarkMode ? 'text-[#A8A8A8]' : 'text-slate-500';
+  const hairline = isDarkMode ? 'border-white/[0.08]' : 'border-black/[0.08]';
+  const panel = isDarkMode ? 'border-white/[0.08] bg-[#0A0A0B]' : 'border-black/[0.08] bg-white';
 
   return (
     <>
       <aside className="hidden w-[320px] shrink-0 pt-6 xl:block">
         {user && (
-          <div
-            className={`mb-4 flex items-center gap-3 rounded-[22px] border p-3.5 shadow-[0_24px_60px_-40px_rgba(0,0,0,0.8)] ${panel}`}
-          >
+          <div className="mb-4 flex items-center gap-3 px-1">
             <div className="relative shrink-0">
-              <div className="h-11 w-11 overflow-hidden rounded-full ring-2 ring-[#0095F6]/50">
+              <div className="h-11 w-11 overflow-hidden rounded-full">
                 {user.avatar_url ? (
                   <img src={user.avatar_url} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <span
-                    className={`flex h-full w-full items-center justify-center text-sm font-bold ${
-                      isDarkMode ? 'bg-[#1A2130] text-white' : 'bg-slate-200 text-slate-900'
+                    className={`flex h-full w-full items-center justify-center text-sm font-semibold ${
+                      isDarkMode ? 'bg-[#262626] text-[#F5F5F5]' : 'bg-slate-200 text-slate-700'
                     }`}
                   >
                     {(user.username || 'S').slice(0, 1).toUpperCase()}
                   </span>
                 )}
               </div>
-              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0E1118] bg-[#3DDC84]" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className={`truncate text-sm font-bold ${ink}`}>{user.username}</p>
-              <p className={`truncate text-xs ${soft}`}>{user.display_name || 'Sanairo member'}</p>
+              <p className={`truncate text-sm font-semibold ${ink}`}>@{user.username}</p>
+              <p className={`truncate text-[13px] ${soft}`}>{user.display_name || 'Sanairo member'}</p>
             </div>
-            <Sparkles className="h-4 w-4 shrink-0 text-[#4DAFFF]" aria-hidden="true" />
           </div>
         )}
 
         {suggestions.length > 0 && (
-          <section className={`rounded-[22px] border p-4 shadow-[0_24px_60px_-40px_rgba(0,0,0,0.8)] ${panel}`}>
+          <section className={`rounded-xl border p-4 ${panel}`}>
             <div className="mb-3 flex items-center justify-between">
-              <h3 className={`text-[13px] font-bold ${ink}`}>Suggested for you</h3>
+              <h3 className={`text-[13px] font-semibold ${ink}`}>Suggested for you</h3>
               <button
                 type="button"
                 onClick={() => useUIStore.getState().setActiveTab('discover')}
-                className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#4DAFFF] hover:opacity-80"
+                className={`inline-flex items-center gap-0.5 text-[12px] font-semibold transition-colors ${isDarkMode ? 'text-[#F5F5F5] hover:text-white' : 'text-[#111111] hover:text-slate-600'}`}
               >
                 See all <ArrowUpRight className="h-3 w-3" />
               </button>
@@ -70,10 +64,16 @@ export const DesktopRightRail: React.FC = () => {
             <ul className="flex flex-col gap-3">
               {suggestions.map(({ profile }) => (
                 <li key={profile.id} className="flex items-center gap-3">
-                  <Avatar src={profile.avatar_url} alt={profile.username} size="md" />
+                  <button
+                    type="button"
+                    onClick={() => useUIStore.getState().setPublicProfileUsername(profile.username)}
+                    aria-label={`Open profile of ${profile.username}`}
+                  >
+                    <Avatar src={profile.avatar_url} alt={profile.username} size="md" />
+                  </button>
                   <div className="min-w-0 flex-1">
                     <p className={`truncate text-[13px] font-semibold ${ink}`}>{profile.username}</p>
-                    <p className={`truncate text-[11px] ${soft}`}>
+                    <p className={`truncate text-[12px] ${soft}`}>
                       {profile.display_name || 'New on Sanairo'}
                     </p>
                   </div>
@@ -88,7 +88,7 @@ export const DesktopRightRail: React.FC = () => {
                         }
                       )
                     }
-                    className="ripple-host shrink-0 rounded-full bg-[#0095F6]/12 px-3 py-1.5 text-[11px] font-bold text-[#4DAFFF] transition-colors hover:bg-[#0095F6]/20"
+                    className="ripple-host shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[#0095F6] transition-colors hover:bg-[#0095F6]/10"
                   >
                     Follow
                   </button>
@@ -98,8 +98,8 @@ export const DesktopRightRail: React.FC = () => {
           </section>
         )}
 
-        <div className={`mt-5 rounded-[22px] border px-4 py-3.5 text-[11px] leading-relaxed ${soft} ${hairline} ${isDarkMode ? 'bg-white/[0.02]' : 'bg-white/60'}`}>
-          <p className="font-semibold text-[#4DAFFF]">Sanairo</p>
+        <div className={`mt-5 rounded-xl border px-4 py-3.5 text-[12px] leading-relaxed ${soft} ${hairline} ${panel}`}>
+          <p className={`font-semibold ${ink}`}>Sanairo</p>
           <p className="mt-1">Social media, redesigned for productive life.</p>
           <p className="mt-1.5 opacity-80">Posts are reviewed for safety. Nothing here is paid placement.</p>
         </div>
@@ -108,15 +108,13 @@ export const DesktopRightRail: React.FC = () => {
       <button
         type="button"
         onClick={() => setMessagesOpen(true)}
-        className={`fixed bottom-6 right-6 z-30 hidden items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-[0_18px_45px_-14px_rgba(0,0,0,0.8)] transition-transform hover:scale-[1.03] min-[1100px]:flex ${
+        className={`fixed bottom-6 right-6 z-30 hidden items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold shadow-lg transition-colors min-[1100px]:flex ${
           isDarkMode
-            ? 'border border-white/10 bg-[#10141D]/90 text-white backdrop-blur-xl'
-            : 'border border-black/10 bg-white/90 text-slate-900 backdrop-blur-xl'
+            ? 'border-white/[0.12] bg-[#121214] text-[#F5F5F5] hover:bg-[#1C1C1F]'
+            : 'border-black/[0.1] bg-white text-[#111111] hover:bg-slate-50'
         }`}
       >
-        <span className="brand-gradient flex h-7 w-7 items-center justify-center rounded-full text-white">
-          <MessageCircle className="h-4 w-4" />
-        </span>
+        <MessageCircle className="h-[18px] w-[18px] text-[#0095F6]" />
         Messages
       </button>
     </>

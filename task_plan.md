@@ -323,3 +323,14 @@ Goal: make first-run onboarding approachable and skippable, and make the "change
 - Verified on emulator (two temp users, deleted after): empty-pick + empty-goal inline errors, search "design" -> Design, browse all 38 fields, custom "Astrobiology", save persisted `interests: [AI, Technology, Design, Astrobiology]` + goal "1 hour deep work daily", skip path, no re-open after reload for both. Edit profile sheet shows Your fields with 3 selected and closes cleanly. DB back to 19 profiles / 9 follows / 0 follow_requests.
 - Shipped: web bundle index-DxgSOKnu.js live; APK 9,638,116 bytes; release v1.6.4.
 - P0 Hotfix (Dec 23): vite.config.ts production `base: /sanairo/` — root-relative `/assets/...` URLs had 404ed on GitHub Pages and left a blank page. Verified in headless Chrome against live URL: login screen renders with zero console/network errors.
+
+## Phase 26 — Clean modern social UI + search + custom usernames (v1.7.0)  [DONE]
+
+User asks (Dec 23): remove the deep focus timer; improve search to find all profiles, not only communities; let users choose/change their own username; make the UI clean like a modern social app rather than an AI-style gradient/aurora app.
+
+- P0 Remove Focus surface completely: Focus tab in DesktopSidebar, TabType 'focus', Focus/TimerRing/WeeklyHabitChart/HabitNudgeModal, passive-browse & attention nudge effects, "Start a focus session" CTA, "Focus tools" hint, focus notification group, unused focus hooks/store.
+- P0 Unified Search (Explore): search all profiles (username/display_name/bio, excluding internal), plus communities in a second tab; people rows open PublicProfileModal with Follow; clean search empty state.
+- P0 Custom username: DB check constraint (3-24 lowercase [a-z0-9._], unique lower(username)); editable @username in Edit profile with live availability check and inline validation; optional username choice at signup; updateAuthStore.updateProfile returns errors for conflicts.
+- P1 Clean visual pass: remove aurora/glows/purple gradients/glass/blur from app shell, nav, auth, feed, explore, profile, reels, sheets; flat neutral surfaces, hairlines, solid #0095F6 accent, restrained typography (Plus Jakarta Sans; Playfair wordmark kept).
+- P1 Version 1.7.0 (versionCode 33), lint, web build, gh-pages deploy, APK build/emulator check, GitHub release, docs.
+- Shipped Dec 23: migration 012 applied live (20 profiles, 0 invalid); lint clean; web bundle `assets/index-ysWO3tL-.js` live on gh-pages `2b16b9c`; headless Chrome check: auth renders, login works, Explore People search "abhinav" returns 3 profiles, row opens PublicProfileModal, Edit profile live username check available/taken, zero "Focus" in UI. Fixed follow_requests query (no `status` column). APK 9,872,712 bytes; release v1.7.0.

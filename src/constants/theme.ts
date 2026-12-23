@@ -33,7 +33,7 @@ export const fonts = {
 export const contentTags = [
   'Learning',
   'Community',
-  'Focus Tip',
+  'Study Tip',
   'Mindful',
   'Skill Up',
   'Book Notes',
