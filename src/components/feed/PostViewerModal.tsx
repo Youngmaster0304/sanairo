@@ -97,7 +97,7 @@ const ViewerVideo: React.FC<{
       />
       {active && buffering && <BufferingOverlay show />}
       {active && !playing && !buffering && (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/55">
             <Play className="h-7 w-7 translate-x-[1px] fill-white text-white" />
           </span>
@@ -112,10 +112,10 @@ const ViewerVideo: React.FC<{
           }}
           aria-label={muted ? 'Unmute video' : 'Mute video'}
           aria-pressed={!muted}
-          className="ripple-host absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-2 text-[11px] font-semibold text-white transition-transform active:scale-95"
+          className="ripple-host absolute bottom-3 right-3 z-20 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/70 px-3 py-2 text-[11px] font-semibold leading-none text-white ring-1 ring-white/15 transition-transform active:scale-95"
         >
-          {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-          {muted ? 'Sound off' : 'Sound on'}
+          {muted ? <VolumeX className="h-4 w-4 shrink-0" /> : <Volume2 className="h-4 w-4 shrink-0" />}
+          <span>{muted ? 'Sound off' : 'Sound on'}</span>
         </button>
       )}
     </>
@@ -239,7 +239,7 @@ const PostViewerInner: React.FC<{ post: PostWithAuthor; onOpenComments: (postId:
         role="dialog"
         aria-modal="true"
         aria-label={`Post by @${post.author.username}`}
-        className={`flex h-full w-full flex-col overflow-hidden md:h-auto md:max-h-[92vh] md:w-[520px] md:rounded-2xl md:border ${panel} ${hairline}`}
+        className={`flex h-full w-full flex-col overflow-hidden md:h-[min(92vh,820px)] md:w-[520px] md:rounded-2xl md:border ${panel} ${hairline}`}
       >
         {/* Header */}
         <div className={`flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2.5 ${hairline}`}>
@@ -281,23 +281,26 @@ const PostViewerInner: React.FC<{ post: PostWithAuthor; onOpenComments: (postId:
           </div>
         </div>
 
-        {/* Media */}
+        {/* Media: on phones it fills all the space between header and caption,
+            on wider screens it is a fixed stage. Media is always absolutely
+            positioned inside this box so it can never collapse into a side
+            column or get cropped by flex sizing. */}
         {items.length > 0 && (
-          <div className="relative w-full shrink-0 bg-black">
+          <div className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden bg-black">
             {isCarousel ? (
               <>
                 <div
                   ref={scrollRef}
-                  className="no-scrollbar flex aspect-[4/5] max-h-[60vh] w-full snap-x snap-mandatory overflow-x-auto"
+                  className="no-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto"
                   onScroll={(e) => {
                     const el = e.currentTarget;
                     if (el.clientWidth > 0) setCarouselIndex(Math.round(el.scrollLeft / el.clientWidth));
                   }}
                 >
                   {items.map((item, i) => (
-                    <div key={i} className="relative h-full min-w-full snap-center bg-black">
+                    <div key={i} className="relative h-full min-w-full snap-center overflow-hidden bg-black">
                       {item.media_type === 'video' ? (
-                        <ViewerVideo url={item.url} active={i === carouselIndex} videoClass="h-full w-full object-cover" />
+                        <ViewerVideo url={item.url} active={i === carouselIndex} videoClass="absolute inset-0 h-full w-full object-contain" />
                       ) : (
                         <img
                           src={item.url}
@@ -305,13 +308,13 @@ const PostViewerInner: React.FC<{ post: PostWithAuthor; onOpenComments: (postId:
                           loading="lazy"
                           decoding="async"
                           draggable={false}
-                          className="h-full w-full object-cover"
+                          className="absolute inset-0 h-full w-full object-contain"
                         />
                       )}
                     </div>
                   ))}
                 </div>
-                <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+                <span className="pointer-events-none absolute right-3 top-3 z-20 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white">
                   {carouselIndex + 1}/{items.length}
                 </span>
                 {carouselIndex > 0 && (
@@ -319,7 +322,7 @@ const PostViewerInner: React.FC<{ post: PostWithAuthor; onOpenComments: (postId:
                     type="button"
                     onClick={() => scrollToIndex(carouselIndex - 1)}
                     aria-label="Previous media"
-                    className="ripple-host absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white transition-transform active:scale-90"
+                    className="ripple-host absolute left-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-transform active:scale-90"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
@@ -329,12 +332,12 @@ const PostViewerInner: React.FC<{ post: PostWithAuthor; onOpenComments: (postId:
                     type="button"
                     onClick={() => scrollToIndex(carouselIndex + 1)}
                     aria-label="Next media"
-                    className="ripple-host absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white transition-transform active:scale-90"
+                    className="ripple-host absolute right-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-transform active:scale-90"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
                 )}
-                <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1.5">
+                <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1.5">
                   {items.map((_, i) => (
                     <span
                       key={i}
@@ -346,24 +349,26 @@ const PostViewerInner: React.FC<{ post: PostWithAuthor; onOpenComments: (postId:
                 </div>
               </>
             ) : items[0].media_type === 'video' ? (
-              <div className="relative flex w-full items-center justify-center">
-                <ViewerVideo url={items[0].url} active videoClass="max-h-[62vh] w-full bg-black object-contain" />
-              </div>
+              <ViewerVideo url={items[0].url} active videoClass="absolute inset-0 h-full w-full object-contain" />
             ) : (
-              <div className="relative flex w-full items-center justify-center">
-                <img
-                  src={items[0].url}
-                  alt={post.caption || 'Sanairo post media'}
-                  draggable={false}
-                  className="max-h-[62vh] w-full bg-black object-contain"
-                />
-              </div>
+              <img
+                src={items[0].url}
+                alt={post.caption || 'Sanairo post media'}
+                draggable={false}
+                className="absolute inset-0 h-full w-full object-contain"
+              />
             )}
           </div>
         )}
 
-        {/* Actions + caption, scrolls when the post is tall */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {/* Actions + caption; always visible below the media, scrolls when tall */}
+        <div
+          className={`overscroll-contain ${
+            items.length > 0
+              ? 'max-h-[42vh] shrink-0 overflow-y-auto md:max-h-[38vh]'
+              : 'min-h-0 flex-1 overflow-y-auto'
+          }`}
+        >
           <div className="flex items-center justify-between px-2 pt-2">
             <div className="flex items-center gap-0.5">
               <button

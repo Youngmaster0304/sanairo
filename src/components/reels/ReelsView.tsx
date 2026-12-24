@@ -1,6 +1,6 @@
 ﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, MessageCircle, Volume2, VolumeX, Film, Share2, Bookmark, MoreHorizontal, Plus, ArrowLeft } from 'lucide-react';
-import { useFeedPosts, useToggleLike, useToggleSave } from '../../hooks/useSupabase';
+import { useReelsPosts, useToggleLike, useToggleSave } from '../../hooks/useSupabase';
 import { Avatar } from '../ui/Avatar';
 import { BufferingOverlay, Spinner } from '../ui/Spinner';
 import { PostActionsSheet } from '../feed/PostActionsSheet';
@@ -23,8 +23,9 @@ interface ReelsViewProps {
  * carries to every following reel. Real data only — no placeholder reels.
  */
 export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
-  const { data: posts = [], isLoading } = useFeedPosts();
-  const reels = posts.filter((p) => p.media_type === 'video' && !!p.media_url);
+  // Followed people's reels first, then other public reels — never only the
+  // small set of accounts the viewer follows.
+  const { data: reels = [], isLoading } = useReelsPosts();
   const [soundOn, setSoundOn] = useState(() => {
     try { return localStorage.getItem('sanairo.reelsSound') === '1'; } catch { return false; }
   });
@@ -55,7 +56,7 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
   if (isLoading && reels.length === 0) {
     return (
       <div
-        className="flex h-[calc(100vh-4rem)] flex-col items-center justify-center gap-3 bg-[#0A0A0B]"
+        className="flex h-[calc(100vh-4rem)] flex-col items-center justify-center gap-3 bg-[#0A0A0B] supports-[height:100dvh]:h-[calc(100dvh-4rem)]"
         aria-busy="true"
         aria-label="Loading reels"
       >
@@ -67,7 +68,7 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
 
   if (reels.length === 0) {
     return (
-      <div className="relative isolate flex h-[calc(100vh-4rem)] flex-col items-center justify-center gap-3 overflow-hidden bg-[#0A0A0B] px-8 text-center">
+      <div className="relative isolate flex h-[calc(100vh-4rem)] flex-col items-center justify-center gap-3 overflow-hidden bg-[#0A0A0B] px-8 text-center supports-[height:100dvh]:h-[calc(100dvh-4rem)]">
         <div className="relative mb-2 flex h-20 w-20 items-center justify-center">
           <span className="relative flex h-20 w-20 items-center justify-center rounded-2xl bg-[#0095F6] text-white">
             <Film className="h-9 w-9" />
@@ -76,7 +77,7 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
         <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#0095F6]">Reels</p>
         <h2 className="font-display text-[22px] font-bold leading-tight text-white">Bring your ideas to life</h2>
         <p className="max-w-[280px] text-[13px] leading-relaxed text-white/60">
-          Share a short video — a quick tip, a process, or something you just learned. It will show up here.
+          Share a short video — a quick tip, a process, or something you just learned. Reels from people you follow and the wider community show up here.
         </p>
         <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row">
           <button
@@ -101,7 +102,7 @@ export const ReelsView: React.FC<ReelsViewProps> = ({ onOpenComments }) => {
   }
 
   return (
-    <div className="no-scrollbar h-[calc(100vh-4rem)] snap-y snap-mandatory overflow-y-auto bg-black lg:mx-auto lg:my-6 lg:h-[calc(100vh-3rem)] lg:max-w-[430px] lg:rounded-[28px] lg:shadow-[0_40px_100px_-40px_rgba(0,0,0,0.95)] lg:ring-1 lg:ring-white/10">
+    <div className="no-scrollbar h-[calc(100vh-4rem)] snap-y snap-mandatory overflow-y-auto bg-black supports-[height:100dvh]:h-[calc(100dvh-4rem)] lg:mx-auto lg:my-6 lg:h-[calc(100vh-3rem)] lg:max-w-[430px] lg:rounded-[28px] lg:shadow-[0_40px_100px_-40px_rgba(0,0,0,0.95)] lg:ring-1 lg:ring-white/10">
       {reels.map((post) => (
         <ReelItem key={post.id} post={post} onOpenComments={onOpenComments} muted={!soundOn} onToggleMute={toggleSound} />
       ))}

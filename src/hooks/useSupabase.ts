@@ -159,6 +159,102 @@ export function useFeedPosts() {
   });
 }
 
+/**
+ * Reels stream: every visible video post the viewer is allowed to see (RLS
+ * limits this to public accounts and private accounts they follow), with
+ * videos from people they follow (plus their own) placed first, then everyone
+ * else's recent reels. This keeps the Reels tab useful from day one instead of
+ * showing only a handful of followed people's videos or an empty screen.
+ */
+export function useReelsPosts() {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: ['posts', 'reels'],
+    // Show the feed's videos immediately while the full reels list loads.
+    placeholderData: () => {
+      const feed = queryClient.getQueryData<PostWithAuthor[]>(['posts', 'feed']);
+      const videos = feed?.filter((p) => p.media_type === 'video' && !!p.media_url);
+      return videos && videos.length > 0 ? videos : undefined;
+    },
+    queryFn: async (): Promise<PostWithAuthor[]> => {
+      const { data: { user } } = await supabase.auth.getUser();
+
+      // One parallel round trip: reels candidates + everything that filters them.
+      const empty = Promise.resolve({ data: null as any[] | null });
+      const [followsRes, postsRes, hiddenRes, savesRes, blocksRes, mutesRes] = await Promise.all([
+        user
+          ? supabase.from('follows').select('following_id').eq('follower_id', user.id)
+          : empty,
+        supabase
+          .from('posts')
+          .select('*')
+          .eq('visibility', 'visible')
+          .eq('media_type', 'video')
+          .order('created_at', { ascending: false })
+          .limit(60),
+        user ? supabase.from('post_hidden').select('post_id').eq('user_id', user.id) : empty,
+        user ? supabase.from('post_saves').select('post_id').eq('user_id', user.id) : empty,
+        user ? supabase.from('user_blocks').select('blocked_id').eq('blocker_id', user.id) : empty,
+        user ? supabase.from('user_mutes').select('muted_id').eq('muter_id', user.id) : empty,
+      ]);
+
+      const followedIds = new Set(
+        ((followsRes.data || []) as { following_id: string }[]).map((f) => f.following_id)
+      );
+      const posts = (postsRes.data || []) as PostWithAuthor[];
+      if (posts.length === 0) return [];
+
+      const hiddenIds = new Set(((hiddenRes.data || []) as { post_id: string }[]).map((r) => r.post_id));
+      const savedIds = new Set(((savesRes.data || []) as { post_id: string }[]).map((r) => r.post_id));
+      const blockedIds = new Set(((blocksRes.data || []) as { blocked_id: string }[]).map((r) => r.blocked_id));
+      const mutedIds = new Set(((mutesRes.data || []) as { muted_id: string }[]).map((r) => r.muted_id));
+
+      const videos = posts.filter(
+        (p) =>
+          !!p.media_url &&
+          !hiddenIds.has(p.id) &&
+          !blockedIds.has(p.author_id) &&
+          !mutedIds.has(p.author_id)
+      );
+      if (videos.length === 0) return [];
+
+      const authorIds = [...new Set(videos.map((p) => p.author_id))];
+      const [profilesRes, likesRes, mediaItemsMap] = await Promise.all([
+        supabase.from('profiles').select('*').in('id', authorIds),
+        user
+          ? supabase.from('likes').select('post_id').eq('user_id', user.id).in('post_id', videos.map((p) => p.id))
+          : empty,
+        fetchMediaItems(videos.map((p) => p.id)),
+      ]);
+      const profiles = (profilesRes.data || []) as Profile[];
+      const likes = (likesRes.data || []) as { post_id: string }[];
+
+      const profileMap = new Map(profiles.map((p) => [p.id, p]));
+      const likedIds = new Set(likes.map((l) => l.post_id));
+
+      const enriched = videos.map((post) => ({
+        ...post,
+        author: profileMap.get(post.author_id) || ({
+          id: post.author_id,
+          username: 'member',
+          display_name: 'Sanairo Member',
+          avatar_url: null,
+        } as Profile),
+        is_liked_by_user: likedIds.has(post.id),
+        is_saved_by_user: savedIds.has(post.id),
+        media_items: mediaItemsMap.get(post.id),
+      }));
+
+      const myId = user?.id;
+      const tier = (p: PostWithAuthor) =>
+        p.author_id === myId ? 0 : followedIds.has(p.author_id) ? 1 : 2;
+      // Stable sort keeps created_at order (already newest first) inside a tier.
+      return enriched.sort((a, b) => tier(a) - tier(b));
+    },
+    staleTime: 30_000,
+  });
+}
+
 // ============================================================================
 // Saves, reposts, "not interested", reports
 // ============================================================================
@@ -169,7 +265,7 @@ function patchPostInCaches(
   postId: string,
   patch: (post: PostWithAuthor) => PostWithAuthor
 ) {
-  for (const key of [['posts', 'feed'], ['posts', 'saved'], ['saved-posts']]) {
+  for (const key of [['posts', 'feed'], ['posts', 'reels'], ['posts', 'saved'], ['saved-posts']]) {
     queryClient.setQueryData(key, (old: PostWithAuthor[] | undefined) =>
       old?.map((p) => (p.id === postId ? patch(p) : p))
     );

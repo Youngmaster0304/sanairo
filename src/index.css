@@ -260,16 +260,20 @@
   background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.06), transparent);
 }
 
-/* Touch feedback: Material ripple ink injected on press (see App.tsx). */
-.ripple-host { position: relative; overflow: hidden; }
-.ripple-ink {
-  position: absolute;
-  border-radius: 9999px;
-  background: currentColor;
-  opacity: 0.16;
-  transform: translate(-50%, -50%) scale(0);
-  animation: ripple-ink 0.55s ease-out forwards;
-  pointer-events: none;
+/* Touch feedback: Material ripple ink injected on press (see App.tsx).
+   Kept in the components layer so Tailwind position utilities (`absolute`,
+   `fixed`, …) on the same element win over the default `relative`. */
+@layer components {
+  .ripple-host { position: relative; overflow: hidden; }
+  .ripple-ink {
+    position: absolute;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0.16;
+    transform: translate(-50%, -50%) scale(0);
+    animation: ripple-ink 0.55s ease-out forwards;
+    pointer-events: none;
+  }
 }
 @keyframes ripple-ink {
   to { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
