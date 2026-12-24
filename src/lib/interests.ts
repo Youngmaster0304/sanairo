@@ -22,14 +22,6 @@ export const FIELD_GROUPS: { label: string; fields: string[] }[] = [
   { label: 'Community', fields: ['Community', 'Events & Meetups', 'Social Impact', 'Gaming', 'Memes & Fun'] },
 ];
 
-export const GOAL_SUGGESTIONS = [
-  '30 min study daily',
-  '1 hour deep work daily',
-  '2 hours deep work daily',
-  'Read 20 pages daily',
-  'No phone first hour',
-];
-
 export const MAX_INTERESTS = 12;
 
 /** Number of distinct built-in fields offered across popular picks and groups. */

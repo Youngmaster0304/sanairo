@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Calendar, MapPin, Video, CheckCircle, Map, List } from 'lucide-react';
 import { useEvents, useToggleRSVP } from '../../hooks/useSupabase';
 import { formatEventTime } from '../../lib/time';
@@ -42,7 +42,7 @@ export const EventsView: React.FC = () => {
             Interactive City Event Map
           </h4>
           <p className="text-xs text-[#9A9A9A] max-w-xs mx-auto">
-            Discover local deep work meetups across Tier 1 cities (Mumbai, Delhi, Bangalore, Pune)
+            Discover local meetups and study groups across Tier 1 cities (Mumbai, Delhi, Bangalore, Pune)
           </p>
           <div className="pt-2">
             <span className="inline-block px-3 py-1 bg-[#0095F6] text-white text-xs font-bold rounded-full">
@@ -113,3 +113,4 @@ export const EventsView: React.FC = () => {
     </div>
   );
 };
+

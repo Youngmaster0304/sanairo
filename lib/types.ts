@@ -28,7 +28,6 @@ export interface Profile {
   bio: string | null;
   interests: string[] | null;
   role: UserRole;
-  productivity_goal: string | null;
   is_internal: boolean;
   /** When true, only accepted followers can see this account's posts and stories. */
   is_private?: boolean;
@@ -300,5 +299,6 @@ export interface HabitStats {
   nudges_accepted: number;
   acceptance_rate: number;
 }
+
 
 

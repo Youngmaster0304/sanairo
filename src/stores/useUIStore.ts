@@ -1,5 +1,5 @@
 ﻿import { create } from 'zustand';
-import { TabType } from '../types';
+import { TabType, PostWithAuthor } from '../types';
 
 export interface ContentWarningNotice {
   /** 1-based strike number; null when the server could not count it */
@@ -42,6 +42,9 @@ interface UIStore {
   /** Reel to scroll to when the Reels tab opens (feed video tap) */
   reelFocusPostId: string | null;
   setReelFocusPostId: (id: string | null) => void;
+  /** Post opened from a profile grid tile (full viewer with media + actions) */
+  viewerPost: PostWithAuthor | null;
+  setViewerPost: (post: PostWithAuthor | null) => void;
   /** Open overlays (sheets, story viewer, dashboard) for hardware-back handling, topmost last */
   storyAuthorId: string | null;
   setStoryAuthorId: (id: string | null) => void;
@@ -106,6 +109,8 @@ export const useUIStore = create<UIStore>((set) => ({
   setPublicProfileUsername: (username) => set({ publicProfileUsername: username }),
   reelFocusPostId: null,
   setReelFocusPostId: (id) => set({ reelFocusPostId: id }),
+  viewerPost: null,
+  setViewerPost: (post) => set({ viewerPost: post }),
   storyAuthorId: null,
   setStoryAuthorId: (id) => set({ storyAuthorId: id }),
   overlayStack: [],

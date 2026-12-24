@@ -15,7 +15,7 @@ import {
 
 /**
  * Edit profile: photo, @username (with live availability), display name, bio,
- * daily goal, fields and account privacy. Everything writes to the profile row.
+ * fields and account privacy. Everything writes to the profile row.
  */
 interface EditProfileModalProps {
   open: boolean;
@@ -32,7 +32,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ open, onClos
   const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>('idle');
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [bio, setBio] = useState(user?.bio || '');
-  const [goal, setGoal] = useState(user?.productivity_goal || '');
   const [isPrivate, setIsPrivate] = useState(!!user?.is_private);
   const [fields, setFields] = useState<string[]>(user?.interests || []);
   const [showAllFields, setShowAllFields] = useState(false);
@@ -63,7 +62,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ open, onClos
     setUsernameError(null);
     setDisplayName(current?.display_name || '');
     setBio(current?.bio || '');
-    setGoal(current?.productivity_goal || '');
     setIsPrivate(!!current?.is_private);
     setAvatarPreview(current?.avatar_url || null);
     setFields(current?.interests || []);
@@ -161,7 +159,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ open, onClos
       const payload: Partial<Profile> = {
         display_name: displayName.trim() || normalizedUsername || user.username,
         bio: bio.trim(),
-        productivity_goal: goal.trim(),
         interests: fields,
         is_private: isPrivate,
       };
@@ -304,18 +301,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ open, onClos
             className={`${inputCls} resize-none`}
           />
           <span className={`self-end text-[11px] tabular-nums ${soft}`}>{bio.length}/160</span>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="edit-goal" className={labelCls}>Daily goal</label>
-          <input
-            id="edit-goal"
-            value={goal}
-            onChange={(e) => setGoal(e.target.value)}
-            maxLength={60}
-            placeholder="e.g. 2 hours of deep work"
-            className={inputCls}
-          />
         </div>
 
         {/* Fields */}

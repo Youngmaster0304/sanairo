@@ -1,5 +1,5 @@
 import React, { useId, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Share2, Lock, ChevronDown, Star, VolumeX, EyeOff, UserPlus, Clock3 } from 'lucide-react';
+import { ArrowLeft, Share2, Lock, ChevronDown, Star, VolumeX, EyeOff, UserPlus, Clock3, Play } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import {
@@ -18,7 +18,7 @@ import { BottomSheetModal } from '../ui/BottomSheetModal';
 import { shareProfile } from '../../lib/share';
 import { videoPosterUrl } from '../../lib/feedMedia';
 import { Spinner } from '../ui/Spinner';
-import { GridSkeleton } from '../ui/Skeletons';
+import { Skeleton } from '../ui/Skeletons';
 
 /**
  * A profile opened from a shared link (`?u=<username>`).
@@ -33,11 +33,11 @@ interface PublicProfileModalProps {
 }
 
 export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username, onClose }) => {
-  const { isDarkMode, showToast, setStoryAuthorId } = useUIStore();
+  const { isDarkMode, showToast, setStoryAuthorId, setViewerPost } = useUIStore();
   const { data: allStories = [] } = useStories();
   const me = useAuthStore((s) => s.user);
   const { data: profile, isLoading } = useProfileByUsername(username);
-  const { data: posts = [] } = usePublicPosts(profile?.id);
+  const { data: posts = [], isLoading: postsLoading } = usePublicPosts(profile?.id);
   const { data: followState } = useFollowState(profile?.id);
   const toggleFollow = useToggleFollow();
   const { data: counts } = useFollowCounts(profile?.id);
@@ -239,7 +239,13 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
                 </div>
               )}
 
-              {posts.length === 0 ? (
+              {postsLoading ? (
+                <div className="grid grid-cols-3 gap-0.5" aria-busy="true" aria-label="Loading posts">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <Skeleton key={i} className="aspect-square w-full rounded-none" />
+                  ))}
+                </div>
+              ) : posts.length === 0 ? (
                 <p className={`px-4 py-12 text-center text-sm ${soft}`}>
                   {profile.is_private && !followState?.isFollowing && !isMe
                     ? 'This account is private. Follow to see their posts.'
@@ -247,22 +253,47 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ username
                 </p>
               ) : (
                 <div className="grid grid-cols-3 gap-0.5">
-                  {posts.map((post) => (
-                    <div key={post.id} className={`aspect-square overflow-hidden ${isDarkMode ? 'bg-white/5' : 'bg-gray-100'}`}>
-                      {post.media_url ? (
-                        <img
-                          src={post.media_type === 'video' ? videoPosterUrl(post.media_url) || post.media_url : post.media_url}
-                          alt={post.caption || 'Post'}
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className={`flex h-full w-full items-center justify-center px-1 text-center text-[10px] ${soft}`}>
-                          {(post.caption || 'Post').slice(0, 40)}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                  {posts.map((post) => {
+                    const thumb = post.media_url
+                      ? post.media_type === 'video'
+                        ? videoPosterUrl(post.media_url) || post.media_url
+                        : post.media_url
+                      : null;
+                    const isVideo = post.media_type === 'video';
+                    return (
+                      <button
+                        key={post.id}
+                        type="button"
+                        onClick={() => setViewerPost(post)}
+                        aria-label={`Open post${post.caption ? `: ${post.caption.slice(0, 40)}` : ''}`}
+                        className={`ripple-host group relative aspect-square overflow-hidden text-left ${isDarkMode ? 'bg-white/5' : 'bg-gray-100'}`}
+                      >
+                        {thumb ? (
+                          <img
+                            src={thumb}
+                            alt={post.caption || 'Post'}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-200 group-active:scale-[0.98]"
+                          />
+                        ) : (
+                          <span className={`flex h-full w-full items-center justify-center px-2 text-center text-[11px] leading-snug ${soft}`}>
+                            {(post.caption || 'Post').slice(0, 60)}
+                          </span>
+                        )}
+                        {isVideo && (
+                          <span className="pointer-events-none absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                            <Play className="h-3 w-3 fill-white" />
+                            Reel
+                          </span>
+                        )}
+                        {post.media_items && post.media_items.length > 1 && (
+                          <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                            {post.media_items.length}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </>

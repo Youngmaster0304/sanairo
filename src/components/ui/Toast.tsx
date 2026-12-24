@@ -11,7 +11,7 @@ export const Toast: React.FC = () => {
   if (!toast) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[88px] z-[90] flex justify-center px-6 lg:bottom-8">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[88px] z-[200] flex justify-center px-6 lg:bottom-8">
       <div
         role="status"
         aria-live="polite"

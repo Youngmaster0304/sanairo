@@ -46,7 +46,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 transition-opacity duration-200 animate-fadeIn md:items-center md:p-6">
+    <div className="fixed inset-0 z-[140] flex items-end justify-center bg-black/60 transition-opacity duration-200 animate-fadeIn md:items-center md:p-6">
       <div
         className="fixed inset-0"
         onClick={onClose}

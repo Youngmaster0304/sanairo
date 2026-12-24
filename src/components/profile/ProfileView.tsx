@@ -28,12 +28,13 @@ import { FollowRequestsModal } from './FollowRequestsModal';
 import { shareProfile } from '../../lib/share';
 import { videoPosterUrl } from '../../lib/feedMedia';
 import { EmptyState } from '../ui/EmptyState';
+import { Skeleton } from '../ui/Skeletons';
 
 type ProfileTab = 'posts' | 'reels' | 'reposts' | 'saved';
 
 export const ProfileView: React.FC = () => {
   const { user, updateProfile } = useAuthStore();
-  const { setComposerOpen, setActiveTab: setAppTab, isDarkMode, showToast } = useUIStore();
+  const { setComposerOpen, setActiveTab: setAppTab, isDarkMode, showToast, setViewerPost } = useUIStore();
   const ink = isDarkMode ? 'text-[#F5F5F5]' : 'text-[#111111]';
   const inkSoft = isDarkMode ? 'text-[#A8A8A8]' : 'text-slate-500';
   const inkFaint = isDarkMode ? 'text-[#6E6E6E]' : 'text-slate-400';
@@ -42,8 +43,8 @@ export const ProfileView: React.FC = () => {
     ? 'bg-[#262626] text-[#F5F5F5] hover:bg-[#333333]'
     : 'bg-[#EFEFEF] text-[#111111] hover:bg-[#E4E4E4]';
 
-  const { data: posts = [] } = useFeedPosts();
-  const { data: savedPosts = [] } = useSavedPosts();
+  const { data: posts = [], isLoading: postsLoading } = useFeedPosts();
+  const { data: savedPosts = [], isLoading: savedLoading } = useSavedPosts();
   const { data: followCounts } = useFollowCounts(user?.id);
   const { data: followRequests = [] } = useFollowRequests();
   const { data: creatorStats } = useCreatorStats(user?.id);
@@ -377,12 +378,21 @@ export const ProfileView: React.FC = () => {
       </div>
 
       {/* Grid / Empty state */}
-      {visiblePosts.length > 0 ? (
+      {(activeTab === 'saved' ? savedLoading : postsLoading) && visiblePosts.length === 0 ? (
+        <div className="grid grid-cols-3 gap-[2px] pt-[2px]" aria-busy="true" aria-label="Loading posts">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="aspect-square w-full rounded-none" />
+          ))}
+        </div>
+      ) : visiblePosts.length > 0 ? (
         <div className="grid grid-cols-3 gap-[2px] pt-[2px]">
           {visiblePosts.map((post) => (
-            <div
+            <button
               key={post.id}
-              className={`group relative aspect-square overflow-hidden ${
+              type="button"
+              onClick={() => setViewerPost(post)}
+              aria-label={`Open post${post.caption ? `: ${post.caption.slice(0, 40)}` : ''}`}
+              className={`ripple-host group relative aspect-square overflow-hidden text-left ${
                 isDarkMode ? 'bg-[#1C1C1F]' : 'bg-slate-100'
               }`}
             >
@@ -392,7 +402,7 @@ export const ProfileView: React.FC = () => {
                     src={post.media_type === 'video' ? videoPosterUrl(post.media_url) || post.media_url : post.media_url}
                     alt={post.caption || 'User post'}
                     loading="lazy"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover transition-transform duration-200 group-active:scale-[0.98]"
                   />
                   {post.media_type === 'video' && (
                     <span className="pointer-events-none absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
@@ -407,13 +417,13 @@ export const ProfileView: React.FC = () => {
                   )}
                 </>
               ) : (
-                <div className={`flex h-full w-full items-center justify-center p-3 text-center text-[11px] font-medium ${
+                <span className={`flex h-full w-full items-center justify-center p-3 text-center text-[11px] font-medium ${
                   isDarkMode ? 'text-[#B3B3B3]' : 'text-slate-600'
                 }`}>
                   <span className="line-clamp-4">{(post.caption || 'Post').slice(0, 80)}</span>
-                </div>
+                </span>
               )}
-            </div>
+            </button>
           ))}
         </div>
       ) : (

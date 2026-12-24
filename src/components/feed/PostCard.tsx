@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Play, Volume2, VolumeX, Repeat2 as RepeatIcon, Sparkles } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Play, Volume2, VolumeX, Repeat2 as RepeatIcon } from 'lucide-react';
 import { PostWithAuthor } from '../../types';
 import { useStories, useToggleLike, useToggleSave } from '../../hooks/useSupabase';
 import { useUIStore } from '../../stores/useUIStore';
@@ -232,13 +232,8 @@ const PostCardComponent: React.FC<PostCardProps> = ({ post, onOpenComments }) =>
             <span className={`truncate text-[14px] font-bold leading-none tracking-[-0.01em] ${ink}`}>
               {post.author.username}
             </span>
-            {post.author.productivity_goal ? (
-              <span className={`flex items-center gap-1 truncate text-[11px] leading-none ${soft}`}>
-                <Sparkles className="h-3 w-3 shrink-0 text-[#4DAFFF]" aria-hidden="true" />
-                {post.author.productivity_goal}
-              </span>
-            ) : (
-              <span className={`text-[11px] leading-none ${faint}`}>Sanairo creator</span>
+            {post.author.display_name && post.author.display_name !== post.author.username && (
+              <span className={`truncate text-[11px] leading-none ${faint}`}>{post.author.display_name}</span>
             )}
           </div>
         </button>

@@ -46,8 +46,8 @@ interface AuthStore {
   updateProfile: (data: Partial<Profile>) => Promise<string | null>;
   /** Re-read the profile row (used after moderation changes warning/ban state) */
   refreshProfile: () => Promise<void>;
-  /** Persist onboarding choices (interests + daily goal) to the profile */
-  completeOnboarding: (interests: string[], goal: string) => Promise<void>;
+  /** Persist onboarding choices (topics/interests) to the profile */
+  completeOnboarding: (interests: string[]) => Promise<void>;
 }
 
 /** Map Supabase auth errors to messages safe to show users */
@@ -452,8 +452,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     if (fresh) set({ user: fresh });
   },
 
-  completeOnboarding: async (interests, goal) => {
-    const failure = await get().updateProfile({ interests, productivity_goal: goal });
+  completeOnboarding: async (interests) => {
+    const failure = await get().updateProfile({ interests });
     if (failure) throw new Error(failure);
   },
 }));

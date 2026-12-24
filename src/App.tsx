@@ -10,6 +10,7 @@ import { PublicProfileModal } from './components/profile/PublicProfileModal';
 import { StoryRow } from './components/stories/StoryRow';
 import { PostCard } from './components/feed/PostCard';
 import { CommentModal } from './components/feed/CommentModal';
+import { PostViewerModal } from './components/feed/PostViewerModal';
 import { Toast } from './components/ui/Toast';
 import { FeedSkeleton } from './components/ui/Skeletons';
 import { useTabScrollMemory } from './hooks/useTabScrollMemory';
@@ -403,6 +404,7 @@ export const App: React.FC = () => {
 
       {/* Application Modals */}
       <PostComposerModal />
+      <PostViewerModal onOpenComments={openComments} />
       <CommentModal
         isOpen={activeCommentPostId !== null}
         onClose={() => setActiveCommentPostId(null)}

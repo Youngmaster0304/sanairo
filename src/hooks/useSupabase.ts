@@ -169,7 +169,7 @@ function patchPostInCaches(
   postId: string,
   patch: (post: PostWithAuthor) => PostWithAuthor
 ) {
-  for (const key of [['posts', 'feed'], ['posts', 'saved']]) {
+  for (const key of [['posts', 'feed'], ['posts', 'saved'], ['saved-posts']]) {
     queryClient.setQueryData(key, (old: PostWithAuthor[] | undefined) =>
       old?.map((p) => (p.id === postId ? patch(p) : p))
     );
